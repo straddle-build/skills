@@ -23,7 +23,7 @@ Ask each unanswered choice with the repository evidence beside it. Do not infer 
 9. **Switch.** How the application selects Straddle: a feature flag, a per-customer or per-account setting, or a configuration value. Default off unless the developer says otherwise.
 10. **Flows in scope.** Which of the step 2 flows move now, and confirmation that in-flight and future-dated payments finish on the provider.
 
-Search the Docs MCP for the Straddle guide for each flow in scope and keep the citations. If the Docs MCP lists `execute`, do not call it.
+Search the Docs MCP for the Straddle guide for each flow in scope and keep the citations. If the Docs MCP lists `straddle_api_read`, `straddle_api_write`, `straddle_get_account_context`, `search`, or `execute`, do not call them.
 
 Don't stop at this step to wait for answers. Carry every open choice into the plan as `Unresolved`, and ask the questions alongside the written plan. Writing the plan changes no other file, and nothing is edited before approval anyway. If the answers can't come in this run, continue through step 5 to step 8, which writes `straddle-migration-report.md` and hands off with `awaiting_approval`.
 

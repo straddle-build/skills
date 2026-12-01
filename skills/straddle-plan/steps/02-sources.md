@@ -1,7 +1,7 @@
 # Step 2: Sources
 
 - **Needs:** step 1 summary, and the Decisions log in `straddle-integration-plan.md`.
-- **Tools:** Read, Glob, Grep; Bash only for `straddle which "<capability>" --agent` and `straddle <command> --help`; `straddle-docs` `search-documentation`; `straddle-api` `search`. No `execute`. No writes.
+- **Tools:** Read, Glob, Grep; Bash only for `straddle which "<capability>" --agent` and `straddle <command> --help`; `straddle-docs` `search-documentation`; `straddle-api` `search`. No `straddle_get_account_context`, `straddle_api_read`, or `straddle_api_write`. No writes.
 - **Next:** [03-write-plan.md](03-write-plan.md).
 
 Print:

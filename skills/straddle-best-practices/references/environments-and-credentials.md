@@ -9,7 +9,7 @@
 
 A key works only with its own environment. A Sandbox key sent to Production, or the reverse, fails authentication. Confirm which environment a key belongs to from the Straddle dashboard, not from its shape. The CLI selects the host with `STRADDLE_ENVIRONMENT` (`sandbox` or `production`) or an explicit `STRADDLE_BASE_URL`, and `straddle agent-context` reports the resolved URL offline as `runtime_context.environment`. That value falls back to Sandbox when nothing is set, so it is a resolved default, not proof that anyone selected an environment. Make the environment explicit, through one of those variables or the developer's confirmation, before any request.
 
-The hosted API MCP installation is named `production` inside Scalar. That name says nothing about the Straddle environment a request reaches. Check the actual request target.
+The hosted API MCP at `https://mcp.straddle.com/mcp` selects the Straddle environment explicitly on the Clerk OAuth consent screen or with `X-Straddle-Environment: production` for direct bearer keys (defaulting to Sandbox). Call `straddle_get_account_context` to confirm the active environment and read/write policy.
 
 ## Credentials
 

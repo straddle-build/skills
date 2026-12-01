@@ -1,8 +1,8 @@
 # Writes, idempotency, and approval
 
-## The fourteen operations that never use `execute`
+## The fourteen operations that never use API MCP tools
 
-The hosted API MCP's `execute` can reach every operation a key allows. Scalar marks these fourteen as non-executable but does not enforce the flag, so route them through the released SDK or the Straddle CLI.
+Route these fourteen operations through the released SDK or the Straddle CLI, never through `straddle_api_read` or `straddle_api_write`. The seven unmask and reveal operations are blocked server-side in both Sandbox and Production. In Sandbox, `straddle_api_write` is available only for other allowlisted writes, never for these fourteen operations.
 
 | Operation ID | Request |
 | --- | --- |
@@ -25,7 +25,7 @@ Any `DELETE` added to the public contract later joins this list.
 
 ## Public contract only
 
-Use only operations published in the public API contract (1.0.4). An operation outside it, or one whose contract or account scope you cannot confirm, is not run at all: not through `execute`, the SDK, or the CLI, even when a CLI command or SDK method exists for it. Stop, say so, and resolve it against the public contract before planning or running anything.
+Use only operations published in the public API contract (1.0.4). An operation outside it, or one whose contract or account scope you cannot confirm, is not run at all: not through `straddle_api_read`, `straddle_api_write`, the SDK, or the CLI, even when a CLI command or SDK method exists for it. Stop, say so, and resolve it against the public contract before planning or running anything.
 
 ## Preview and approval
 

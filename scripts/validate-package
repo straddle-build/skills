@@ -578,7 +578,7 @@ PROHIBITION_FRAME = re.compile(
     re.IGNORECASE)
 FRAME_TOPICS = {
     "resource-polling": re.compile(r"poll|notification|status|loop|tail", re.IGNORECASE),
-    "excluded-operation": re.compile(r"execute(?:-request)?|excluded|operation|creat|delet|unmask|reveal", re.IGNORECASE),
+    "excluded-operation": re.compile(r"execute(?:-request)?|straddle_api_(?:read|write)|excluded|operation|creat|delet|unmask|reveal", re.IGNORECASE),
     "credentials": re.compile(r"\.env|credential|secret|\bkeys?\b|token|print|echo", re.IGNORECASE),
 }
 GENERIC_LEAD_IN = re.compile(r"\b(?:the following|these|any of)\b", re.IGNORECASE)
@@ -645,8 +645,9 @@ TAIL_MESSAGE = "`straddle tail` polls ordinary API reads; use a webhook, FIFO or
 
 EXECUTE_REQUEST = re.compile(
     r"`execute`|\bexecute[-_]request\b|\bexecuteRequest\b"
+    r"|\bstraddle_api_(?:read|write)\b"
     r"|\b(?:straddle-api(?:'s)?|API MCP(?:'s)?)\s+execute\b"
-    r"|[\"']name[\"']\s*[:=]\s*[\"']execute[\"']"
+    r"|[\"']name[\"']\s*[:=]\s*[\"'](?:execute|straddle_api_(?:read|write))[\"']"
     r"|\bexecute\s*\(",
 )
 EXCLUDED_OPERATION = re.compile(

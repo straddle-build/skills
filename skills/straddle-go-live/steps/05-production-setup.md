@@ -16,7 +16,7 @@ Dashboard email is a human confirmation channel. It does not satisfy the notific
 
 **Production read, only if asked.** If the developer asks to confirm the production key, and step 2 found the key present and the environment explicitly production:
 
-1. Show the exact read (CLI command with `--agent --data-source live`, or a permitted `execute` GET), the resolved host, and the account scope.
+1. Show the exact read (CLI command with `--agent --data-source live`, `straddle_get_account_context`, or a permitted masked `straddle_api_read` GET), the resolved host, and the account scope.
 2. Run it only after an explicit yes, once.
 3. Record the status code or error, not the response body.
 

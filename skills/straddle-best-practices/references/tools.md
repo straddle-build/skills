@@ -4,21 +4,23 @@ Each tool has one job. Use the one that fits and do not substitute another.
 
 ## Docs MCP (`straddle-docs`)
 
-`https://mcp.straddle.com/docs`, no credential. Use it to search Straddle guides and the API reference. It is meant to be search-only. If its tool list includes `execute`, `search`, or other API tools, do not call them: report that the Docs MCP is exposing execution and use the API MCP rules below instead.
+`https://mcp.straddle.com/docs`, no credential. Use it to search Straddle guides and the API reference via `search-documentation` (`question`). It is meant to be search-only. If its tool list includes `straddle_api_read`, `straddle_api_write`, `straddle_get_account_context`, `search`, `execute`, or other API tools, do not call them: report that the Docs MCP is exposing execution and use the API MCP rules below instead.
 
 The same content is published as [llms.txt](https://straddle-build-straddle-openapi.apidocumentation.com/llms.txt) for direct reading.
 
 ## API MCP (`straddle-api`)
 
-`https://mcp.straddle.com/mcp`, authenticated with OAuth sign-in or the caller's own Straddle Sandbox API key. No Scalar login. It exposes `search`, `search-documentation`, and `execute`.
+`https://mcp.straddle.com/mcp`, authenticated with Clerk OAuth (Sandbox or Production selected on the consent page) or Direct Bearer (`Authorization: Bearer <key>`, defaulting to Sandbox; `X-Straddle-Environment: production` selects Production). No Scalar login.
 
 The plugin sends the key from `STRADDLE_API_KEY` in the environment the client starts from, as a bearer token: through the `Authorization` header in the plugin's MCP declaration for Claude Code and Cursor (Cursor prompts for the variable), and through the Codex manifest's bearer setting for Codex. The declaration holds a placeholder, never the key. Without the plugin, follow the published [connect-mcp guide](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp). A registered server whose variable is unset is not authenticated, so never treat registration alone as proof of access.
 
-- `search` reads the OpenAPI specification (`question`, `operations`, or `refs`) and sends no Straddle API request.
-- `execute` sends a real Straddle request with the caller's key. It is not read-only. It may run permitted reads, and permitted writes only after the preview and approval in [writes-and-approval.md](writes-and-approval.md). It never runs the fourteen excluded operations listed there, whatever the approval.
-  - Get its IDs from `search` in the same session, never from memory or another session. They change when a contract version publishes. `xScalarDocumentId` is the spec's `x-scalar-document-version-id`. `xScalarOperationId` is the `x-scalar-operation-id` UUID on the matching path, not the OpenAPI `operationId` such as `listAccounts`.
-  - Pass `method` and `path` (including query parameters in `path`, for example `/v1/accounts?page_size=1`), plus `headers` or `body` when required.
-  - "Failed to get operation" means the operation ID is wrong, and "does not belong to the given document version" means the document ID is wrong. Neither says anything about the key.
+In Sandbox it exposes five tools (`search`, `search-documentation`, `straddle_get_account_context`, `straddle_api_read`, `straddle_api_write`). In Production it exposes four tools (`search`, `search-documentation`, `straddle_get_account_context`, `straddle_api_read`); `straddle_api_write` is omitted from `tools/list` and rejected server-side because Production MCP is masked operational read-only. It also provides built-in prompts: `diagnose-setup`, `inspect-payment-lifecycle`, `check-account-scoping`, `debug-webhook-verification`, and Sandbox-only `prototype-sandbox-payment`.
+
+- `search` reads the OpenAPI specification (`question`, `operations`, or `refs`) and sends no Straddle API request (no API key is sent to Scalar).
+- `search-documentation` searches Straddle guides and the API reference (`question`).
+- `straddle_get_account_context` inspects the connected environment (`sandbox` or `production`), read/write policy, operation counts, and accessible accounts.
+- `straddle_api_read` executes allowlisted masked `GET` operations in both Sandbox and Production. All seven unmask and reveal operations are blocked server-side in both environments and stay SDK/CLI-only.
+- `straddle_api_write` executes allowlisted Sandbox write operations (`POST`, `PUT`, `PATCH`) for interactive Sandbox prototyping only after the preview and approval in [writes-and-approval.md](writes-and-approval.md). It is omitted and rejected server-side in Production, and never runs the fourteen excluded operations (including any `DELETE`) listed in [writes-and-approval.md](writes-and-approval.md), whatever the approval.
 - Individual skills can be stricter. Setup and Plan make no remote writes, so they use only the reads their steps name.
 - Keep the client's tool approval prompts on.
 
