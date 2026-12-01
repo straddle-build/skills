@@ -85,6 +85,7 @@ class KitReleaseTest(unittest.TestCase):
         inputs = json.loads((REPO / "kit" / "release-inputs.json").read_text())
         # A candidate baseline, whatever release state the repository's own inputs record.
         inputs["kit"], inputs["plugin_release"] = {"status": "candidate"}, None
+        inputs["hosted_mcp"]["api_url"], inputs["hosted_mcp"]["docs_url"] = API, DOCS
         inputs["wizard"] = wizard_input(wizard_pack())
         for gate in inputs["gates"]:
             gate.update(status="open", evidence=None)

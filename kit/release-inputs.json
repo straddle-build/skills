@@ -222,8 +222,8 @@
   },
   "hosted_mcp": {
     "provenance": "released",
-    "api_url": "https://mcp.straddle.com/mcp",
-    "docs_url": "https://mcp.straddle.com/docs",
+    "api_url": "https://mcp.scalar.com/mcp/d5d1b1c2-ae5b-432d-b795-4fcb31cfdedd",
+    "docs_url": "https://straddle-build-straddle-openapi.apidocumentation.com/mcp",
     "server_version_reported": "latest",
     "contract_version_served": "1.0.4",
     "evidence": {
