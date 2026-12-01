@@ -255,6 +255,20 @@ class PackageTest(unittest.TestCase):
         )
         self.assertEqual(lint(path), [(5, "excluded-operation"), (8, "excluded-operation")])
 
+    def test_excluded_operation_catches_v1_mcp_tools_in_prose_and_code(self):
+        path = self.root / "v1-mcp-tools.md"
+        path.write_text(
+            "# Test\n\n"
+            "Never use `straddle_api_write` to create a charge.\n\n"
+            "Use `straddle_api_write` to create a charge.\n\n"
+            "Use `straddle_api_read` with `getUnmaskedCustomer`.\n\n"
+            "```json\n{\"name\": \"straddle_api_write\", \"arguments\": {\"method\": \"POST\", \"path\": \"/v1/charges\"}}\n```\n"
+        )
+        self.assertEqual(
+            lint(path),
+            [(5, "excluded-operation"), (7, "excluded-operation"), (10, "excluded-operation")],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
