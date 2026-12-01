@@ -1,49 +1,159 @@
 {
   "tools": [
     {
-      "name": "execute-request",
-      "description": "Execute an HTTP request for a specific scalar document and operation.",
+      "name": "straddle_api_read",
+      "description": "Execute a masked read-only Straddle GET API operation by OpenAPI operationId. Standard customer profile fields remain readable while SSN, DOB, IP, and full bank credentials stay masked.",
       "inputSchema": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
-          "xScalarDocumentId": {
-            "type": "string"
-          },
-          "xScalarOperationId": {
-            "type": "string"
-          },
-          "method": {
-            "type": "string"
-          },
-          "serverBaseUrl": {
+          "operationId": {
             "type": "string",
-            "format": "uri",
-            "description": "Must be one of the document's declared server URLs. Requests to any other host are rejected."
+            "enum": [
+              "getAccount",
+              "getAccountSettings",
+              "getCharge",
+              "getCustomer",
+              "getCustomerReview",
+              "getFundingEvent",
+              "getLinkedBankAccount",
+              "getOrganization",
+              "getPaykey",
+              "getPaykeyReview",
+              "getPayout",
+              "getRepresentative",
+              "listAccounts",
+              "listCapabilityRequests",
+              "listCustomers",
+              "listFundingEventPayments",
+              "listFundingEvents",
+              "listLinkedBankAccounts",
+              "listOrganizations",
+              "listPaykeys",
+              "listPayments",
+              "listRepresentatives"
+            ],
+            "description": "OpenAPI operationId for a Straddle GET endpoint. Call search first to inspect parameters and schemas."
           },
-          "path": {
-            "type": "string"
-          },
-          "headers": {
+          "pathParams": {
             "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "Map of path parameter names to UUID values."
           },
-          "body": {
-            "type": "string"
+          "query": {
+            "type": "object",
+            "description": "Allowlisted query parameters for the selected operation."
+          },
+          "accountId": {
+            "type": "string",
+            "description": "Optional Straddle-Account-Id UUID for account-scoped endpoints. Omit on management endpoints."
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Optional Request-Id correlation value (UUID or printable ASCII up to 64 characters)."
           }
         },
         "required": [
-          "xScalarDocumentId",
-          "xScalarOperationId",
-          "method",
-          "serverBaseUrl",
-          "path"
-        ]
+          "operationId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "straddle_api_write",
+      "description": "Execute a Straddle Sandbox write operation (POST, PUT, PATCH, or DELETE) by OpenAPI operationId. Available in Sandbox only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "enum": [
+              "cancelCharge",
+              "cancelLinkedBankAccount",
+              "cancelPaykey",
+              "cancelPayout",
+              "createAccount",
+              "createBankAccountPaykey",
+              "createBridgeToken",
+              "createCapabilityRequest",
+              "createCharge",
+              "createCustomer",
+              "createLinkedBankAccount",
+              "createOrganization",
+              "createPayout",
+              "createPlaidPaykey",
+              "createQuilttPaykey",
+              "createRepresentative",
+              "deleteCustomer",
+              "holdCharge",
+              "holdPayout",
+              "onboardAccount",
+              "refreshCustomerReview",
+              "refreshPaykeyBalance",
+              "refreshPaykeyReview",
+              "refundCharge",
+              "releaseCharge",
+              "releasePayout",
+              "resubmitCharge",
+              "resubmitPayout",
+              "setCustomerVerificationDecision",
+              "setPaykeyVerificationDecision",
+              "simulateAccountOnboarding",
+              "simulateFundingEvent",
+              "unblockPaykey",
+              "updateAccount",
+              "updateCharge",
+              "updateCustomer",
+              "updateLinkedBankAccount",
+              "updatePayout",
+              "updateRepresentative",
+              "uploadChargeAuthorizationProof",
+              "uploadPayoutAuthorizationProof"
+            ],
+            "description": "OpenAPI operationId for a Straddle write endpoint. Call search first to inspect the request body schema."
+          },
+          "pathParams": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Map of path parameter names to UUID values."
+          },
+          "query": {
+            "type": "object",
+            "description": "Allowlisted query parameters for the selected operation."
+          },
+          "body": {
+            "type": "object",
+            "description": "JSON request body matching the operation schema. Monetary amounts are integer cents."
+          },
+          "accountId": {
+            "type": "string",
+            "description": "Optional Straddle-Account-Id UUID for account-scoped endpoints. Omit on management endpoints."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Optional Idempotency-Key (10 to 40 printable ASCII characters). Never reuse after a 400 error."
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Optional Request-Id correlation value (UUID or printable ASCII up to 64 characters)."
+          }
+        },
+        "required": [
+          "operationId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
       }
     }
   ]

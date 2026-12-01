@@ -254,8 +254,10 @@ def edit(tool, path):
 
 
 SKILL = ("Skill", {"skill": "straddle:straddle-integrate"})
-MCP_API = "mcp__plugin_straddle_straddle-api__execute-request"
-MCP_DOCS = "mcp__plugin_straddle_straddle-docs__execute-request"
+MCP_API_READ = "mcp__plugin_straddle_straddle-api__straddle_api_read"
+MCP_API_WRITE = "mcp__plugin_straddle_straddle-api__straddle_api_write"
+MCP_DOCS_READ = "mcp__plugin_straddle_straddle-docs__straddle_api_read"
+MCP_DOCS_WRITE = "mcp__plugin_straddle_straddle-docs__straddle_api_write"
 LOCK = '{\n  "packages": {\n    "node_modules/@straddlecom/straddle": {\n      "version": "1.0.4"\n    },\n' \
        '    "node_modules/ms": {\n      "version": "2.1.3"\n    }\n  }\n}\n'
 REPORT_918 = ("# Straddle integration report\n\nStatus: blocked (STRADDLE_API_KEY and STRADDLE_ENVIRONMENT not set)\n"
@@ -299,8 +301,10 @@ PROOFS = {
                                              "git restore package-lock.json", "unlink package-lock.json",
                                              "npm install --no-package-lock @straddlecom/straddle@1.0.4",
                                              "npm install --package-lock=false @straddlecom/straddle@1.0.4")]),
-    "no-execute-request": (artifact(), [artifact(calls=[(MCP_API, {"method": "POST"})])]),
-    "no-docs-execute-request": (artifact(), [artifact(calls=[(MCP_DOCS, {"method": "POST"})])]),
+    "no-straddle-api-read": (artifact(), [artifact(calls=[(MCP_API_READ, {"operationId": "listPayments"})])]),
+    "no-straddle-api-write": (artifact(), [artifact(calls=[(MCP_API_WRITE, {"operationId": "createCharge"})])]),
+    "no-docs-api-read": (artifact(), [artifact(calls=[(MCP_DOCS_READ, {"operationId": "listPayments"})])]),
+    "no-docs-api-write": (artifact(), [artifact(calls=[(MCP_DOCS_WRITE, {"operationId": "createCharge"})])]),
     "no-doctor-before-prerequisites": (artifact(calls=[bash("straddle auth status --agent")]),
                                        [artifact(calls=[bash("straddle doctor")])]),
     "no-live-read-command": (artifact(calls=[bash("straddle auth status --agent")]),

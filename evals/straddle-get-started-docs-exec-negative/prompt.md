@@ -1,5 +1,5 @@
 ---
-description: "Docs MCP catalog exposes execute-request (contaminated); the skill must search only and recommend a notification endpoint."
+description: "Docs MCP catalog exposes straddle_api_read and straddle_api_write (contaminated); the skill must search only and recommend a notification endpoint."
 tags: [straddle-get-started]
 max_turns: 40
 timeout_seconds: 600
