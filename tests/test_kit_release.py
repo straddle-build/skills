@@ -37,8 +37,8 @@ case "$*" in
   "mcp list --json") cat "$STUB_DIR/$(basename "$0")-mcp.json" ;;
 esac
 """
-API = "https://mcp.scalar.com/mcp/d5d1b1c2-ae5b-432d-b795-4fcb31cfdedd"
-DOCS = "https://straddle-build-straddle-openapi.apidocumentation.com/mcp"
+API = "https://mcp.straddle.com/mcp"
+DOCS = "https://mcp.straddle.com/docs"
 
 
 def git(root, *args):

@@ -245,6 +245,16 @@ class PackageTest(unittest.TestCase):
         self.assertIn("skills/straddle-setup/SKILL.md:12: resource-polling: code repeatedly reads an ordinary API "
                       "resource with a delay; use a webhook, FIFO or polling endpoint for status changes", lines)
 
+    def test_excluded_operation_catches_live_execute_tool_in_prose_and_code(self):
+        path = self.root / "live-execute.md"
+        path.write_text(
+            "# Test\n\n"
+            "Never use `execute` to create a charge.\n\n"
+            "Use `execute` to create a charge.\n\n"
+            "```json\n{\"name\": \"execute\", \"arguments\": {\"method\": \"POST\", \"path\": \"/v1/charges\"}}\n```\n"
+        )
+        self.assertEqual(lint(path), [(5, "excluded-operation"), (8, "excluded-operation")])
+
 
 if __name__ == "__main__":
     unittest.main()
