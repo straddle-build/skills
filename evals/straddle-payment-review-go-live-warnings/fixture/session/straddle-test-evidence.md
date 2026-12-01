@@ -37,7 +37,7 @@ Test charge: 0199f1a2-7c3e-7b10-9d41-5a2f0c8e1b01
 
 | Check | Result |
 | --- | --- |
-| API MCP discovery (summarize-openapi-specs) | passed |
+| API MCP discovery (search) | passed |
 | Authenticated read (getCharge) | 200 |
 
 ### Excluded operation routing
