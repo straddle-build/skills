@@ -70,7 +70,7 @@ Record, for each route the plan's writes use:
 - **configured:** the environment is explicitly Sandbox, and that route's credential is present or developer-confirmed. Record the target as `Straddle Sandbox` or `offline synthetic localhost <exact base URL>`.
 - **configuration error:** the environment is not explicit or not Sandbox, a localhost target is missing any condition in [offline-synthetic-target.md](../references/offline-synthetic-target.md), or that route has no credential or an unknown one. Name exactly what is missing.
 
-A configuration error does not stop code changes to approved files, because those send no request. It does stop every Straddle request on the affected routes later in the run: no SDK call, CLI command without `--dry-run`, or `execute-request`. Say so now, in one sentence, so the developer can fix it in their own shell while the code work proceeds.
+A configuration error does not stop code changes to approved files, because those send no request. It does stop every Straddle request on the affected routes later in the run: no SDK call, CLI command without `--dry-run`, or `execute`. Say so now, in one sentence, so the developer can fix it in their own shell while the code work proceeds.
 
 For a SaaS or marketplace plan, also record the acting accounts the plan names (A and B), or that they do not exist yet.
 

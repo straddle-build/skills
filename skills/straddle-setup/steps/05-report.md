@@ -62,8 +62,8 @@ Setup result: ready | ready_with_warnings | blocked
 | Acting account | <id> / none / not required | runtime_context |
 | Sandbox accounts for A/B | <count> / unknown | |
 | Docs MCP | search passed / warning: exposes execution tools / not registered / search failed | |
-| API MCP discovery | passed / not registered / failed | summarize-openapi-specs |
-| API MCP authenticated | passed / failed (<status>) / not run (<reason>) | execute-request GET /v1/accounts |
+| API MCP discovery | passed / not registered / failed | search |
+| API MCP authenticated | passed / failed (<status>) / not run (<reason>) | execute GET /v1/accounts |
 | SDK | <package> <version> / not installed, add <version> / choose one | lockfile |
 
 ## Blocking

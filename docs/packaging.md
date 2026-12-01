@@ -37,8 +37,8 @@ The version is `0.1.2` in `plugin.json`, all three native manifests, and both ve
 
 | Server | URL | Credential |
 | -- | -- | -- |
-| `straddle-api` | `https://mcp.scalar.com/mcp/d5d1b1c2-ae5b-432d-b795-4fcb31cfdedd` | The caller's Straddle API key as a bearer token, supplied through the client. |
-| `straddle-docs` | `https://straddle-build-straddle-openapi.apidocumentation.com/mcp` | None. The skills use it for documentation search only; API execution stays on `straddle-api` under the skills' existing rules, whatever tools the docs server lists. |
+| `straddle-api` | `https://mcp.straddle.com/mcp` | OAuth sign-in or the caller's Straddle API key as a bearer token, supplied through the client. |
+| `straddle-docs` | `https://mcp.straddle.com/docs` | None. The skills use it for documentation search only; API execution stays on `straddle-api` under the skills' existing rules, whatever tools the docs server lists. |
 
 Registering the plugin's servers and authenticating `straddle-api` are separate steps. All three clients read the key from `STRADDLE_API_KEY`, the same environment variable the SDKs and the CLI read. The API MCP can still list tools and summarize the specification without a valid key, so discovery succeeding does not prove authenticated access; only an authorized Straddle operation does.
 

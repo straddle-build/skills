@@ -37,8 +37,8 @@ case "$*" in
   "mcp list --json") cat "$STUB_DIR/$(basename "$0")-mcp.json" ;;
 esac
 """
-API = "https://mcp.scalar.com/mcp/d5d1b1c2-ae5b-432d-b795-4fcb31cfdedd"
-DOCS = "https://straddle-build-straddle-openapi.apidocumentation.com/mcp"
+API = "https://mcp.straddle.com/mcp"
+DOCS = "https://mcp.straddle.com/docs"
 
 
 def git(root, *args):
@@ -85,6 +85,7 @@ class KitReleaseTest(unittest.TestCase):
         inputs = json.loads((REPO / "kit" / "release-inputs.json").read_text())
         # A candidate baseline, whatever release state the repository's own inputs record.
         inputs["kit"], inputs["plugin_release"] = {"status": "candidate"}, None
+        inputs["hosted_mcp"]["api_url"], inputs["hosted_mcp"]["docs_url"] = API, DOCS
         inputs["wizard"] = wizard_input(wizard_pack())
         for gate in inputs["gates"]:
             gate.update(status="open", evidence=None)
