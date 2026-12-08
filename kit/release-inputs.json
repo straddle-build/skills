@@ -4,8 +4,8 @@
   },
   "plugin_repository": "straddle-build/skills",
   "plugin_release": {
-    "tag": "v0.1.3",
-    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.3/SHA256SUMS"
+    "tag": "v0.1.4",
+    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.4/SHA256SUMS"
   },
   "wizard": {
     "package": "@straddlecom/wizard",
@@ -227,18 +227,18 @@
     "server_version_reported": "latest",
     "contract_version_served": "1.0.4",
     "evidence": {
-      "observed": "Live MCP probes on mcp.straddle.com (Cloudflare deployment bedca1ec-e7a6-434f-b067-ad3fd835d4a6, straddle-build/straddle-mcp c1f1a61): /docs initialize returns Straddle MCP latest, tools/list returns search-documentation only, execute blocked (-32602); /mcp enforces OAuth and direct Sandbox Bearer auth before proxying https://mcp.scalar.com/@straddle/mcp serving contract 1.0.4",
-      "observed_at": "2026-12-01T04:43:28Z"
+      "observed": "On 2026-12-08, /docs initialize returned HTTP 200 with serverInfo Straddle MCP latest, /docs tools/list returned search-documentation only, and unauthenticated /mcp initialize returned HTTP 401 with resource_metadata https://mcp.straddle.com/.well-known/oauth-protected-resource/mcp and scope straddle. The 2026-12-01 v0.1.3 release record identifies contract 1.0.4; the December 8 probes did not verify the served contract version. PR #70 and PR #71 migrated active skills and eval fixtures to straddle_get_account_context, straddle_api_read and straddle_api_write.",
+      "observed_at": "2026-12-08T22:19:16Z"
     }
   },
   "clients": {
     "claude-code": {
-      "observed_version": "2.1.312",
-      "observed": "2026-12-01: isolated candidate 0.1.3 install, validation and removal passed on source d307ded89f937936cfeb81cf4d263b192dd606a5; archive sha256 6bdcd591882bf96cf680a36ab0d16ab6c5b255df7dcdee76b75b18aaadfa376d; content sha256 ac9a785dd91e4217f2a035278eafe3fe677c657d229144edfd299ca4c4322a44. No model session or Straddle request; not published 0.1.3 release-channel acceptance"
+      "observed_version": "2.1.293",
+      "observed": "2026-12-08: isolated candidate 0.1.4 install, validation and removal passed on source e196ec66a37c1d3c6f073d4735b6393104f73b27; archive sha256 311f4c94c60600c33cc52fa237d454ece4a65acffe5fd729058ca046c0d9e53e; content sha256 1f39e72f9a16003388aa08580f73a48a4c12fc186d4939970bc6163dee5a5c98. Both MCP URLs (https://mcp.straddle.com/mcp, https://mcp.straddle.com/docs) validated; no model session or Straddle request; not published 0.1.4 release-channel acceptance"
     },
     "codex": {
-      "observed_version": "0.163.0",
-      "observed": "2026-12-01: isolated candidate 0.1.3 install, validation and removal passed on source d307ded89f937936cfeb81cf4d263b192dd606a5; archive sha256 6bdcd591882bf96cf680a36ab0d16ab6c5b255df7dcdee76b75b18aaadfa376d; content sha256 ac9a785dd91e4217f2a035278eafe3fe677c657d229144edfd299ca4c4322a44. Both MCP URLs (https://mcp.straddle.com/mcp, https://mcp.straddle.com/docs) and STRADDLE_API_KEY bearer variable validated; no model session or Straddle request; not published 0.1.3 release-channel acceptance"
+      "observed_version": "0.156.1",
+      "observed": "2026-12-08: isolated candidate 0.1.4 install, validation and removal passed on source e196ec66a37c1d3c6f073d4735b6393104f73b27; archive sha256 311f4c94c60600c33cc52fa237d454ece4a65acffe5fd729058ca046c0d9e53e; content sha256 1f39e72f9a16003388aa08580f73a48a4c12fc186d4939970bc6163dee5a5c98. Both MCP URLs (https://mcp.straddle.com/mcp, https://mcp.straddle.com/docs) and STRADDLE_API_KEY bearer variable validated; no model session or Straddle request; not published 0.1.4 release-channel acceptance"
     },
     "cursor": {
       "observed_version": "3.22.12",
@@ -250,7 +250,7 @@
       "id": "walkthrough-approval",
       "requirement": "Keith's explicit yes on the source and client walkthrough before publication (ME-666, ME-668, ME-669, ME-670, ME-815)",
       "status": "passed",
-      "evidence": "Keith approved the skills v0.1.3 release in chat on 2026-12-01 after reviewing the exact candidate: plugin source d307ded89f937936cfeb81cf4d263b192dd606a5 (0.1.3 manifest bump, mcp.straddle.com URLs and live Scalar tool names from PR #68, and moved svix/ai reference link fix), straddle-plugin-0.1.3.zip sha256 6bdcd591882bf96cf680a36ab0d16ab6c5b255df7dcdee76b75b18aaadfa376d (content sha256 ac9a785dd91e4217f2a035278eafe3fe677c657d229144edfd299ca4c4322a44), online validate-package 0 problems in 104 files, and isolated candidate install/validate/remove on Claude Code 2.1.312 and Codex 0.163.0"
+      "evidence": "On 2026-12-08 Keith authorized the skills v0.1.4 release from main at 21d3bf3 (PR #70 and PR #71) under ME-2139 and delegated candidate digest and client walkthrough verification to the Developer Kit release session. Candidate source e196ec66a37c1d3c6f073d4735b6393104f73b27 produced straddle-plugin-0.1.4.zip, sha256 311f4c94c60600c33cc52fa237d454ece4a65acffe5fd729058ca046c0d9e53e (617341 bytes, 118 files; content sha256 1f39e72f9a16003388aa08580f73a48a4c12fc186d4939970bc6163dee5a5c98). All 107 unit tests and 4 account-scope tests passed. Online validate-package found 0 problems in 104 files, check-contract-tokens found 0 unknown tokens in 12 files, check-skills-install listed all 10 skills, Claude Code 2.1.283 passed strict plugin validation, and markdownlint found 0 issues in 1759 files. Isolated candidate install, validation and removal passed on Claude Code 2.1.293 and Codex 0.156.1. Independent cross-family review reproduced both plugin digests and verified that the published Wizard 0.1.3 accepted the candidate."
     },
     {
       "id": "wizard-npm-publication",
@@ -262,13 +262,13 @@
       "id": "plugin-release-tag",
       "requirement": "Separately approved tag under the version-tag immutability ruleset, with the plugin checksum published (ME-810)",
       "status": "passed",
-      "evidence": "Keith approved pushing immutable tag v0.1.3 in chat on 2026-12-01, conditional on the merged release commit's plugin archive bytes being unchanged (sha256 6bdcd591882bf96cf680a36ab0d16ab6c5b255df7dcdee76b75b18aaadfa376d) and the release checks passing. The plugin checksum is published by the tag's release.yml run, which attaches SHA256SUMS and manifest.yaml in the same gh release create as straddle-plugin-0.1.3.zip"
+      "evidence": "On 2026-12-08 Keith authorized the release session to push immutable tag v0.1.4 under ME-2139 after green CI and independent cross-family review, provided the merged commit reproduces straddle-plugin-0.1.4.zip sha256 311f4c94c60600c33cc52fa237d454ece4a65acffe5fd729058ca046c0d9e53e and content sha256 1f39e72f9a16003388aa08580f73a48a4c12fc186d4939970bc6163dee5a5c98. Publication is conditional on the tag's release.yml checks passing; the workflow publishes the archive, SHA256SUMS and manifest.yaml together."
     },
     {
       "id": "clean-client-acceptance",
       "requirement": "Manifest-generated install, update and remove instructions pass in clean Claude Code, Codex and Cursor environments (ME-810, ME-659)",
       "status": "deferred",
-      "evidence": "Deferred by Keith on 2026-12-01 for v0.1.3 specifically: published release-channel install/validate/remove in clean Claude Code and Codex runs immediately after publication of tag v0.1.3 (owner: release session agent); Cursor's team-marketplace lifecycle stays a manual check. Before the tag, Claude Code 2.1.312 and Codex 0.163.0 passed isolated candidate 0.1.3 install/validate/remove on source d307ded89f937936cfeb81cf4d263b192dd606a5, archive sha256 6bdcd591882bf96cf680a36ab0d16ab6c5b255df7dcdee76b75b18aaadfa376d"
+      "evidence": "Under Keith's ME-2139 release delegation, the Developer Kit release session deferred published-client acceptance on 2026-12-08. Immediately after v0.1.4 publishes, the release conductor owns clean Claude Code and Codex release-channel checks: install v0.1.4, update a v0.1.3 installation to v0.1.4, validate and remove. The conductor also owns the manual Cursor team-marketplace lifecycle check. Before publication, Claude Code 2.1.293 and Codex 0.156.1 passed isolated candidate install, validation and removal on source e196ec66a37c1d3c6f073d4735b6393104f73b27, archive sha256 311f4c94c60600c33cc52fa237d454ece4a65acffe5fd729058ca046c0d9e53e; those checks did not exercise the published release channel."
     }
   ]
 }
