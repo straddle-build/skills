@@ -590,19 +590,27 @@ def section_problems(document, flow):
         if re.search(r"\b(?:notification|notifications|webhook|webhooks|fifo|polling|retry)\b", heading) or any(
             re.search(r"\b(?:notification|webhook|fifo|polling|retry)\b", h) for h in headers
         ):
-            notification_texts.append(" ".join(headers) + " " + " ".join(" ".join(row) for row in rows))
+            row_body = " ".join(" ".join(row) for row in rows)
+            if row_body:
+                notification_texts.append(row_body)
 
     for section in sections:
         headings = [n for n in section.elements() if n.tag in ("h2", "h3")]
         heading_text = " ".join(" ".join(h.text().split()).lower() for h in headings)
         section_tables = [n for n in section.elements() if n.tag == "table"]
-        body_text = " ".join(section.text().split())
+        non_heading_text = " ".join(
+            " ".join(c.text().split())
+            for c in section.children
+            if isinstance(c, Node) and c.tag not in ("h2", "h3")
+        )
         if (re.search(r"\brisk\s+control", heading_text)
                 and idempotency_table not in section_tables
-                and len(body_text) > len(heading_text)):
-            risk_texts.append(body_text)
-        if re.search(r"\b(?:notification|notifications|webhook|webhooks|fifo|polling)\b", heading_text):
-            notification_texts.append(body_text)
+                and non_heading_text):
+            risk_texts.append(non_heading_text)
+        if (re.search(r"\b(?:notification|notifications|webhook|webhooks|fifo|polling)\b", heading_text)
+                and not section_tables
+                and non_heading_text):
+            notification_texts.append(non_heading_text)
 
     if ownership_table is None:
         problems.append("missing file-to-transition ownership table mapping steps or transitions to repository files")
