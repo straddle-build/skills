@@ -1,13 +1,13 @@
 # Straddle design for generated views
 
-Source: `straddleio/design` (internal Straddle repository), commit `678810309d6da1c3778640e2bf7de0a0d10fb1e6` (2026-09-29), vendored 2026-10-01. Kept: the light-mode values of the color, type, radius, spacing and shadow tokens from `DESIGN.md` and `styles/tokens.css`, the font stacks from `styles/fonts.css`, and these `DESIGN.md` sections verbatim: two paragraphs of Overview, the Colors role list, Typography, Layout, Elevation & Depth, Shapes, Generated-design failures, and Do's and Don'ts. Left out: dark mode, the expressive palette (`PALETTE.md`), the token workflow (`THEMING.md`), and the component, Storybook, Tailwind and design-sync instructions, none of which a single generated file can use. Everything from "Overview" down is the source text unchanged. "In a generated view" and the two token sections are Straddle's adaptation for show-me.
+Source: `straddleio/design` (internal Straddle repository), commit `678810309d6da1c3778640e2bf7de0a0d10fb1e6` (2026-09-29), vendored 2026-10-01. Kept: the light-mode values of the color, type, radius, spacing and shadow tokens from `DESIGN.md` and `styles/tokens.css`, the font stacks from `styles/fonts.css`, and these `DESIGN.md` sections verbatim: two paragraphs of Overview, the Colors role list, Typography, Layout, Elevation & Depth, Shapes, Generated-design failures, and Do's and Don'ts. Left out: the expressive palette (`PALETTE.md`), the token workflow (`THEMING.md`), and the component, Storybook, Tailwind and design-sync instructions, none of which a single generated file can use. Everything from "Overview" down is the source text unchanged. "In a generated view", "Light-mode tokens", "Dark-mode tokens", and "Type roles" are Straddle's adaptation for show-me.
 
 ## In a generated view
 
 A show-me HTML view is one self-contained file, so it can't install Straddle components or Tailwind. The source's rules to use Straddle components and not to hand-paint with hex values don't apply to it: write plain semantic HTML with one inline `<style>` that declares the token values below once, and use them by name. Treat the other verbatim rules as follows:
 
-- Light mode only. Set `color-scheme: light`, and add no dark theme or `prefers-color-scheme` switch. Ignore the source's dark-mode clauses.
-- The page sits on `--background` with faintly warm paper surfaces above it: `--card` for raised content, `--field` for inputs, `--table-header` for table headers. Never pure white or black surfaces.
+- Support both light and dark color schemes offline. Declare `color-scheme: light dark` on `:root`, use the light-mode tokens below as the default, and override them inside `@media (prefers-color-scheme: dark)` with the dark-mode cool-slate tokens below.
+- In light mode, the page sits on `--background` with faintly warm paper surfaces above it: `--card` for raised content, `--field` for inputs, `--table-header` for table headers. In dark mode, the page sits on a cool-slate `--background` with raised surfaces stepping up in lightness (`--table-header`, `--card`, `--popover`, `--field`). Never pure white or black surfaces.
 - Terminal Green (`--primary`, `--cta-primary`) marks actions and checked or focused controls only. A read-only view usually has none, so it shows little or no green. Links are underlined `--link` ink. Spark Green is a brand moment a generated view doesn't need.
 - Status hues mark operational state only, always beside the status text.
 - Fonts come from the stacks below: Geist only when it's installed locally, otherwise the system face. No `@font-face`, and no fonts, styles, scripts or images from the network.
@@ -18,7 +18,7 @@ A show-me HTML view is one self-contained file, so it can't install Straddle com
 
 ```css
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   /* Surface ladder, lowest to highest */
   --sidebar: #f2f2f2;              /* app frame and nav rail */
   --background: #fdfdfd;           /* page */
@@ -67,6 +67,48 @@ A show-me HTML view is one self-contained file, so it can't install Straddle com
   /* Type */
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+```
+
+## Dark-mode tokens
+
+```css
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Cool-slate surface ladder, lowest to highest */
+    --sidebar: #0f1318;              /* app frame and nav rail */
+    --background: #141920;           /* page */
+    --table-header: oklch(0.24 0.014 255);
+    --card: #1c232d;                 /* raised content, stepped up in lightness */
+    --popover: #232b37;              /* overlays */
+    --field: #232b37;                /* inputs */
+    --muted: #28313f;
+    --secondary: #313b4b;            /* secondary actions */
+    /* Ink */
+    --foreground: #e7ecf2;
+    --muted-foreground: #a5b1c2;
+    --secondary-foreground: #e7ecf2;
+    --link: #dce4ee;                 /* underlined neutral ink */
+    /* Terminal Green: actions and interactive controls only */
+    --cta-primary: oklch(0.62 0.12 162);  /* primary action at rest */
+    --primary: #1f9d74;              /* primary action hover, checked controls, default badge */
+    --primary-foreground: #0b1411;
+    --ring: oklch(0.68 0.12 162);    /* focus ring for actions and fields */
+    --accent-brand: #00ed64;         /* Spark Green, rare brand moment */
+    /* Achromatic washes */
+    --selected: oklch(0.95 0 0 / 0.10);
+    --row-hover: oklch(0.95 0 0 / 0.06);
+    /* Status, one meaning each, never color alone */
+    --success: oklch(0.72 0.14 150);
+    --warning: oklch(0.82 0.14 78);
+    --info: oklch(0.72 0.11 235);
+    --destructive: oklch(0.70 0.19 27);
+    --badge-neutral-bg: #252e3a;     /* status chip: neutral mono chip with a colored dot */
+    --badge-default-bg: #1f9d74;
+    --badge-default-fg: #0b1411;
+    /* Depth */
+    --shadow-raised: 0 1px 2px 0 oklch(0.05 0.01 255 / 0.35), 0 4px 12px -2px oklch(0.05 0.01 255 / 0.45);
+  }
 }
 ```
 
