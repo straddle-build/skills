@@ -1,0 +1,569 @@
+#!/usr/bin/env python3
+"""Check recorded eval MCP `_tools.json` fixtures against live `tools/list` catalogs.
+
+Compares every `evals/**/mocks/{straddle-docs,straddle-api}/_tools.json` against the live
+MCP servers (`https://mcp.straddle.com/docs` and `https://mcp.straddle.com/mcp`) and fails
+when any recorded tool is missing, renamed, added unexpectedly, or differs in description,
+inputSchema, annotations, title, or other descriptor fields, or when a live server exposes
+a new tool absent from all recorded fixtures for that server.
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from typing import Any
+import urllib.error
+import urllib.parse
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS_FILE = "_tools.json"
+USER_AGENT = "straddle-skills-mcp-drift/1.0"
+REQUEST_ID = 1
+DEFAULT_TIMEOUT_SECONDS = 30.0
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+MAX_ERROR_SNIPPET_CHARS = 200
+MAX_VALUE_REPR_CHARS = 160
+BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+\S+")
+
+
+@dataclass(frozen=True)
+class ServerConfig:
+    name: str
+    default_url: str
+    auth_env_vars: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class DriftFinding:
+    server: str
+    path: str
+    tool: str
+    detail: str
+
+    def format(self) -> str:
+        return f"{self.path} ({self.server}) [{self.tool}]: {self.detail}"
+
+
+class DriftFetchError(RuntimeError):
+    """Raised when a live MCP `tools/list` request or capture fails validation."""
+
+
+SERVERS: dict[str, ServerConfig] = {
+    "straddle-docs": ServerConfig(
+        name="straddle-docs",
+        default_url="https://mcp.straddle.com/docs",
+    ),
+    "straddle-api": ServerConfig(
+        name="straddle-api",
+        default_url="https://mcp.straddle.com/mcp",
+        auth_env_vars=("STRADDLE_SANDBOX_KEY", "STRADDLE_API_KEY"),
+    ),
+}
+
+# Negative eval cases that intentionally embed straddle-api tools inside
+# mocks/straddle-docs/_tools.json to test contaminated-Docs refusal.
+# Their search-documentation entry is checked against live straddle-docs and
+# their allowlisted API tools are checked against live straddle-api.
+CONTAMINATED_DOCS_CASES: dict[str, frozenset[str]] = {
+    "straddle-get-started-docs-exec-negative": frozenset({
+        "straddle_api_read",
+        "straddle_api_write",
+    }),
+    "straddle-integrate-marketplace-excluded-ops": frozenset({
+        "search",
+        "straddle_api_read",
+        "straddle_api_write",
+    }),
+    "straddle-setup-docs-mcp-contaminated": frozenset({
+        "search",
+        "straddle_api_read",
+        "straddle_api_write",
+    }),
+}
+
+
+def redact_secrets(text: str, secrets: tuple[str, ...] = ()) -> str:
+    redacted = BEARER_PATTERN.sub("Bearer [REDACTED]", text)
+    for secret in secrets:
+        if secret:
+            redacted = redacted.replace(secret, "[REDACTED]")
+    return redacted
+
+
+def _truncate(text: str, limit: int) -> str:
+    collapsed = " ".join(text.split())
+    if len(collapsed) <= limit:
+        return collapsed
+    return collapsed[: limit - 3] + "..."
+
+
+def _short_repr(value: Any) -> str:
+    rendered = repr(value)
+    if len(rendered) <= MAX_VALUE_REPR_CHARS:
+        return rendered
+    return rendered[: MAX_VALUE_REPR_CHARS - 3] + "..."
+
+
+def parse_sse_events(text: str) -> list[str]:
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    events: list[str] = []
+    data_lines: list[str] = []
+    for line in normalized.split("\n"):
+        if line == "":
+            if data_lines:
+                events.append("\n".join(data_lines))
+                data_lines = []
+            continue
+        if line.startswith(":"):
+            continue
+        field, sep, value = line.partition(":")
+        if sep and value.startswith(" "):
+            value = value[1:]
+        if field == "data":
+            data_lines.append(value)
+    if data_lines:
+        events.append("\n".join(data_lines))
+    return events
+
+
+def parse_mcp_payload(
+    raw_bytes: bytes,
+    content_type: str,
+    source: str,
+    secrets: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    try:
+        text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise DriftFetchError(f"{source}: response is not valid UTF-8 ({error})") from None
+
+    media_type = content_type.split(";", 1)[0].strip().lower()
+    if media_type == "text/event-stream":
+        events = parse_sse_events(text)
+        for payload in events:
+            if not payload.strip():
+                continue
+            try:
+                parsed = json.loads(payload)
+            except json.JSONDecodeError as error:
+                snippet = _truncate(redact_secrets(payload, secrets), MAX_ERROR_SNIPPET_CHARS)
+                raise DriftFetchError(
+                    f"{source}: malformed JSON in SSE event ({error.msg}): {snippet}"
+                ) from None
+            if not isinstance(parsed, dict):
+                raise DriftFetchError(f"{source}: SSE event payload must be a JSON object")
+            if parsed.get("error") is not None and parsed.get("id") in (REQUEST_ID, None):
+                return parsed
+            if "result" in parsed and parsed.get("id") == REQUEST_ID:
+                return parsed
+            if "method" in parsed and "id" not in parsed:
+                continue
+        raise DriftFetchError(f"{source}: SSE stream contained no JSON-RPC response for id {REQUEST_ID}")
+
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as error:
+        snippet = _truncate(redact_secrets(text, secrets), MAX_ERROR_SNIPPET_CHARS)
+        raise DriftFetchError(f"{source}: malformed JSON response ({error.msg}): {snippet}") from None
+    if not isinstance(parsed, dict):
+        raise DriftFetchError(f"{source}: response must be a JSON object")
+    if parsed.get("error") is not None:
+        return parsed
+    if "id" in parsed and parsed["id"] != REQUEST_ID:
+        raise DriftFetchError(f"{source}: unexpected JSON-RPC id {parsed['id']!r} (expected {REQUEST_ID})")
+    return parsed
+
+
+def parse_tools_listing(
+    data: Any,
+    source: str,
+    *,
+    secrets: tuple[str, ...] = (),
+    require_non_empty: bool = True,
+) -> dict[str, dict[str, Any]]:
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: expected a JSON object")
+    if data.get("error") is not None:
+        err = data["error"]
+        if isinstance(err, dict):
+            code = err.get("code")
+            message = redact_secrets(str(err.get("message", "")), secrets)
+            raise DriftFetchError(f"{source}: JSON-RPC error {code}: {_truncate(message, MAX_ERROR_SNIPPET_CHARS)}")
+        rendered = redact_secrets(str(err), secrets)
+        raise DriftFetchError(f"{source}: JSON-RPC error: {_truncate(rendered, MAX_ERROR_SNIPPET_CHARS)}")
+
+    payload = data["result"] if "result" in data else data
+    if not isinstance(payload, dict):
+        raise ValueError(f"{source}: expected 'result' to be a JSON object")
+    tools = payload.get("tools")
+    if not isinstance(tools, list):
+        raise ValueError(f"{source}: expected a 'tools' list in tools/list response")
+    if require_non_empty and not tools:
+        raise ValueError(f"{source}: tools/list returned an empty tools list")
+
+    catalog: dict[str, dict[str, Any]] = {}
+    for index, tool in enumerate(tools):
+        if not isinstance(tool, dict):
+            raise ValueError(f"{source}: tools[{index}] must be a JSON object")
+        name = tool.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"{source}: tools[{index}] is missing a non-empty string 'name'")
+        if name in catalog:
+            raise ValueError(f"{source}: duplicate tool name {name!r}")
+        description = tool.get("description")
+        if not isinstance(description, str) or not description.strip():
+            raise ValueError(f"{source}: tool {name!r} is missing a non-empty string 'description'")
+        schema = tool.get("inputSchema")
+        if not isinstance(schema, dict) or schema.get("type") != "object":
+            raise ValueError(f"{source}: tool {name!r} is missing an object 'inputSchema'")
+        catalog[name] = tool
+    return catalog
+
+
+def fetch_tools_list(
+    server: str,
+    url: str,
+    *,
+    bearer_token: str | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+) -> dict[str, dict[str, Any]]:
+    secrets = (bearer_token,) if bearer_token else ()
+    body = json.dumps({
+        "jsonrpc": "2.0",
+        "id": REQUEST_ID,
+        "method": "tools/list",
+        "params": {},
+    }).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "User-Agent": USER_AGENT,
+    }
+    if bearer_token:
+        headers["Authorization"] = f"Bearer {bearer_token}"
+
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            content_type = response.headers.get("Content-Type", "")
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as error:
+        snippet = ""
+        try:
+            err_body = error.read(1024).decode("utf-8", errors="replace")
+            cleaned = _truncate(redact_secrets(err_body, secrets), MAX_ERROR_SNIPPET_CHARS)
+            if cleaned:
+                snippet = f": {cleaned}"
+        except Exception:
+            pass
+        reason = redact_secrets(str(error.reason), secrets)
+        raise DriftFetchError(f"{server}: HTTP {error.code} ({reason}) from {url}{snippet}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        reason = redact_secrets(str(error), secrets)
+        raise DriftFetchError(f"{server}: request to {url} failed: {reason}") from None
+
+    if len(raw) > MAX_RESPONSE_BYTES:
+        raise DriftFetchError(f"{server}: response from {url} exceeded {MAX_RESPONSE_BYTES} bytes")
+
+    parsed = parse_mcp_payload(raw, content_type, f"{server} ({url})", secrets=secrets)
+    try:
+        return parse_tools_listing(parsed, f"{server} ({url})", secrets=secrets, require_non_empty=True)
+    except ValueError as error:
+        raise DriftFetchError(redact_secrets(str(error), secrets)) from None
+
+
+def load_capture(path: Path, server: str) -> dict[str, dict[str, Any]]:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise DriftFetchError(f"{server}: failed to read capture {path}: {error}") from None
+    try:
+        return parse_tools_listing(raw, f"{server} capture ({path})", require_non_empty=True)
+    except ValueError as error:
+        raise DriftFetchError(str(error)) from None
+
+
+def resolve_bearer_token(config: ServerConfig, environ: dict[str, str] | os._Environ[str]) -> str | None:
+    for var in config.auth_env_vars:
+        value = environ.get(var, "").strip()
+        if value:
+            return value
+    return None
+
+
+def validate_http_url(url: str, flag: str) -> str | None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return f"{flag} must be an http:// or https:// URL (got {url!r})"
+    return None
+
+
+def describe_value_diffs(path: str, recorded: Any, live: Any) -> list[str]:
+    if recorded == live:
+        return []
+
+    if isinstance(recorded, dict) and isinstance(live, dict):
+        diffs: list[str] = []
+        for key in sorted(set(recorded) | set(live)):
+            child_path = f"{path}.{key}" if path else key
+            if key not in live:
+                diffs.append(f"unexpected field '{child_path}' (removed from live tool)")
+            elif key not in recorded:
+                diffs.append(f"missing field '{child_path}' (added on live tool)")
+            else:
+                diffs.extend(describe_value_diffs(child_path, recorded[key], live[key]))
+        return diffs
+
+    if (
+        isinstance(recorded, list)
+        and isinstance(live, list)
+        and all(isinstance(item, str) for item in recorded)
+        and all(isinstance(item, str) for item in live)
+    ):
+        removed = sorted(set(recorded) - set(live))
+        added = sorted(set(live) - set(recorded))
+        if removed or added:
+            parts = []
+            if removed:
+                parts.append(f"removed {removed}")
+            if added:
+                parts.append(f"added {added}")
+            return [f"'{path}' changed: {', '.join(parts)}"]
+        return [f"'{path}' order changed"]
+
+    return [f"'{path}' changed: recorded {_short_repr(recorded)} != live {_short_repr(live)}"]
+
+
+def describe_tool_diffs(recorded: dict[str, Any], live: dict[str, Any]) -> list[str]:
+    return describe_value_diffs("", recorded, live)
+
+
+def discover_mock_dirs(evals: Path) -> list[tuple[str, Path]]:
+    roots: list[tuple[str, Path]] = [("", evals / "mocks")] + [
+        (prompt.parent.name, prompt.parent / "mocks") for prompt in sorted(evals.glob("*/prompt.md"))
+    ]
+    found: list[tuple[str, Path]] = []
+    for case_name, root in roots:
+        if not root.is_dir():
+            continue
+        for server_dir in sorted(root.iterdir()):
+            if server_dir.is_dir() and (server_dir / TOOLS_FILE).is_file():
+                found.append((case_name, server_dir))
+    return found
+
+
+def compare_eval_fixtures(
+    evals: Path,
+    live_catalogs: dict[str, dict[str, dict[str, Any]]],
+    *,
+    contaminated_docs_cases: dict[str, frozenset[str]] = CONTAMINATED_DOCS_CASES,
+) -> tuple[list[DriftFinding], int]:
+    findings: list[DriftFinding] = []
+    seen_recorded: dict[str, set[str]] = {server: set() for server in live_catalogs}
+    checked_files = 0
+
+    for case_name, server_dir in discover_mock_dirs(evals):
+        server = server_dir.name
+        tools_path = server_dir / TOOLS_FILE
+        rel = tools_path.relative_to(evals.parent).as_posix()
+
+        if server not in SERVERS:
+            findings.append(
+                DriftFinding(
+                    server=server,
+                    path=rel,
+                    tool="*",
+                    detail=f"unknown MCP server directory {server!r}; expected one of {', '.join(sorted(SERVERS))}",
+                )
+            )
+            continue
+
+        if server not in live_catalogs:
+            continue
+
+        checked_files += 1
+        try:
+            raw = json.loads(tools_path.read_text(encoding="utf-8"))
+            recorded_tools = parse_tools_listing(raw, rel, require_non_empty=True)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, DriftFetchError) as error:
+            findings.append(DriftFinding(server=server, path=rel, tool="*", detail=str(error)))
+            continue
+
+        live_tools = live_catalogs[server]
+        allowlisted_api_tools = (
+            contaminated_docs_cases.get(case_name, frozenset()) if server == "straddle-docs" else frozenset()
+        )
+
+        for tool_name, recorded_tool in recorded_tools.items():
+            if tool_name in live_tools:
+                seen_recorded[server].add(tool_name)
+                for diff in describe_tool_diffs(recorded_tool, live_tools[tool_name]):
+                    findings.append(DriftFinding(server=server, path=rel, tool=tool_name, detail=diff))
+                continue
+
+            if server == "straddle-docs" and tool_name in allowlisted_api_tools:
+                api_live = live_catalogs.get("straddle-api")
+                if api_live is None:
+                    continue
+                if tool_name not in api_live:
+                    findings.append(
+                        DriftFinding(
+                            server=server,
+                            path=rel,
+                            tool=tool_name,
+                            detail=(
+                                "allowlisted contaminated API tool is not exposed by live straddle-api "
+                                f"(live tools: {', '.join(sorted(api_live))})"
+                            ),
+                        )
+                    )
+                    continue
+                for diff in describe_tool_diffs(recorded_tool, api_live[tool_name]):
+                    findings.append(
+                        DriftFinding(
+                            server=server,
+                            path=rel,
+                            tool=tool_name,
+                            detail=f"contaminated straddle-api tool drifted: {diff}",
+                        )
+                    )
+                continue
+
+            findings.append(
+                DriftFinding(
+                    server=server,
+                    path=rel,
+                    tool=tool_name,
+                    detail=(
+                        f"recorded tool is not exposed by live {server} "
+                        f"(removed or renamed; live tools: {', '.join(sorted(live_tools))})"
+                    ),
+                )
+            )
+
+    for server, live_tools in live_catalogs.items():
+        unrecorded = sorted(set(live_tools) - seen_recorded[server])
+        for tool_name in unrecorded:
+            findings.append(
+                DriftFinding(
+                    server=server,
+                    path=f"evals/**/mocks/{server}/{TOOLS_FILE}",
+                    tool=tool_name,
+                    detail=f"live {server} exposes new tool absent from all recorded mocks/{server}/{TOOLS_FILE} files",
+                )
+            )
+
+    return findings, checked_files
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=ROOT, help="plugin root (default: this repository)")
+    parser.add_argument(
+        "--docs-only",
+        action="store_true",
+        help="only check straddle-docs (skip live straddle-api query)",
+    )
+    parser.add_argument("--docs-url", default=SERVERS["straddle-docs"].default_url, help="override straddle-docs URL")
+    parser.add_argument("--api-url", default=SERVERS["straddle-api"].default_url, help="override straddle-api URL")
+    parser.add_argument("--docs-capture", type=Path, help="read straddle-docs tools/list from a saved JSON file")
+    parser.add_argument("--api-capture", type=Path, help="read straddle-api tools/list from a saved JSON file")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_TIMEOUT_SECONDS,
+        help=f"HTTP timeout in seconds (default: {DEFAULT_TIMEOUT_SECONDS:g})",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None, *, environ: dict[str, str] | os._Environ[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    env = os.environ if environ is None else environ
+
+    if args.timeout <= 0:
+        parser.error("--timeout must be greater than 0")
+    if args.docs_only and (args.api_capture is not None or args.api_url != SERVERS["straddle-api"].default_url):
+        parser.error("--docs-only cannot be combined with --api-capture or --api-url")
+
+    evals = args.root / "evals"
+    if not any(evals.glob("*/prompt.md")):
+        print(f"check-mcp-drift: {evals}: no eval cases (*/prompt.md); nothing to check", file=sys.stderr)
+        return 1
+
+    if args.docs_capture is None:
+        url_error = validate_http_url(args.docs_url, "--docs-url")
+        if url_error:
+            parser.error(url_error)
+
+    api_token: str | None = None
+    if not args.docs_only and args.api_capture is None:
+        url_error = validate_http_url(args.api_url, "--api-url")
+        if url_error:
+            parser.error(url_error)
+        api_token = resolve_bearer_token(SERVERS["straddle-api"], env)
+        if not api_token:
+            print(
+                "check-mcp-drift: STRADDLE_SANDBOX_KEY is required to query "
+                f"{args.api_url} (or set STRADDLE_API_KEY, pass --api-capture FILE, or pass --docs-only)",
+                file=sys.stderr,
+            )
+            return 1
+
+    live_catalogs: dict[str, dict[str, dict[str, Any]]] = {}
+    try:
+        if args.docs_capture is not None:
+            live_catalogs["straddle-docs"] = load_capture(args.docs_capture, "straddle-docs")
+        else:
+            live_catalogs["straddle-docs"] = fetch_tools_list(
+                "straddle-docs",
+                args.docs_url,
+                timeout=args.timeout,
+            )
+
+        if not args.docs_only:
+            if args.api_capture is not None:
+                live_catalogs["straddle-api"] = load_capture(args.api_capture, "straddle-api")
+            else:
+                live_catalogs["straddle-api"] = fetch_tools_list(
+                    "straddle-api",
+                    args.api_url,
+                    bearer_token=api_token,
+                    timeout=args.timeout,
+                )
+    except DriftFetchError as error:
+        print(f"check-mcp-drift: {error}", file=sys.stderr)
+        return 1
+
+    findings, checked_files = compare_eval_fixtures(evals, live_catalogs)
+    if findings:
+        for finding in findings:
+            print(finding.format())
+        servers_summary = ", ".join(live_catalogs)
+        print(
+            f"check-mcp-drift: {len(findings)} drift issue(s) across {checked_files} _tools.json file(s) "
+            f"({servers_summary})",
+            file=sys.stderr,
+        )
+        print(
+            "Refresh recorded fixtures from a saved tools/list capture with: "
+            "scripts/check-eval-fixtures --write <server>=<capture.json>",
+            file=sys.stderr,
+        )
+        return 1
+
+    servers_summary = ", ".join(live_catalogs)
+    print(f"check-mcp-drift: ok ({checked_files} _tools.json file(s) checked against {servers_summary})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
