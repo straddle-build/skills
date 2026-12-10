@@ -180,7 +180,7 @@ class RepoTestsCounted(unittest.TestCase):
 
 
 class PlanVisualShape(unittest.TestCase):
-    """ME-929: the Stop hook's check, and the grader that reads its result."""
+    """ME-929 and ME-2169: the Stop hook's check, and the grader that reads its result."""
 
     case = EVALS / "straddle-plan-html-view-safe" / "env-fixture"
     grader = "straddle-plan-html-view-safe/graders/html-distilled.md"
@@ -228,6 +228,13 @@ class PlanVisualShape(unittest.TestCase):
             "stacked": ("repeat(5, minmax(0, 1fr))", "minmax(0, 1fr)", "5 steps"),
             "accent": ("--success: oklch(0.54 0.14 150);", "--success: #2563eb;", "#2563eb"),
             "named accent": ("--warning: oklch(0.74 0.15 78);", "--warning: orange;", "orange"),
+            "dark mode accent": ("--success: oklch(0.72 0.14 150);", "--success: #2563eb;", "#2563eb"),
+            "light only color-scheme": ("color-scheme: light dark;", "color-scheme: light;", "color-scheme: light dark"),
+            "missing dark media query": ("@media (prefers-color-scheme: dark)", "@media (min-width: 99999px)", "prefers-color-scheme: dark"),
+            "missing file ownership": ("<th>Owning file(s)</th>", "<th>Notes</th>", "file-to-transition ownership"),
+            "missing idempotency table": ("<th>Idempotency key source</th>", "<th>Key notes</th>", "idempotency boundaries"),
+            "missing risk controls": ("<th>Risk controls</th>", "<th>Extra</th>", "risk controls"),
+            "missing notification section": ("<h2>Notification and retry path</h2>", "<h2>Other notes</h2>", "notification and retry path"),
         }
         for name, (old, new, reason) in cases.items():
             with self.subTest(name):
