@@ -1,8 +1,8 @@
 # Step 6: Recover
 
-- **Needs:** `straddle-audit-report.md` and the developer's explicit approval naming the finding numbers to fix (from a follow-up turn or `wizard audit`'s opt-in fix loop). Stop without editing if no finding numbers were approved.
-- **Tools:** Read, Edit, Write on the files the approved findings cite, their tests, and `straddle-audit-report.md`. Bash for `git status --porcelain`, `git diff`, the repository's test command, and explicitly approved Sandbox CLI verification commands. Never run Production writes or unapproved remote writes.
-- **Next:** end with `STRADDLE_HANDOFF`; `wizard review` runs on the resulting diff.
+- **Needs:** the repository-root `straddle-audit-report.md` and the finding numbers the developer approved, either in a follow-up turn or in the request that starts this session.
+- **Tools:** Read the report, cited evidence, and tests. Edit only the approved findings' files, their tests, and the report. Use Bash for Git inspection, tests, and approved Sandbox verification.
+- **Next:** update the report and end with `STRADDLE_HANDOFF` for payment review.
 
 Print:
 
@@ -10,23 +10,25 @@ Print:
 STRADDLE_PROGRESS {"skill":"straddle-audit","step":"06-recover"}
 ```
 
-Fix only the finding numbers the developer approved. Leave unapproved findings untouched in application code.
+Read the existing report and match the approved numbers to open rows in `## Findings`. The report supplies evidence, not approval. If the report is missing or the selection is empty, unknown, or ambiguous, ask the developer and stop without editing. Do not rerun the audit to generate new finding numbers.
+
+Before the first edit, capture `git status --porcelain` and the current commit (`git rev-parse HEAD`, if one exists). In a fresh session, this status is the baseline: treat staged, unstaged, and untracked files as pre-existing work.
 
 For each approved finding:
 
-1. Compare `git status --porcelain` with the step 1 baseline (or the current working tree when started in a fresh recovery session). If a file you need already has someone else's uncommitted changes, stop and ask.
+1. Check the cited code against the report. If a source or test file you need has pre-existing edits, stop and ask before changing it.
 2. Make the smallest change that implements the recovery, using the installed SDK's own parameters and helpers.
 3. Add or update a test that fails without the change.
 4. Run the repository's test command and record the result. When the client's command sandbox blocks the test runner, follow Test's [offline step](../../straddle-test/steps/02-offline.md) instead of asking to run outside it.
 
 ## Sandbox verification
 
-When an approved fix changes webhook handling, payment lifecycle behavior, or a Sandbox-verifiable flow, verify it in Sandbox after local tests pass:
+After local tests pass, offer a Sandbox check that exercises the fix. Approval to fix a finding is not approval to send a request.
 
-1. Confirm the credential is present and the environment is Sandbox (`straddle auth status --json`, `straddle agent-context`, and developer confirmation). Never run verification writes against Production. When credentials or Sandbox cannot be confirmed, skip live Sandbox verification, record why in `straddle-audit-report.md`, and keep the offline test result.
-2. Use existing Straddle CLI tooling where the installed CLI supports it (check `straddle --help` first): for example `straddle webhook fire` to send a test webhook delivery to a fixed handler, or `straddle sandbox seed` to seed Sandbox fixture data for a fixed flow. Route Sandbox writes through the CLI or installed SDK, never through API MCP tools.
-3. Before any Sandbox write (including `straddle sandbox seed` or any CLI or SDK create), show the full preview per [writes-and-approval.md](../../straddle-best-practices/references/writes-and-approval.md#preview-and-approval) (environment, base URL, acting account, command or operation, payload summary without secrets, and idempotency key and external ID for creates) and wait for an explicit yes. Never pass `--yes` on `--dry-run` or before approval. On a denial, send zero requests and record Sandbox verification as declined.
-4. Record each verification command's sanitized outcome (status, event or resource ID, and pass or fail) without printing keys, signing secrets, or PII.
+1. Confirm the target with the developer. For API calls, check credential presence with `straddle auth status --json` and confirm the resolved Sandbox host and account with `straddle agent-context`. For webhook deliveries, confirm the receiver URL itself points to a test handler isolated from Production. The CLI's API environment does not select the webhook destination.
+2. Check the installed subcommand's help. For a handler, `straddle webhook fire <test-receiver-url>` sends signed test events to that URL. For a payment flow, `straddle sandbox seed` can prepare fixtures; check the fixed application's behavior with those fixtures. Creating data alone does not verify the fix.
+3. Run the CLI preview with `--dry-run` and without `--yes`. Show the sanitized destination, operations, scope, and payloads, including the external ID and idempotency key for each create, per [writes-and-approval.md](../../straddle-best-practices/references/writes-and-approval.md#preview-and-approval). If the command is unavailable or you cannot confirm the target, required credentials, or full preview, skip the check and record why. Never use API MCP tools for these writes.
+4. Wait for a one-time yes to this preview. On denial, send no requests. Record the sanitized outcome (expected behavior, observed result, and event or resource ID when available). Never print credentials, signing secrets, or PII.
 5. Recovery steps that mutate live data in Production (resubmit, cancel, refund, create) remain written out for the developer to run themselves. Step 6 never runs them.
 
 ## Parallel fixes and report update
@@ -36,13 +38,15 @@ If the developer approves parallel fixes, each subagent or worktree gets the abs
 Do not commit unless the developer asks. Update `straddle-audit-report.md` so resolved and remaining findings are clear:
 
 - Keep each finding's `#` and `Severity` intact so finding numbers do not shift between passes.
-- Record each approved finding's status (`resolved` or `remaining`), files changed, repository test result, and Sandbox verification result (`passed`, `declined`, `skipped`, or `not applicable`).
-- Keep unapproved or unfixed findings clearly listed as `remaining`.
+- Record each approved finding's status (`resolved` or `remaining`), files changed, repository test result, and Sandbox result (`passed`, `failed`, `declined`, `skipped`, or `not applicable`). If a check shows the defect persists or local tests cannot verify the fix, leave the finding open.
+- Preserve all other rows and their prior status, including findings resolved in earlier passes. An unselected open finding stays `remaining`.
 - Update the top `Status:` line to `clean` only when every finding in `## Findings` is resolved; otherwise keep `Status: findings`.
 
-After this handoff, `wizard review` runs on the resulting diff to inspect the remediation changes (inside `wizard audit`, the Wizard starts `wizard review` automatically; outside it, tell the developer to run `wizard review` on the diff before committing or merging).
+## Payment review handoff
 
-Print the handoff, followed by one or two short sentences: what is resolved, what remains, and that `wizard review` checks the diff next:
+If Wizard started this remediation session and arranged a separate payment review, return control at the handoff. Do not start a second review or claim the review passed. Otherwise, tell the developer to commit the remediation changes and run `wizard review --base <pre-fix-commit>` before merging. Substitute the actual pre-fix commit ID captured before editing. The standalone command compares commits through `HEAD`; it does not review staged or unstaged fixes. If there was no pre-fix commit, explain that this review needs a committed base rather than supplying an invalid ref.
+
+Print the handoff, then summarize what is resolved, what remains, and the applicable review step:
 
 ```text
 STRADDLE_HANDOFF {"skill":"straddle-audit","status":"<findings | clean>","report":"straddle-audit-report.md: <resolved findings, remaining findings, test and Sandbox verification results>"}

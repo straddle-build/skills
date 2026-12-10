@@ -25,18 +25,21 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 
 ## Steps
 
-Steps 1 to 5 are the read-only audit phase: they write only `straddle-audit-report.md` and end with `STRADDLE_HANDOFF`. Step 6 is the opt-in remediation phase and runs only when explicitly invoked for developer-approved findings.
+Choose the entry point from the request:
+
+- **Audit:** open steps 1 to 5 in order. Stop after the report and handoff. An existing report is not approval to edit code.
+- **Fix findings from an existing audit:** open [steps/06-recover.md](steps/06-recover.md) directly, including in a fresh Wizard remediation session. Use the repository-root `straddle-audit-report.md`; do not repeat steps 1 to 5 or regenerate the report. If the report is missing or the developer has not selected finding numbers, ask for what is missing and make no edits.
 
 1. [steps/01-begin.md](steps/01-begin.md): scope, reported symptom, working-tree baseline.
 2. [steps/02-context.md](steps/02-context.md): sanitized runtime context and installed versions.
 3. [steps/03-hypotheses.md](steps/03-hypotheses.md): scan with [references/checks.md](references/checks.md).
 4. [steps/04-triage.md](steps/04-triage.md): confirm or drop each hypothesis against the installed SDK and the contract.
 5. [steps/05-report.md](steps/05-report.md): findings table with severity, confidence, and recovery steps in `straddle-audit-report.md`, ending the read-only audit with `STRADDLE_HANDOFF`.
-6. [steps/06-recover.md](steps/06-recover.md): opt-in remediation for explicitly approved findings only, with tests, opt-in Sandbox CLI verification, report update, and handoff into `wizard review`.
+6. [steps/06-recover.md](steps/06-recover.md): fix the selected findings, run tests, offer Sandbox verification, update the report, and hand off for payment review.
 
 ## Markers
 
-Print each marker on its own line, exactly as shown, with one-line JSON. Open one step file at a time, in order, even when the request already answers the step's questions or the step needs no tools. Read the step file, then print its `STRADDLE_PROGRESS` marker immediately, before any other tool call, including reading a reference or the next step file. Do the step's work, and only then open the next step file. Do not read ahead, read several step files in one call or command, save markers up, or print them after the work or in the final report.
+Print each marker on its own line, exactly as shown, with one-line JSON. Open one step file at a time, starting at the entry point above. Read the step file, then print its `STRADDLE_PROGRESS` marker immediately, before any other tool call, including reading a reference, the report, or the next step file. Do not read ahead, skip an audit step, save markers up, or print them after the work or in the final report.
 
 ```text
 STRADDLE_PROGRESS {"skill":"straddle-audit","step":"04-triage"}
@@ -44,4 +47,4 @@ STRADDLE_ABORT {"skill":"straddle-audit","step":"01-begin","reason":"no Straddle
 STRADDLE_HANDOFF {"skill":"straddle-audit","status":"findings","report":"straddle-audit-report.md: <one-paragraph summary>"}
 ```
 
-`status` is `findings` when at least one confirmed finding remains, `clean` when none do, or `blocked` when the audit could not read the integration. Emit `STRADDLE_ABORT` when the repository has no Straddle code or the developer stops. Step 5 always ends the read-only audit phase with `STRADDLE_HANDOFF`. Step 6 runs only in a follow-up turn or separate remediation invocation for explicitly selected findings, and prints its own `STRADDLE_HANDOFF` once those fixes and checks finish.
+Use `findings` while any report finding remains open, including one marked unverifiable; `clean` when no finding remains open; and `blocked` when the audit could not read the integration. Emit `STRADDLE_ABORT` when the repository has no Straddle code or the developer stops. Steps 5 and 6 each end their own phase with `STRADDLE_HANDOFF`.

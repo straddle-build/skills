@@ -2,7 +2,7 @@
 
 - **Needs:** step 4 summary.
 - **Tools:** Write for `straddle-audit-report.md` at the repository root only. No edits to application source code and no remote writes.
-- **Next:** end the read-only audit phase here with `STRADDLE_HANDOFF`. Open [06-recover.md](06-recover.md) only when the developer (or `wizard audit`) later invokes remediation with explicitly approved finding numbers.
+- **Next:** end the audit with `STRADDLE_HANDOFF`. A later remediation request starts at [06-recover.md](06-recover.md) using this report.
 
 Print:
 
