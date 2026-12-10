@@ -20,8 +20,7 @@
   "mcpServers": {
     "straddle-api": {
       "type": "http",
-      "url": "https://mcp.straddle.com/mcp",
-      "bearer_token_env_var": "STRADDLE_API_KEY"
+      "url": "https://mcp.straddle.com/mcp"
     },
     "straddle-docs": {
       "type": "http",
