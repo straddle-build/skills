@@ -562,6 +562,14 @@ class KitReleaseTest(unittest.TestCase):
                 changed = True
         return changed
 
+    def test_shipped_skills_declare_only_full_audit_area_on_straddle_audit(self):
+        declared = {
+            skill["name"]: skill["audit_area"]
+            for skill in self.model()["skills"]
+            if "audit_area" in skill
+        }
+        self.assertEqual(declared, {"straddle-audit": "full"})
+
     def test_audit_area_optional_on_older_bundles(self):
         if self.strip_audit_areas():
             self.commit_all("older bundle without audit-area")
