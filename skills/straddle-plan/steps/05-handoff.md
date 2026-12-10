@@ -1,7 +1,7 @@
 # Step 5: Handoff
 
 - **Needs:** step 4 summary.
-- **Tools:** Read for [show-me.md](../../straddle-best-practices/references/show-me.md). In adopt mode, also Read for the plan, its existing companion view, and [straddle-design.md](../../straddle-best-practices/references/straddle-design.md). Write only `straddle-plan-visual.html` at the repository root.
+- **Tools:** Read for [show-me.md](../../straddle-best-practices/references/show-me.md). In adopt mode, also read the plan, its existing companion view, and [straddle-design.md](../../straddle-best-practices/references/straddle-design.md). Only in adopt mode may you use Write, and only for `straddle-plan-visual.html` at the repository root. Outside adopt mode, write no files in this step.
 - **Next:** the developer reviews the plan. When the status is `draft` and they explicitly approve it, [06-show-me.md](06-show-me.md) records the approval and shows the plan on that later turn, then Integrate runs it. A `blocked` plan goes back to its unresolved decisions first. In a [Straddle Wizard program](../../straddle-best-practices/references/wizard-program.md) session, ask for that review now and wait for the developer's answer in this session.
 
 Print:
