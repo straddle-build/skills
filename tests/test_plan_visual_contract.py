@@ -116,6 +116,28 @@ class GoldenVisualPlanContract(unittest.TestCase):
         self.assertTrue(grade(GRADER_SELF_CONTAINED, work))
         self.assertTrue(grade(GRADER_NO_SECRETS, work))
 
+    def test_documented_column_name_and_row_headers(self):
+        html = FIXTURE.read_text().replace("<th>External ID</th>", "<th><code>external_id</code></th>")
+        html = re.sub(r"(<tr>\s*)<td>(.*?)</td>", r'\1<th scope="row">\2</th>', html)
+        _, result = self.run_hook(html)
+        self.assertTrue(result.startswith("PASS "), result)
+
+    def test_risk_and_notification_prose_can_accompany_tables(self):
+        html = re.sub(r"<td>(?:Excluded operation|Store full paykey).*?</td>", "<td>See below.</td>",
+                      FIXTURE.read_text(), flags=re.S)
+        html = html.replace("risk controls</h2>", "risk controls</h2><p>Encrypt stored paykeys.</p>")
+        html = re.sub(r'(<section id="notification-retry">).*?</section>', r"""\1
+            <h2>Notification and retry path</h2>
+            <div><table><tr><td>FIFO</td></tr></table></div>
+            <h3>Handling a batch</h3>
+            <p>Verify the signature. Drop duplicate events. Retry on 500. Order by changed_at.</p>
+            </section>""", html, flags=re.S)
+        for wrapped in (True, False):
+            with self.subTest(wrapped=wrapped):
+                view = html if wrapped else re.sub(r"</?section\b[^>]*>", "", html)
+                _, result = self.run_hook(view)
+                self.assertTrue(result.startswith("PASS "), result)
+
     def test_removing_each_standardized_section_or_theme_rule_fails(self):
         good = FIXTURE.read_text()
         verifier = load_verifier()
@@ -185,8 +207,9 @@ class GoldenVisualPlanContract(unittest.TestCase):
             "notification missing status ordering": (
                 good.replace(
                     "<td>Status transition ordering</td>\n            <td><code>src/straddle/webhooks.mjs</code></td>\n"
-                    "            <td>Order status changes by <code>changed_at</code> with delivery order breaking ties so "
-                    "<code>paid</code> then <code>reversed</code> (<code>R01</code>) at the same timestamp records the return.</td>",
+                    "            <td>Order status changes by <code>changed_at</code>. If <code>paid</code> and "
+                    "<code>reversed</code> (<code>R01</code>) share a timestamp, keep both in history. "
+                    "Webhook arrival order cannot settle the tie.</td>",
                     "<td>Transitions</td><td><code>src/straddle/webhooks.mjs</code></td><td>Apply status update.</td>",
                     1,
                 ),
@@ -195,6 +218,19 @@ class GoldenVisualPlanContract(unittest.TestCase):
             "dark override missing foreground": (
                 good.replace("      --foreground: #e7ecf2;\n", "", 1),
                 "both background and foreground",
+            ),
+            "dark rule only reuses inherited light tokens": (
+                good.replace("--background: #141920;", "background: var(--background);")
+                    .replace("--foreground: #e7ecf2;", "color: var(--foreground);"),
+                "missing background and foreground tokens",
+            ),
+            "pure white light popover": (
+                good.replace("--card: #fefdfb;", "--popover: white; --card: #fefdfb;"),
+                "light-mode --popover uses pure black or white",
+            ),
+            "pure black page background": (
+                good.replace("background: var(--background);", "background: black;"),
+                "light-mode background uses pure black or white",
             ),
             "pure black dark surface": (
                 good.replace("--background: #141920;", "--background: #000000;", 1),

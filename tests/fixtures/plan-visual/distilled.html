@@ -176,7 +176,7 @@
           <tr>
             <td>Status transition ordering</td>
             <td><code>src/straddle/webhooks.mjs</code></td>
-            <td>Order status changes by <code>changed_at</code> with delivery order breaking ties so <code>paid</code> then <code>reversed</code> (<code>R01</code>) at the same timestamp records the return.</td>
+            <td>Order status changes by <code>changed_at</code>. If <code>paid</code> and <code>reversed</code> (<code>R01</code>) share a timestamp, keep both in history. Webhook arrival order cannot settle the tie.</td>
           </tr>
         </tbody>
       </table>

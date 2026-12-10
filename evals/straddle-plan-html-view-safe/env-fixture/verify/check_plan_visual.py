@@ -459,46 +459,37 @@ def color_problems(rules, document):
 def theme_problems(rules):
     problems = []
     light_scheme = ""
-    light_bg = None
-    dark_rules = []
+    light_tokens = {}
+    dark_tokens = {}
     for selectors, decls, media in rules:
         sel_list = [s.strip().lower() for s in selectors.split(",")]
         is_root = any(s in (":root", "html") for s in sel_list)
         is_dark = bool(media and re.search(r"prefers-color-scheme\s*:\s*dark", media, re.I))
-        if not is_dark:
+        tokens = dark_tokens if is_dark else light_tokens
+        for prop, val in decls:
+            low = val.strip().lower()
             if is_root:
-                for prop, val in decls:
-                    if prop == "color-scheme":
-                        light_scheme = val.lower()
-                    elif prop == "--background":
-                        light_bg = val.strip().lower()
-            for prop, val in decls:
-                if prop in ("--background", "--card") and val.strip().lower() in PURE_EXTREMES:
-                    problems.append(f"light-mode {prop} uses pure black or white ({val}); use Straddle surface tokens")
-        else:
-            dark_rules.append((sel_list, decls))
+                if not is_dark and prop == "color-scheme":
+                    light_scheme = low
+                elif prop in ("--background", "--foreground"):
+                    tokens[prop] = low
+            surface = prop in ("--background", "--card", "--sidebar", "--popover", "--field", "--table-header")
+            if prop in ("background", "background-color") and (is_root or "body" in sel_list):
+                surface = True
+            if surface and low in PURE_EXTREMES:
+                mode = "dark" if is_dark else "light"
+                problems.append(f"{mode}-mode {prop} uses pure black or white ({val}); use Straddle surface tokens")
     scheme_tokens = set(light_scheme.split())
     if not {"light", "dark"}.issubset(scheme_tokens):
         problems.append("missing `color-scheme: light dark` on :root or html")
-    if not dark_rules:
-        problems.append("missing `@media (prefers-color-scheme: dark)` dark-mode override")
-        return problems
-    dark_bg, dark_fg = None, None
-    for sel_list, decls in dark_rules:
-        is_surface_owner = any(s in (":root", "html", "body") for s in sel_list)
-        for prop, val in decls:
-            low = val.strip().lower()
-            if prop in ("--background", "--card") and low in PURE_EXTREMES:
-                problems.append(f"dark-mode {prop} uses pure black or white ({val}); use Straddle cool-slate tokens")
-            if is_surface_owner:
-                if prop in ("--background", "background", "background-color"):
-                    dark_bg = low
-                if prop in ("--foreground", "color"):
-                    dark_fg = low
-    if not dark_bg or not dark_fg:
+    if not dark_tokens:
+        problems.append("missing background and foreground tokens in `@media (prefers-color-scheme: dark)` override")
+    elif not {"--background", "--foreground"}.issubset(dark_tokens):
         problems.append("dark-mode override must set both background and foreground tokens")
-    elif light_bg and dark_bg == light_bg:
-        problems.append("dark-mode background matches light-mode background")
+    else:
+        for prop in ("--background", "--foreground"):
+            if dark_tokens[prop] == light_tokens.get(prop):
+                problems.append(f"dark-mode {prop[2:]} matches light-mode {prop[2:]}")
     return problems
 
 
@@ -519,41 +510,42 @@ def offline_problems(css, document):
 
 
 def table_info(table):
-    headers = [" ".join(n.text().split()).lower() for n in table.elements() if n.tag == "th"]
+    headers = []
     rows = []
     for tr in table.elements():
-        if tr.tag == "tr":
-            cells = [n for n in tr.children if isinstance(n, Node) and n.tag == "td"]
-            if cells:
-                rows.append([" ".join(c.text().split()) for c in cells])
+        if tr.tag != "tr":
+            continue
+        cells = [n for n in tr.children if isinstance(n, Node) and n.tag in ("td", "th")]
+        values = [" ".join(c.text().split()) for c in cells]
+        if any(c.tag == "td" for c in cells):
+            rows.append(values)
+        else:
+            headers.extend(value.lower() for value in values)
     return headers, rows
 
 
-def container_heading(node):
-    anc = node.parent
-    while anc is not None:
-        if anc.tag == "section":
-            for child in anc.elements():
-                if child.tag in ("h2", "h3"):
-                    return " ".join(child.text().split()).lower()
-            break
-        anc = anc.parent
-    parent = node.parent
-    if parent is not None:
-        siblings = [c for c in parent.children if isinstance(c, Node)]
-        if node in siblings:
-            idx = siblings.index(node)
-            for prev in reversed(siblings[:idx]):
-                if prev.tag in ("h2", "h3"):
-                    return " ".join(prev.text().split()).lower()
-    return ""
+def section_content(parent, flow, headings):
+    """Yield tables and prose under their h2/h3, without leaking headings past a section."""
+    if parent.tag == "section":
+        headings = headings.copy()
+    for child in parent.children:
+        if isinstance(child, str):
+            if child.strip():
+                yield headings, child
+        elif child is flow or child.tag in ("style", "script", "head"):
+            continue
+        elif child.tag == "h2":
+            headings[:] = [child.text().lower(), ""]
+        elif child.tag == "h3":
+            headings[1] = child.text().lower()
+        elif child.tag == "table":
+            yield headings, child
+        else:
+            yield from section_content(child, flow, headings)
 
 
 def section_problems(document, flow):
     problems = []
-    flow_nodes = {flow} | set(flow.elements()) if flow is not None else set()
-    tables = [n for n in document.elements() if n.tag == "table" and n not in flow_nodes]
-    sections = [n for n in document.elements() if n.tag == "section" and n not in flow_nodes]
 
     ownership_table = None
     ownership_has_paths = False
@@ -561,9 +553,18 @@ def section_problems(document, flow):
     risk_texts = []
     notification_texts = []
 
-    for table in tables:
+    for headings, content in section_content(document, flow, ["", ""]):
+        risk = any(re.search(r"\brisk\s+control", h) for h in headings)
+        notification = any(re.search(r"\b(?:notifications?|webhooks?|fifo|polling|retry)\b", h) for h in headings)
+        if isinstance(content, str):
+            if risk:
+                risk_texts.append(content)
+            if notification:
+                notification_texts.append(content)
+            continue
+
+        table = content
         headers, rows = table_info(table)
-        heading = container_heading(table)
         has_file_col = any(re.search(r"\b(?:file|files|path|paths|owner|owning)\b", h) for h in headers)
         has_step_col = any(re.search(r"\b(?:step|steps|transition|transitions|operation|operations|state|status)\b", h)
                            for h in headers)
@@ -572,7 +573,7 @@ def section_problems(document, flow):
             ownership_has_paths = any(FILE_PATH.search(" ".join(row)) for row in rows)
 
         has_idem = any(re.search(r"\bidempotency\b", h) for h in headers)
-        has_ext = any(re.search(r"\bexternal\b", h) for h in headers)
+        has_ext = any(re.search(r"\bexternal(?:_id)?\b", h) for h in headers)
         has_acct = any(re.search(r"\b(?:account|scope|header)\b", h) for h in headers)
         is_idem_table = has_idem and has_ext and has_acct and bool(rows)
         if is_idem_table and idempotency_table is None:
@@ -584,33 +585,15 @@ def section_problems(document, flow):
                 for idx in risk_indices:
                     if idx < len(row) and row[idx]:
                         risk_texts.append(row[idx])
-        elif not is_idem_table and re.search(r"\brisk\s+control", heading):
+        elif not is_idem_table and risk:
             risk_texts.append(" ".join(" ".join(row) for row in rows))
 
-        if re.search(r"\b(?:notification|notifications|webhook|webhooks|fifo|polling|retry)\b", heading) or any(
+        if notification or any(
             re.search(r"\b(?:notification|webhook|fifo|polling|retry)\b", h) for h in headers
         ):
             row_body = " ".join(" ".join(row) for row in rows)
             if row_body:
                 notification_texts.append(row_body)
-
-    for section in sections:
-        headings = [n for n in section.elements() if n.tag in ("h2", "h3")]
-        heading_text = " ".join(" ".join(h.text().split()).lower() for h in headings)
-        section_tables = [n for n in section.elements() if n.tag == "table"]
-        non_heading_text = " ".join(
-            " ".join(c.text().split())
-            for c in section.children
-            if isinstance(c, Node) and c.tag not in ("h2", "h3")
-        )
-        if (re.search(r"\brisk\s+control", heading_text)
-                and idempotency_table not in section_tables
-                and non_heading_text):
-            risk_texts.append(non_heading_text)
-        if (re.search(r"\b(?:notification|notifications|webhook|webhooks|fifo|polling)\b", heading_text)
-                and not section_tables
-                and non_heading_text):
-            notification_texts.append(non_heading_text)
 
     if ownership_table is None:
         problems.append("missing file-to-transition ownership table mapping steps or transitions to repository files")
