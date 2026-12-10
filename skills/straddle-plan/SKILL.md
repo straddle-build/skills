@@ -15,19 +15,19 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 
 ## Boundaries
 
-- Plan writes only `straddle-integration-plan.md`, plus, in step 6 and only after the developer approves the plan, the plan's approval record and at most one companion view, `straddle-plan-visual.html`, at the repository root. It does not edit application code, install packages, or change configuration.
+- Plan writes only `straddle-integration-plan.md`, plus at most one companion view, `straddle-plan-visual.html`, at the repository root. In adopt mode (`wizard adopt` or adopting an existing Straddle integration), step 5 may write a draft `straddle-plan-visual.html` clearly marked Draft and Unapproved alongside the draft baseline `straddle-integration-plan.md`. Otherwise, `straddle-plan-visual.html` is written only in step 6 after explicit developer approval. Plan never edits application code, installs packages, changes configuration, or records `Plan state: Approved` until step 6 after explicit developer approval.
 - No remote writes. Plan never creates, deletes, unmasks, or reveals anything, and never runs a bootstrap. It may read the Docs MCP and the installed SDK source.
 - Plan finds the facts in the repository, the installed SDK, and the references itself, and asks the developer only for decisions, each with a recommended answer. It does not pick the integration type, SDK, or notification path for the developer.
 - Do not read `.env*`, credential stores, or private keys.
 
 ## Steps
 
-1. [steps/01-decisions.md](steps/01-decisions.md): interview the developer in rounds, as [references/interview.md](references/interview.md) (adapted from mattpocock/skills, MIT; notice in [references/third-party-licenses.md](references/third-party-licenses.md)) describes, recording each decision and settled term in the plan.
+1. [steps/01-decisions.md](steps/01-decisions.md): interview the developer in rounds, as [references/interview.md](references/interview.md) (adapted from mattpocock/skills, MIT; notice in [references/third-party-licenses.md](references/third-party-licenses.md)) describes, recording each decision and settled term in the plan. In adopt mode, inspect the existing Straddle codebase first to draft inferred choices, assumptions, and open questions.
 2. [steps/02-sources.md](steps/02-sources.md): read the repository, the installed SDK source, and the current Straddle docs.
 3. [steps/03-write-plan.md](steps/03-write-plan.md): write the plan from [references/plan-template.md](references/plan-template.md).
 4. [steps/04-review.md](steps/04-review.md): check the plan file against the rules and fix it.
-5. [steps/05-handoff.md](steps/05-handoff.md): summarize and show the integration shape and the files to change with [show-me.md](../straddle-best-practices/references/show-me.md), print the handoff marker, and leave the plan for the developer's review.
-6. [steps/06-show-me.md](steps/06-show-me.md): only after a `draft` handoff and the developer's explicit approval of the current plan, record that approval in the plan and show it visually with [show-me.md](../straddle-best-practices/references/show-me.md).
+5. [steps/05-handoff.md](steps/05-handoff.md): summarize and show the integration shape and the files to change with [show-me.md](../straddle-best-practices/references/show-me.md) (and, in adopt mode, optionally write a draft `straddle-plan-visual.html` marked Draft and Unapproved), print the handoff marker, and leave the plan for the developer's review.
+6. [steps/06-show-me.md](steps/06-show-me.md): only after a `draft` handoff and the developer's explicit approval of the current plan, record that approval in the plan and show it visually (or refresh an adopted draft `straddle-plan-visual.html` to reflect the approved baseline) with [show-me.md](../straddle-best-practices/references/show-me.md).
 
 Each step file lists what it needs, its allowed tools, the next step, and its summary and marker.
 

@@ -4,6 +4,7 @@
 
 - Plan state: Draft | Approved | Blocked
 - Approval: none | date, "the developer's words", recorded by straddle-plan, straddle-integrate, or straddle-test, sha256 (see Integrate step 1, Recorded approval)
+- Plan origin: greenfield | adopted (optional; set `adopted` when drafting a baseline from an existing Straddle integration)
 - Last reviewed:
 - Repository and branch:
 - Straddle skills version:
@@ -18,7 +19,7 @@ The business outcome, who uses it, and the Straddle products in scope.
 
 The interview's log, in the order asked, with questions numbered across rounds. Plan step 1 writes each row as it's settled and resumes from this table. A decision the repository or Setup settled has no question number.
 
-- Source: `developer`, `developer, accepted recommendation`, `assumption` (the developer didn't know, so this is Plan's recommendation until they confirm it), `Setup`, or the repository `file:line`.
+- Source: `developer`, `developer, accepted recommendation`, `inferred from <file:line>` (observed in an existing Straddle codebase during baseline adoption, awaiting developer confirmation; update to `developer` or `developer (confirmed from <file:line>)` once confirmed), `assumption` (unverified or the developer didn't know, so this is Plan's recommendation until they confirm it), `Setup`, or the repository `file:line`.
 - Answer: the decision, `open (round N)` while it waits for the developer, or `Unresolved` when they left it undecided.
 
 | # | Decision | Answer | Source | Why |
@@ -164,7 +165,7 @@ Sandbox scenarios: the rows of the scenario matrix in the best-practices `sandbo
 
 ## Unresolved decisions
 
-- None yet. Each open item names Plan's recommended answer and whether it blocks implementation.
+- None yet. Each open item (including open questions or unverified assumptions from baseline adoption) names Plan's recommended answer and whether it blocks implementation.
 
 ## Approval boundaries
 
