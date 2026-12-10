@@ -3,10 +3,7 @@
   "mcpServers": {
     "straddle-api": {
       "type": "streamable-http",
-      "url": "https://mcp.straddle.com/mcp",
-      "headers": {
-        "Authorization": "Bearer ${STRADDLE_API_KEY}"
-      }
+      "url": "https://mcp.straddle.com/mcp"
     },
     "straddle-docs": {
       "type": "streamable-http",

@@ -16,18 +16,5 @@
     "sdk"
   ],
   "logo": "assets/logo.svg",
-  "mcpServers": "./mcp.json",
-  "variables": {
-    "type": "object",
-    "properties": {
-      "STRADDLE_API_KEY": {
-        "type": "string",
-        "title": "Straddle API key",
-        "description": "Your Sandbox or Production Straddle API key for the hosted Straddle API MCP server."
-      }
-    },
-    "required": [
-      "STRADDLE_API_KEY"
-    ]
-  }
+  "mcpServers": "./mcp.json"
 }

@@ -62,7 +62,7 @@ echo "STRADDLE_API_KEY $key"
 
 - **SDK and application code** read `STRADDLE_API_KEY` from the process environment, so the presence line above is the check.
 - **CLI.** `straddle auth status --agent` reads only the CLI's local configuration and sends no request. It reports `authenticated` and a `source` (the environment variable or saved CLI auth) without the value. Saved CLI auth is a valid credential for CLI rows.
-- **API MCP.** The key lives in the client's secret input, where Integrate cannot see it. Ask the developer whether they set it, and never ask for the value. When they confirm, a permitted authenticated read can then show whether it works.
+- **API MCP.** Ask whether the developer signed in to `straddle-api` with OAuth or configured a bearer credential in the client. Never ask for a key or token value. OAuth needs no local `STRADDLE_API_KEY`. Record sign-in as developer-confirmed; step 5 checks the session's environment before using this route to verify Sandbox resources.
 - When a check cannot run, for example because the CLI is not installed, ask the developer to confirm presence, and record the answer as `developer-confirmed, not verified`. Record `unknown` when there is no answer.
 
 Record, for each route the plan's writes use:

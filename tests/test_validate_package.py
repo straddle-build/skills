@@ -172,14 +172,31 @@ class PackageTest(unittest.TestCase):
     def test_committed_package_reports_only_known_gates(self):
         self.assertEqual(self.check(), sorted(KNOWN_GATES))
 
-    def test_every_client_route_must_send_the_api_key(self):
-        self.edit_json("mcp.json", lambda v: v["mcpServers"]["straddle-api"].pop("headers"))
-        self.edit_json(".codex-plugin/plugin.json", lambda v: v["mcpServers"]["straddle-api"].pop("bearer_token_env_var"))
+    def test_hosted_mcp_manifests_reject_hardcoded_api_key_auth(self):
+        self.edit_json("mcp.json", lambda v: v["mcpServers"]["straddle-api"].update(
+            headers={"Authorization": "Bearer ${STRADDLE_API_KEY}"}))
+        self.edit_json(".codex-plugin/plugin.json", lambda v: v["mcpServers"]["straddle-api"].update(
+            bearer_token_env_var="STRADDLE_API_KEY"))
         self.edit_json("plugin.json", lambda v: v.update({"$schema": validator.AGENT_PLUGIN_SCHEMA}))
         self.assertEqual([(path, rule) for path, rule, _ in self.new_gates()], [
             (".codex-plugin/plugin.json", "package"),
+            (".cursor-plugin/plugin.json", "cursor"),
             ("mcp.json", "mcp"),
             ("plugin.json", "codex"),
+        ])
+
+    def test_cursor_optional_variables_still_validated_when_present(self):
+        self.edit_json(".cursor-plugin/plugin.json", lambda v: v.update(
+            variables={"type": "object", "properties": {"CUSTOM": {"type": "string", "additionalProperties": False}}}))
+        self.assertEqual(self.new_gates(), [
+            (".cursor-plugin/plugin.json", "cursor",
+             "variables uses unsupported JSON Schema keyword 'additionalProperties'"),
+        ])
+
+    def test_cursor_rejects_null_variables(self):
+        self.edit_json(".cursor-plugin/plugin.json", lambda v: v.update(variables=None))
+        self.assertEqual(self.new_gates(), [
+            (".cursor-plugin/plugin.json", "cursor", 'variables must be {"type": "object", "properties": {...}}'),
         ])
 
     def test_invalid_plugin_name_and_version_drift(self):

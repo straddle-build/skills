@@ -325,8 +325,8 @@ def instructions(plugin, archive_name, archive_sha, content_sha256, skill_count,
         f"json.load(sys.stdin)[\"installed\"]}}[\"{market}\"]; assert p[\"version\"]==\"{version}\" and p[\"enabled\"], p'",
         f"codex mcp list --json | python3 -c 'import json,sys; t={{x[\"name\"]: x.get(\"transport\") or {{}} for x in "
         f"json.load(sys.stdin) if x.get(\"enabled\")}}; s={{k: t.get(k, {{}}).get(\"url\")==v for k, v in "
-        f"{servers}.items()}}; s[\"straddle-api bearer_token_env_var is STRADDLE_API_KEY\"]="
-        f"t.get(\"straddle-api\", {{}}).get(\"bearer_token_env_var\")==\"STRADDLE_API_KEY\"; all(s.values()) or "
+        f"{servers}.items()}}; s[\"straddle-api auth is OAuth or STRADDLE_API_KEY\"]="
+        f"t.get(\"straddle-api\", {{}}).get(\"bearer_token_env_var\") in (None, \"STRADDLE_API_KEY\"); all(s.values()) or "
         f"sys.exit(\"Codex Straddle MCP configuration does not match: \" + json.dumps(s))'",
     ]
 
@@ -370,14 +370,15 @@ def instructions(plugin, archive_name, archive_sha, content_sha256, skill_count,
             },
         },
         "claude-code": {
-            "notes": ["Start Claude Code from a shell where STRADDLE_API_KEY is set; the plugin sends it as the "
-                      "straddle-api bearer token."],
+            "notes": ["Authenticate straddle-api through Claude Code's OAuth sign-in flow when prompted. "
+                      "STRADDLE_API_KEY is still needed in the shell for SDK and CLI commands, or for header-auth MCP."],
             "candidate": claude(candidate),
             "release": claude(release),
         },
         "codex": {
-            "notes": ["Start Codex from a shell where STRADDLE_API_KEY is set; the plugin's straddle-api server reads "
-                      "its bearer token from that variable. Validate checks the variable name, never its value.",
+            "notes": ["Authenticate straddle-api through Codex's OAuth sign-in flow (or configure header auth with "
+                      "bearer_token_env_var=STRADDLE_API_KEY). Validate checks both MCP URLs and that "
+                      "bearer_token_env_var is unset or STRADDLE_API_KEY, never its value.",
                       "A client-level straddle-api server from an older install is left developer-managed "
                       "(remove with 'codex mcp remove straddle-api')."],
             "candidate": codex(candidate),
@@ -390,8 +391,8 @@ def instructions(plugin, archive_name, archive_sha, content_sha256, skill_count,
                       f"{tag}.",
                       "Cursor's copy is not checked against SHA256SUMS or plugin.content_sha256. Validate checks the "
                       "installed version metadata, the skill count and the MCP server names, not file contents.",
-                      "Saving STRADDLE_API_KEY in Configure and an authenticated straddle-api call have not been "
-                      "exercised in Cursor.",
+                      "OAuth sign-in for straddle-api through the Cursor team marketplace has not been exercised end to "
+                      "end in Cursor.",
                       "On 2026-10-05 a marketplace imported only in the Cursor team dashboard did not appear in the "
                       "IDE catalog within 3 minutes. Importing the same repository from the IDE showed it at once, "
                       "without a second dashboard marketplace. So the install imports from the IDE. Cursor's plugin "
@@ -403,8 +404,8 @@ def instructions(plugin, archive_name, archive_sha, content_sha256, skill_count,
                 "install": [f"In the Cursor IDE, open Add Marketplace, choose Import from GitHub, enter "
                             f"https://github.com/{inputs['plugin_repository']}, set Scope to Team and press Import.",
                             "In the Cursor IDE, add the Straddle plugin from that marketplace.",
-                            "Open the Straddle plugin's Configure and enter your Straddle API key for "
-                            "STRADDLE_API_KEY. Cursor doesn't ask for it when you add the plugin."],
+                            "Sign in to straddle-api via OAuth when Cursor prompts to connect the Straddle API MCP "
+                            "server."],
                 "update": ["Refresh the team marketplace, or keep its Auto Refresh on, so Cursor reads the "
                            "repository's default branch again."],
                 "remove": ["Uninstall the Straddle plugin, then remove the team marketplace."],

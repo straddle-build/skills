@@ -42,19 +42,17 @@ REQUIRED_SKILLS = (
     "straddle-best-practices",
 )
 NATIVE_MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json")
-# mcp.json sends the caller's key to straddle-api for Claude Code and Cursor, which expand ${STRADDLE_API_KEY}
-# from the environment or the Cursor variable. Codex strips Authorization from Agent Plugins config, so its
-# manifest declares both servers in Codex's own form, reading the bearer token from the same variable (ME-882).
+# Hosted MCP uses keyless OAuth (RFC 9728) across Claude Code, Codex, and Cursor; no API key header or
+# bearer_token_env_var is embedded in the plugin manifests. Codex declares its own servers in .codex-plugin/plugin.json.
 SHARED_MCP_SERVERS = "./mcp.json"
-MCP_HEADERS = {"straddle-api": {"Authorization": "Bearer ${STRADDLE_API_KEY}"}}
 CODEX_MCP_SERVERS = {
-    "straddle-api": {"type": "http", "url": MCP_SERVERS["straddle-api"], "bearer_token_env_var": "STRADDLE_API_KEY"},
+    "straddle-api": {"type": "http", "url": MCP_SERVERS["straddle-api"]},
     "straddle-docs": {"type": "http", "url": MCP_SERVERS["straddle-docs"]},
 }
 MANIFEST_MCP_SERVERS = {
     ".claude-plugin/plugin.json": (SHARED_MCP_SERVERS, 'mcpServers must be "./mcp.json", the shared declaration'),
     ".codex-plugin/plugin.json": (CODEX_MCP_SERVERS, f"mcpServers must be {json.dumps(CODEX_MCP_SERVERS)}: Codex "
-                                  "sends the caller's key only through bearer_token_env_var"),
+                                  "connects to straddle-api via keyless OAuth without bearer_token_env_var"),
     ".cursor-plugin/plugin.json": (SHARED_MCP_SERVERS, 'mcpServers must be "./mcp.json", the shared declaration'),
 }
 CODEX_INTERFACE_FIELDS = (
@@ -206,7 +204,7 @@ class Package:
         if plugin is not None:
             if "$schema" in plugin:
                 self.report("plugin.json", "codex", "must not declare $schema: Codex then reads the package as an "
-                            "Agent Plugins manifest, ignores .codex-plugin/plugin.json and strips the straddle-api key")
+                            "Agent Plugins manifest and ignores .codex-plugin/plugin.json")
             # The Agent Plugins 1.0.0 metadata fields still apply; only the $schema marker is left out.
             self.check_schema("plugin.json", {**plugin, "$schema": AGENT_PLUGIN_SCHEMA}, "plugin.schema.json")
         if mcp is not None:
@@ -246,8 +244,8 @@ class Package:
                 continue
             if config.get("url") != url:
                 self.report("mcp.json", "mcp", f"{server} url must be {url}")
-            if config.get("headers") != MCP_HEADERS.get(server):
-                self.report("mcp.json", "mcp", f"{server} headers must be {json.dumps(MCP_HEADERS.get(server))}")
+            if config.get("headers") is not None:
+                self.report("mcp.json", "mcp", f"{server} must not declare headers: hosted MCP uses keyless OAuth")
         for server in servers.keys() - MCP_SERVERS.keys():
             self.report("mcp.json", "mcp", f"unexpected server {server!r}")
 
@@ -312,15 +310,17 @@ class Package:
         if not logo or not (self.root / logo).is_file():
             self.report(rel, "asset", "logo must name a committed file")
         variables = manifest.get("variables")
+        placeholders = set(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", json.dumps(mcp or {})))
+        if "variables" not in manifest:
+            for missing in sorted(placeholders):
+                self.report(rel, "cursor", f"mcp.json placeholder ${{{missing}}} is not declared in variables")
+            return
         if not isinstance(variables, dict) or variables.get("type") != "object" \
                 or not isinstance(variables.get("properties"), dict):
             self.report(rel, "cursor", 'variables must be {"type": "object", "properties": {...}}')
             return
         for key in self.unsupported_keywords(variables):
             self.report(rel, "cursor", f"variables uses unsupported JSON Schema keyword {key!r}")
-        if "STRADDLE_API_KEY" not in variables["properties"]:
-            self.report(rel, "cursor", "variables must declare STRADDLE_API_KEY")
-        placeholders = set(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", json.dumps(mcp or {})))
         for missing in sorted(placeholders - variables["properties"].keys()):
             self.report(rel, "cursor", f"mcp.json placeholder ${{{missing}}} is not declared in variables")
 

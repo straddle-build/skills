@@ -507,7 +507,7 @@ class KitReleaseTest(unittest.TestCase):
                 result = subprocess.run(["bash", "-c", check], cwd=scratch, capture_output=True, text=True)
                 self.assertEqual((result.returncode == 0, (scratch / "stage").exists()), (extra is None,) * 2)
 
-    def test_codex_validate_requires_the_bearer_variable_name_without_echoing_other_servers(self):
+    def test_codex_validate_accepts_oauth_or_straddle_api_key_without_echoing_other_servers(self):
         validate = self.model()["instructions"]["codex"]["candidate"]["validate"]
         plugins = {"installed": [{"pluginId": "straddle@straddle", "version": "0.1.0", "enabled": True}]}
         other = {"name": "stdio-tool", "enabled": True, "transport": {"type": "stdio", "command": "run"}}
@@ -515,17 +515,24 @@ class KitReleaseTest(unittest.TestCase):
         unrelated = {"name": "other-mcp", "enabled": True,
                      "transport": {"url": "https://example.invalid/mcp", "http_headers": {"Authorization": secret}}}
         docs = {"name": "straddle-docs", "enabled": True, "transport": {"url": DOCS}}
-        for bearer, expected in (("STRADDLE_API_KEY", 0), (None, 1), ("OTHER_KEY", 1)):
-            with self.subTest(bearer=bearer):
-                api = {"name": "straddle-api", "enabled": True, "transport": {"url": API, "bearer_token_env_var": bearer}}
+        for transport, expected in (
+            ({"url": API}, 0),
+            ({"url": API, "bearer_token_env_var": None}, 0),
+            ({"url": API, "bearer_token_env_var": "STRADDLE_API_KEY"}, 0),
+            ({"url": API, "bearer_token_env_var": "OTHER_KEY"}, 1),
+            ({"url": "https://wrong.invalid/mcp"}, 1),
+        ):
+            with self.subTest(transport=transport):
+                api = {"name": "straddle-api", "enabled": True, "transport": transport}
                 stubs = self.stub_clients({"codex": plugins}, {"codex": [other, unrelated, api, docs]})
                 code, _ = self.run_operation(validate, stubs, None)
                 self.assertEqual(code != 0, bool(expected))
                 self.assertNotIn("synthetic-unrelated-credential", self.last_output)
                 self.assertNotIn("example.invalid", self.last_output)
-                if expected:
-                    self.assertIn('"straddle-api bearer_token_env_var is STRADDLE_API_KEY": false', self.last_output)
-
+                if expected and transport.get("bearer_token_env_var") == "OTHER_KEY":
+                    self.assertIn('"straddle-api auth is OAuth or STRADDLE_API_KEY": false', self.last_output)
+                if expected and transport.get("url") != API:
+                    self.assertIn('"straddle-api": false', self.last_output)
 
 if __name__ == "__main__":
     unittest.main()
