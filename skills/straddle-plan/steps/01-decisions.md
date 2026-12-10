@@ -25,7 +25,18 @@ If a reference can't be read, because it's missing or the read is denied, name i
 
 A decision the repository or Setup settles goes into the Decisions log with its `file:line` or `Setup` as the source, and is not asked. The framework or language alone settles none of them.
 
-When `straddle-integration-plan.md` doesn't exist yet, create it with the title, the Status lines `- Plan state: Draft` and `- Approval: none`, and the Decisions, Glossary, and Unresolved decisions sections of [plan-template.md](../references/plan-template.md). Step 3 fills in the rest.
+When `straddle-integration-plan.md` doesn't exist yet, create it with the title, the Status lines `- Plan state: Draft` and `- Approval: none` (plus `- Plan origin: adopted` in adopt mode), and the Decisions, Glossary, and Unresolved decisions sections of [plan-template.md](../references/plan-template.md). Step 3 fills in the rest.
+
+## Baseline adoption (adopt mode)
+
+When invoked in adopt mode (`wizard adopt` or adopting an existing Straddle integration into a reviewable baseline plan):
+
+- Inspect the existing Straddle code first (installed SDK, client setup, `Straddle-Account-Id` usage, customer, Bridge, paykey, charge, and payout calls, webhook, FIFO, or polling handlers, configuration, and tests). Edit no application code, read no `.env*` files or secrets, and run no remote writes.
+- Start the baseline with `- Plan state: Draft`, `- Approval: none`, and `- Plan origin: adopted`. On a review turn, resume the Decisions log; keep every answer the developer already confirmed.
+- Record choices observed in code but not yet confirmed by the developer with source `inferred from <file:line>`. Record any choice the code does not confirm with source `assumption` (Plan's recommendation) or answer `Unresolved`.
+- List every open question and unverified assumption under `## Unresolved decisions`, naming Plan's recommended answer and whether it blocks implementation.
+- Never treat an `inferred from <file:line>` or `assumption` row as a settled developer decision. When the developer confirms an inferred choice during review, update its source to `developer` (or `developer (confirmed from <file:line>)`).
+- When drafting a reviewable baseline in one pass, proceed to [02-sources.md](02-sources.md) with all inferred choices, assumptions, and open questions explicitly recorded so steps 3 to 5 leave a `Draft` (or `Blocked`) baseline for explicit developer review.
 
 ## The design tree
 
@@ -76,6 +87,7 @@ Write each answer into the Decisions log as it's given, with its source and the 
 | answers | their answer, source `developer`, and their reason or the one it rests on |
 | accepts your recommendations, for some questions or all of them | each recommended answer in full, as you gave it, source `developer, accepted recommendation`. Don't move part of it to a later question: when an accepted answer already says when to resubmit, the Refunds and resubmits branch keeps that and asks only what's still open. |
 | doesn't know | explain the choice in a sentence or two, then record your recommendation with source `assumption`, and say so. It's listed again when you summarize, for the developer to confirm or change. |
+| confirms an inferred choice from baseline adoption | the confirmed answer, source `developer` (or `developer (confirmed from <file:line>)`), and the reason |
 | gives an answer that contradicts the product model or the code | nothing yet. In your reply, say what the reference or the code says, with its link or `file:line`, and ask that question again in this round, with a corrected recommendation. |
 | hasn't decided, and can't answer now | `Unresolved`, and add it to Unresolved decisions with your recommendation |
 
