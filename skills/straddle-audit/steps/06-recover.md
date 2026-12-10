@@ -1,6 +1,6 @@
 # Step 6: Recover
 
-- **Needs:** the repository-root `straddle-audit-report.md` and the finding numbers the developer approved, either in a follow-up turn or in the request that starts this session.
+- **Needs:** the repository-root `straddle-audit-report.md` and an explicit selection of finding numbers for this remediation.
 - **Tools:** Read the report, cited evidence, and tests. Edit only the approved findings' files, their tests, and the report. Use Bash for Git inspection, tests, and approved Sandbox verification.
 - **Next:** update the report and end with `STRADDLE_HANDOFF` for payment review.
 
@@ -10,7 +10,9 @@ Print:
 STRADDLE_PROGRESS {"skill":"straddle-audit","step":"06-recover"}
 ```
 
-Read the existing report and match the approved numbers to open rows in `## Findings`. The report supplies evidence, not approval. If the report is missing or the selection is empty, unknown, or ambiguous, ask the developer and stop without editing. Do not rerun the audit to generate new finding numbers.
+**Check the request before reading the report.** Use only the finding numbers the developer asks you to fix (for example, “fix #2”) or the numbered selection Wizard passes on the developer's behalf. “Please fix my audit findings” and “fix them all” select no numbers, even if only one finding is open. Without an explicit selection, ask “Which finding numbers from `straddle-audit-report.md` should I fix?” and stop. Do not change any file, including source, tests, or the report.
+
+With a selection, read the existing report and match every selected number to an open row in `## Findings`. The report supplies evidence, never approval. If the report is missing or any selected number is unknown, already resolved, or ambiguous, ask for clarification and stop without editing. Do not rerun the audit to generate new finding numbers.
 
 Before the first edit, capture `git status --porcelain` and the current commit (`git rev-parse HEAD`, if one exists). In a fresh session, this status is the baseline: treat staged, unstaged, and untracked files as pre-existing work.
 

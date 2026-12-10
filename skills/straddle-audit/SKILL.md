@@ -28,7 +28,7 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 Choose the entry point from the request:
 
 - **Audit:** open steps 1 to 5 in order. Stop after the report and handoff. An existing report is not approval to edit code.
-- **Fix findings from an existing audit:** open [steps/06-recover.md](steps/06-recover.md) directly, including in a fresh Wizard remediation session. Use the repository-root `straddle-audit-report.md`; do not repeat steps 1 to 5 or regenerate the report. If the report is missing or the developer has not selected finding numbers, ask for what is missing and make no edits.
+- **Fix findings from an existing audit:** open [steps/06-recover.md](steps/06-recover.md) directly. Use the repository-root `straddle-audit-report.md`; do not repeat steps 1 to 5 or regenerate the report. Proceed only with finding numbers the developer explicitly asks to fix or that Wizard explicitly passes as the developer's selection. “Fix my audit findings” selects no numbers. Ask which finding numbers to fix and stop without changing source, tests, or the report.
 
 1. [steps/01-begin.md](steps/01-begin.md): scope, reported symptom, working-tree baseline.
 2. [steps/02-context.md](steps/02-context.md): sanitized runtime context and installed versions.
