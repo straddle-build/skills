@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://straddle.com/schemas/skills/skill-metadata.schema.json",
+  "title": "Straddle Skill Frontmatter Metadata",
+  "description": "Machine-readable schema for the metadata mapping in skills/<name>/SKILL.md frontmatter.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$",
+      "description": "Semantic version of the skill."
+    },
+    "audit-area": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Optional Wizard audit subcommand area exposed as `wizard audit <area>`. `full` is reserved for the default full audit (`wizard audit`); all other values are lowercase hyphenated slugs matching the skill name grammar up to 64 characters. At most one skill in a plugin bundle may declare a given area."
+    }
+  },
+  "required": ["version"],
+  "additionalProperties": true
+}

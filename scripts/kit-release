@@ -28,6 +28,9 @@ PLUGIN_PATHS = (".claude-plugin", ".codex-plugin", ".cursor-plugin", "LICENSE", 
                 "plugin.json", "skills", "third_party")
 ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 VALIDATOR = SourceFileLoader("validate_package", str(ROOT / "scripts" / "validate-package")).load_module()
+SKILL_METADATA_SCHEMA = json.loads((ROOT / "scripts" / "schemas" / "skill-metadata.schema.json").read_text())
+AUDIT_AREA_KEY = "audit-area"
+YAML_NON_STRING_SCALARS = frozenset({"null", "true", "false"})
 RELEASED = "released"
 LOCAL_CANDIDATE = "local-candidate"
 
@@ -83,23 +86,72 @@ def tree_digest(files):
     return hashlib.sha256(listing.encode()).hexdigest()
 
 
-def skill_version(text, name):
+def check_metadata_raw(lines, name):
+    """Catch duplicate audit-area keys and unquoted YAML non-string scalars that the subset parser collapses."""
+    in_metadata = False
+    seen_audit_area = False
+    for line in lines:
+        if not line.strip():
+            continue
+        if not line[0].isspace():
+            in_metadata = line.strip() == "metadata:"
+            continue
+        if not in_metadata:
+            continue
+        match = re.match(r"^\s+([A-Za-z0-9_.-]+):(?:\s+(.*))?$", line)
+        if not match or match.group(1) != AUDIT_AREA_KEY:
+            continue
+        if seen_audit_area:
+            raise KitError(f"skills/{name}/SKILL.md declares metadata.{AUDIT_AREA_KEY} more than once")
+        seen_audit_area = True
+        raw = (match.group(2) or "").strip()
+        if raw in YAML_NON_STRING_SCALARS:
+            raise KitError(
+                f"skills/{name}/SKILL.md metadata.{AUDIT_AREA_KEY} must be a string scalar, not YAML {raw}"
+            )
+
+
+def skill_metadata(text, name):
     lines, _ = VALIDATOR.split_frontmatter(text)
-    metadata = VALIDATOR.parse_frontmatter(lines or [])[0].get("metadata")
-    if not isinstance(metadata, dict) or not metadata.get("version"):
+    check_metadata_raw(lines or [], name)
+    data, error = VALIDATOR.parse_frontmatter(lines or [])
+    if AUDIT_AREA_KEY in data:
+        raise KitError(f"skills/{name}/SKILL.md must declare {AUDIT_AREA_KEY} under metadata, not at top level")
+    metadata = data.get("metadata")
+    if not isinstance(metadata, dict):
+        if error:
+            raise KitError(f"skills/{name}/SKILL.md has invalid frontmatter: {error[1]}")
         raise KitError(f"skills/{name}/SKILL.md has no metadata.version")
-    return metadata["version"]
+    errors = VALIDATOR.schema_errors(metadata, SKILL_METADATA_SCHEMA, SKILL_METADATA_SCHEMA, where="metadata")
+    if errors:
+        raise KitError(f"skills/{name}/SKILL.md: {'; '.join(errors)}")
+    return metadata["version"], metadata.get(AUDIT_AREA_KEY)
 
 
 def plugin_facts(files):
     by_path = {path: data for path, _, data in files}
     plugin = json.loads(by_path["plugin.json"])
     skills = sorted({path.split("/")[1] for path in by_path if path.startswith("skills/")})
-    return plugin, [{
-        "name": name,
-        "version": skill_version(by_path[f"skills/{name}/SKILL.md"].decode(), name),
-        "sha256": tree_digest([f for f in files if f[0].startswith(f"skills/{name}/")]),
-    } for name in skills]
+    seen_audit_areas = {}
+    records = []
+    for name in skills:
+        version, audit_area = skill_metadata(by_path[f"skills/{name}/SKILL.md"].decode(), name)
+        if audit_area is not None:
+            if audit_area in seen_audit_areas:
+                raise KitError(
+                    f"duplicate metadata.{AUDIT_AREA_KEY} {audit_area!r}: declared by both "
+                    f"skills/{seen_audit_areas[audit_area]}/SKILL.md and skills/{name}/SKILL.md"
+                )
+            seen_audit_areas[audit_area] = name
+        record = {
+            "name": name,
+            "version": version,
+            "sha256": tree_digest([f for f in files if f[0].startswith(f"skills/{name}/")]),
+        }
+        if audit_area is not None:
+            record["audit_area"] = audit_area
+        records.append(record)
+    return plugin, records
 
 
 # ---------------------------------------------------------------------------
@@ -583,8 +635,9 @@ def main(argv):
         commit = git(root, "rev-parse", "--verify", f"{args.commit}^{{commit}}").decode().strip()
         if args.command == "build":
             files = source_files(root, commit)
+            plugin, _ = plugin_facts(files)
             archive = build_archive(files)
-            archive_name = archive_file(plugin_facts(files)[0]["version"])
+            archive_name = archive_file(plugin["version"])
             digest = hashlib.sha256(archive).hexdigest()
             args.out.mkdir(parents=True, exist_ok=True)
             (args.out / archive_name).write_bytes(archive)
