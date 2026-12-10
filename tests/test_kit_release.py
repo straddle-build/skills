@@ -534,5 +534,152 @@ class KitReleaseTest(unittest.TestCase):
                 if expected and transport.get("url") != API:
                     self.assertIn('"straddle-api": false', self.last_output)
 
+    def write_skill(self, name, metadata_lines, extra_top_level=()):
+        skill_dir = self.root / "skills" / name
+        skill_dir.mkdir(parents=True, exist_ok=True)
+        frontmatter = [
+            "---",
+            f"name: {name}",
+            f"description: Test skill {name}.",
+            *extra_top_level,
+            "metadata:",
+            *metadata_lines,
+            "---",
+            "",
+            f"# {name}",
+            "",
+        ]
+        (skill_dir / "SKILL.md").write_text("\n".join(frontmatter))
+
+    def strip_audit_areas(self):
+        changed = False
+        for skill in (self.root / "skills").glob("*/SKILL.md"):
+            original = skill.read_text()
+            lines = [line for line in original.splitlines() if not line.lstrip().startswith("audit-area:")]
+            updated = "\n".join(lines) + "\n"
+            if updated != original:
+                skill.write_text(updated)
+                changed = True
+        return changed
+
+    def test_shipped_straddle_audit_declares_full_audit_area(self):
+        declared = {
+            skill["name"]: skill["audit_area"]
+            for skill in self.model()["skills"]
+            if "audit_area" in skill
+        }
+        self.assertEqual(declared.get("straddle-audit"), "full")
+
+    def test_audit_area_optional_on_older_bundles(self):
+        if self.strip_audit_areas():
+            self.commit_all("older bundle without audit-area")
+        archive, _ = self.build()
+        self.assertGreater(len(archive), 0)
+        self.assertEqual(self.run_kit("generate")[0], 0)
+        self.commit_all("manifest without audit-area")
+        tarball = self.scratch() / "straddlecom-wizard-0.1.0.tgz"
+        tarball.write_bytes(wizard_pack())
+        self.assertEqual(self.run_kit("check", "--wizard-tarball", str(tarball))[0], 0)
+        skills = self.model()["skills"]
+        self.assertTrue(skills)
+        for skill in skills:
+            self.assertNotIn("audit_area", skill)
+
+    def test_audit_area_valid_values_and_distinct_targeted_skill_bundle(self):
+        self.strip_audit_areas()
+        self.write_skill("straddle-audit", ["  version: 0.1.0", "  audit-area: full"])
+        self.write_skill("straddle-audit-webhooks", ["  version: 0.1.0", "  audit-area: webhooks"])
+        self.commit_all("declare full and targeted audit areas")
+        archive, _ = self.build()
+        self.assertGreater(len(archive), 0)
+        self.assertEqual(self.run_kit("generate")[0], 0)
+        self.commit_all("manifest with audit areas")
+        tarball = self.scratch() / "straddlecom-wizard-0.1.0.tgz"
+        tarball.write_bytes(wizard_pack())
+        self.assertEqual(self.run_kit("check", "--wizard-tarball", str(tarball))[0], 0)
+        by_name = {skill["name"]: skill for skill in self.model()["skills"]}
+        self.assertEqual(by_name["straddle-audit"]["audit_area"], "full")
+        self.assertEqual(by_name["straddle-audit-webhooks"]["audit_area"], "webhooks")
+        self.assertNotIn("audit_area", by_name["straddle-setup"])
+        manifest_text = (self.root / "kit" / "manifest.yaml").read_text()
+        self.assertIn('audit_area: "full"', manifest_text)
+        self.assertIn('audit_area: "webhooks"', manifest_text)
+        for raw_value, expected in (
+            ("a", "a"),
+            ("a" * 64, "a" * 64),
+            ("ach-returns-2", "ach-returns-2"),
+            ('"idempotency"', "idempotency"),
+            ("'account-scope'", "account-scope"),
+            ('"401"', "401"),
+            ("'1e5'", "1e5"),
+            ("'2026-10-05'", "2026-10-05"),
+            ('"3ds"', "3ds"),
+            ('"on"', "on"),
+        ):
+            with self.subTest(raw_value=raw_value):
+                self.write_skill("straddle-audit-webhooks", ["  version: 0.1.0", f"  audit-area: {raw_value}"])
+                self.commit_all(f"valid audit-area {raw_value}")
+                by_name = {skill["name"]: skill for skill in self.model()["skills"]}
+                self.assertEqual(by_name["straddle-audit-webhooks"]["audit_area"], expected)
+
+    def test_audit_area_rejects_malformed_empty_and_non_scalar_values(self):
+        self.strip_audit_areas()
+        cases = (
+            ("empty no space", ["  version: 0.1.0", "  audit-area:"], (), "audit-area:"),
+            ("empty trailing space", ["  version: 0.1.0", "  audit-area:   "], (), "metadata.audit-area must not be empty"),
+            ("empty double quotes", ["  version: 0.1.0", '  audit-area: ""'], (), "metadata.audit-area must not be empty"),
+            ("empty single quotes", ["  version: 0.1.0", "  audit-area: ''"], (), "metadata.audit-area must not be empty"),
+            ("whitespace quotes", ["  version: 0.1.0", '  audit-area: "   "'], (), "metadata.audit-area does not match"),
+            ("yaml null", ["  version: 0.1.0", "  audit-area: null"], (), "quote 'null'"),
+            ("yaml tilde", ["  version: 0.1.0", "  audit-area: ~"], (), "metadata.audit-area does not match"),
+            *((f"unquoted {value}", ["  version: 0.1.0", f"  audit-area: {value}"], (), f"quote '{value}'")
+              for value in ("true", "false", "y", "n", "yes", "no", "on", "off", "401", "1e5", "2026-10-05", "3ds")),
+            ("yaml list block", ["  version: 0.1.0", "  audit-area:", "    - webhooks"], (), "audit-area:"),
+            ("yaml list flow", ["  version: 0.1.0", "  audit-area: [webhooks]"], (), "metadata.audit-area does not match"),
+            ("yaml map flow", ["  version: 0.1.0", "  audit-area: {area: webhooks}"], (), "metadata.audit-area does not match"),
+            ("uppercase", ["  version: 0.1.0", "  audit-area: Webhooks"], (), "metadata.audit-area does not match"),
+            ("underscore", ["  version: 0.1.0", "  audit-area: web_hooks"], (), "metadata.audit-area does not match"),
+            ("leading hyphen", ["  version: 0.1.0", "  audit-area: -webhooks"], (), "metadata.audit-area does not match"),
+            ("trailing hyphen", ["  version: 0.1.0", "  audit-area: webhooks-"], (), "metadata.audit-area does not match"),
+            ("double hyphen", ["  version: 0.1.0", "  audit-area: web--hooks"], (), "metadata.audit-area does not match"),
+            ("space in value", ["  version: 0.1.0", "  audit-area: web hooks"], (), "metadata.audit-area does not match"),
+            ("slash in value", ["  version: 0.1.0", "  audit-area: webhooks/v1"], (), "metadata.audit-area does not match"),
+            ("65 chars", ["  version: 0.1.0", f"  audit-area: {'a' * 65}"], (), "at most 64 characters"),
+            ("duplicate in file", ["  version: 0.1.0", "  audit-area: webhooks", "  audit-area: nacha"], (), "more than once"),
+            ("top level key", ["  version: 0.1.0"], ("audit-area: webhooks",), "under metadata, not at top level"),
+        )
+        for label, metadata_lines, extra_top, expected_message in cases:
+            with self.subTest(case=label):
+                self.write_skill("straddle-audit-webhooks", metadata_lines, extra_top_level=extra_top)
+                self.commit_all(f"bad audit-area: {label}")
+                out = self.scratch()
+                build_code, build_out = self.run_kit("build", "--out", str(out))
+                gen_code, gen_out = self.run_kit("generate")
+                self.assertEqual(build_code, 1, build_out)
+                self.assertEqual(gen_code, 1, gen_out)
+                self.assertIn(expected_message, build_out)
+                self.assertIn(expected_message, gen_out)
+                self.assertEqual(list(out.iterdir()), [])
+
+    def test_audit_area_rejects_collisions_across_skills(self):
+        self.strip_audit_areas()
+        for area, first, second in (
+            ("full", "straddle-audit", "straddle-audit-extra"),
+            ("webhooks", "straddle-audit-webhooks", "straddle-webhooks-check"),
+        ):
+            with self.subTest(area=area):
+                self.strip_audit_areas()
+                self.write_skill(first, ["  version: 0.1.0", f"  audit-area: {area}"])
+                self.write_skill(second, ["  version: 0.1.0", f"  audit-area: {area}"])
+                self.commit_all(f"collision on {area}")
+                out = self.scratch()
+                build_code, build_out = self.run_kit("build", "--out", str(out))
+                gen_code, gen_out = self.run_kit("generate")
+                self.assertEqual(build_code, 1, build_out)
+                self.assertEqual(gen_code, 1, gen_out)
+                self.assertIn(f"duplicate metadata.audit-area {area!r}", build_out)
+                self.assertIn(f"duplicate metadata.audit-area {area!r}", gen_out)
+                self.assertEqual(list(out.iterdir()), [])
+
 if __name__ == "__main__":
     unittest.main()
