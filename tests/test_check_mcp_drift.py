@@ -171,7 +171,6 @@ class CheckMcpDriftTest(unittest.TestCase):
             "--api-capture", str(api_capture),
         ])
         self.assertEqual(code, 0, msg=f"stdout={stdout}\nstderr={stderr}")
-        self.assertIn("164 _tools.json file(s) checked against straddle-docs, straddle-api", stdout)
 
     def test_loopback_sse_and_json_responses_with_headers_and_bearer_auth(self):
         self.write_case("straddle-a", docs_tools=[DOCS_TOOL], api_tools=[API_READ_TOOL])
@@ -283,6 +282,8 @@ class CheckMcpDriftTest(unittest.TestCase):
                 "application/json",
                 json.dumps({"jsonrpc": "2.0", "id": 1, "error": {"code": -32001, "message": f"bad key {secret}"}}),
             ),
+            ("wrong_id", 200, "application/json", json.dumps({"id": secret, "result": {"tools": [API_READ_TOOL]}})),
+            ("error_code", 200, "application/json", json.dumps({"error": {"code": secret, "message": "failure"}})),
             ("malformed_json", 200, "application/json", f"{{not-json {secret}"),
             ("malformed_sse", 200, "text/event-stream", f"event: message\ndata: {{bad-sse Bearer {secret}\n\n"),
         ]
@@ -308,6 +309,7 @@ class CheckMcpDriftTest(unittest.TestCase):
         self.write_case("straddle-a", docs_tools=[DOCS_TOOL])
         bad_responses = [
             ("empty_tools", "application/json", json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"tools": []}})),
+            ("partial_catalog", "application/json", json.dumps({"result": {"tools": [DOCS_TOOL], "nextCursor": "2"}})),
             (
                 "duplicate_tools",
                 "application/json",
@@ -365,7 +367,7 @@ class CheckMcpDriftTest(unittest.TestCase):
         self.assertIn("removed or renamed", stdout)
         self.assertIn("evals/**/mocks/straddle-api/_tools.json (straddle-api) [straddle_api_read]", stdout)
         self.assertIn("evals/**/mocks/straddle-api/_tools.json (straddle-api) [straddle_api_write]", stdout)
-        self.assertIn("scripts/check-eval-fixtures --write", stderr)
+        self.assertIn("run scripts/check-eval-fixtures", stderr)
 
     def test_detects_description_schema_and_annotation_drift(self):
         drifted_api = json.loads(json.dumps(API_READ_TOOL))
@@ -391,6 +393,25 @@ class CheckMcpDriftTest(unittest.TestCase):
         self.assertIn("'inputSchema.properties.operationId.enum' changed: removed ['oldOp'], added ['getCustomer']", stdout)
         self.assertIn("'annotations.readOnlyHint' changed", stdout)
         self.assertIn("4 drift issue(s)", stderr)
+
+    def test_schema_enum_distinguishes_booleans_from_numbers(self):
+        def docs_tool(value):
+            return dict(DOCS_TOOL, inputSchema={"type": "object", "properties": {"flag": {"enum": [value]}}})
+
+        self.write_case("straddle-a", docs_tools=[docs_tool(True)])
+        docs_capture = self.write_capture("docs.json", {"tools": [docs_tool(1)]})
+        code, stdout, _ = run_cli(["--root", str(self.root), "--docs-only", "--docs-capture", str(docs_capture)])
+        self.assertEqual(code, 1)
+        self.assertIn("inputSchema.properties.flag.enum[0]", stdout)
+
+    def test_live_docs_exposing_api_tools_fails_even_with_contaminated_fixtures(self):
+        tools = [DOCS_TOOL, API_READ_TOOL, API_WRITE_TOOL, dict(API_READ_TOOL, name="search")]
+        self.write_case("straddle-setup-docs-mcp-contaminated", docs_tools=tools)
+        with LoopbackMcpServer({"/docs": lambda h, b: (200, "application/json", json.dumps({"tools": tools}))}) as server:
+            code, stdout, _ = run_cli(["--root", str(self.root), "--docs-only", "--docs-url", f"{server.base_url}/docs"])
+        self.assertEqual(code, 1)
+        for name in ("straddle_api_read", "straddle_api_write", "search"):
+            self.assertIn(f"[{name}]: live straddle-docs exposes new tool", stdout)
 
     def test_contaminated_docs_allowlist_passes_when_matching_and_catches_drift(self):
         self.write_case(

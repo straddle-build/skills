@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import json
+from http.client import HTTPException
 import os
 from pathlib import Path
 import re
@@ -202,6 +203,8 @@ def parse_tools_listing(
     payload = data["result"] if "result" in data else data
     if not isinstance(payload, dict):
         raise ValueError(f"{source}: expected 'result' to be a JSON object")
+    if payload.get("nextCursor") is not None:
+        raise ValueError(f"{source}: incomplete tools/list page (nextCursor present); supply a complete catalog")
     tools = payload.get("tools")
     if not isinstance(tools, list):
         raise ValueError(f"{source}: expected a 'tools' list in tools/list response")
@@ -246,10 +249,9 @@ def fetch_tools_list(
         "Accept": "application/json, text/event-stream",
         "User-Agent": USER_AGENT,
     }
-    if bearer_token:
-        headers["Authorization"] = f"Bearer {bearer_token}"
-
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    if bearer_token:
+        request.add_unredirected_header("Authorization", f"Bearer {bearer_token}")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             content_type = response.headers.get("Content-Type", "")
@@ -265,7 +267,7 @@ def fetch_tools_list(
             pass
         reason = redact_secrets(str(error.reason), secrets)
         raise DriftFetchError(f"{server}: HTTP {error.code} ({reason}) from {url}{snippet}") from None
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
+    except (urllib.error.URLError, TimeoutError, OSError, HTTPException) as error:
         reason = redact_secrets(str(error), secrets)
         raise DriftFetchError(f"{server}: request to {url} failed: {reason}") from None
 
@@ -306,9 +308,6 @@ def validate_http_url(url: str, flag: str) -> str | None:
 
 
 def describe_value_diffs(path: str, recorded: Any, live: Any) -> list[str]:
-    if recorded == live:
-        return []
-
     if isinstance(recorded, dict) and isinstance(live, dict):
         diffs: list[str] = []
         for key in sorted(set(recorded) | set(live)):
@@ -327,6 +326,8 @@ def describe_value_diffs(path: str, recorded: Any, live: Any) -> list[str]:
         and all(isinstance(item, str) for item in recorded)
         and all(isinstance(item, str) for item in live)
     ):
+        if recorded == live:
+            return []
         removed = sorted(set(recorded) - set(live))
         added = sorted(set(live) - set(recorded))
         if removed or added:
@@ -337,6 +338,16 @@ def describe_value_diffs(path: str, recorded: Any, live: Any) -> list[str]:
                 parts.append(f"added {added}")
             return [f"'{path}' changed: {', '.join(parts)}"]
         return [f"'{path}' order changed"]
+
+    if isinstance(recorded, list) and isinstance(live, list):
+        if len(recorded) == len(live):
+            return [
+                diff
+                for index, (old, new) in enumerate(zip(recorded, live))
+                for diff in describe_value_diffs(f"{path}[{index}]", old, new)
+            ]
+    elif isinstance(recorded, bool) == isinstance(live, bool) and recorded == live:
+        return []
 
     return [f"'{path}' changed: recorded {_short_repr(recorded)} != live {_short_repr(live)}"]
 
@@ -402,7 +413,7 @@ def compare_eval_fixtures(
         )
 
         for tool_name, recorded_tool in recorded_tools.items():
-            if tool_name in live_tools:
+            if tool_name in live_tools and tool_name not in allowlisted_api_tools:
                 seen_recorded[server].add(tool_name)
                 for diff in describe_tool_diffs(recorded_tool, live_tools[tool_name]):
                     findings.append(DriftFinding(server=server, path=rel, tool=tool_name, detail=diff))
@@ -540,7 +551,7 @@ def main(argv: list[str] | None = None, *, environ: dict[str, str] | os._Environ
                     timeout=args.timeout,
                 )
     except DriftFetchError as error:
-        print(f"check-mcp-drift: {error}", file=sys.stderr)
+        print(f"check-mcp-drift: {redact_secrets(str(error), (api_token,) if api_token else ())}", file=sys.stderr)
         return 1
 
     findings, checked_files = compare_eval_fixtures(evals, live_catalogs)
@@ -554,8 +565,9 @@ def main(argv: list[str] | None = None, *, environ: dict[str, str] | os._Environ
             file=sys.stderr,
         )
         print(
-            "Refresh recorded fixtures from a saved tools/list capture with: "
-            "scripts/check-eval-fixtures --write <server>=<capture.json>",
+            "If the live change is intended, update the affected mocks and run scripts/check-eval-fixtures. "
+            "Use /docs descriptors for Docs tools and /mcp descriptors for API tools, "
+            "including API tools in contaminated Docs fixtures.",
             file=sys.stderr,
         )
         return 1
