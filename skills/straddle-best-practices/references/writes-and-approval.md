@@ -69,7 +69,9 @@ A generic "Allow this command" prompt that doesn't show those actions, such as o
 
 ## CLI writes
 
-- Run `--dry-run` first and show its output as the preview. From CLI v1.0.4 the dry run prints the `Idempotency-Key` header it would send; check it matches the key in the preview. CLI v1.0.3 does not print it, so list the key in the preview yourself either way.
+- Run `--dry-run` first and show its output as the preview, without `--yes`. From CLI v1.0.4 the dry run prints the `Idempotency-Key` header it would send; check it matches the key in the preview. CLI v1.0.3 does not print it, so list the key in the preview yourself either way.
 - Pass `--idempotency-key <key>` on every create. It sends the `Idempotency-Key` header. `--idempotent` is not a substitute: it only treats an already-existing result as a no-op and sends no key. `--idempotency-key` first appears in CLI v1.0.3. If the installed CLI's `--help` for that create does not list it, do not run the create through the CLI; use the SDK's idempotency option instead.
-- Add `--agent` for JSON output and non-interactive mode.
+- Add `--agent` for JSON output and non-interactive mode. For Sandbox and loopback writes, `--agent` alone is sufficient; Sandbox writes are unaffected and do not require `--yes`.
+- From CLI v1.1.0 onward, `--agent` no longer implies `--yes` for live production writes: `POST`, `PUT`, `PATCH`, and `DELETE` outside known Sandbox and loopback hosts, plus `profile delete --agent` and write-preserving redirects to production. Without `--yes`, non-interactive production writes exit with code `2` before sending a request.
+- For an explicitly approved production CLI write (outside skills that forbid production writes, such as `straddle-go-live`), pass `--yes` alongside `--agent` only after showing the full preview (including `--dry-run`) and receiving the developer's explicit approval. Never pre-add `--yes` before approval, never pass `--yes` on `--dry-run`, and never use `--yes` to bypass the preview-and-approval gate or a skill's no-production-write rule.
 - Pass IDs from one response straight into the next command. Do not write tool JSON to temporary files or pipe it through `jq`.
