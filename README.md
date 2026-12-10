@@ -62,7 +62,7 @@ The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/ta
 
 In the Cursor IDE, open **Add Marketplace**, choose **Import from GitHub**, and enter `https://github.com/straddle-build/skills`. Set **Scope** to **Team**, import the marketplace, and add **Straddle**. On Enterprise plans, a team administrator adds the marketplace.
 
-Open **Configure** to set the plugin's **Straddle API key** field. Confirm that Cursor lists `straddle-setup`, `straddle-plan`, `straddle-integrate`, and `straddle-test`, plus the `straddle-api` and `straddle-docs` MCP servers. Cursor refreshes from the default branch.
+When Cursor prompts you to connect `straddle-api`, sign in with OAuth and choose Sandbox for this integration. Confirm that Cursor lists `straddle-setup`, `straddle-plan`, `straddle-integrate`, and `straddle-test`, plus the `straddle-api` and `straddle-docs` MCP servers. Cursor refreshes from the default branch.
 
 ## Check your application
 
@@ -72,7 +72,7 @@ Open your application directory in the agent. For Sandbox requests, make `STRADD
 export STRADDLE_ENVIRONMENT=sandbox
 ```
 
-For Cursor's plugin, supply the key in **Configure**. Docs MCP works without a key. Setup reports missing configuration and the next action to take.
+The local key is for SDK and CLI requests. Cursor's API MCP uses your OAuth sign-in instead, and Docs MCP needs no key. Setup reports missing configuration and the next action to take.
 
 Ask the agent to run Setup:
 

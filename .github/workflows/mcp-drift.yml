@@ -1,0 +1,42 @@
+name: MCP Tool Drift
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+    inputs:
+      docs_only:
+        description: Check only https://mcp.straddle.com/docs (skip authenticated /mcp check)
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-drift
+  cancel-in-progress: false
+
+jobs:
+  mcp-drift:
+    name: check mcp tools/list drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Check eval _tools.json fixtures against live MCP servers
+        env:
+          STRADDLE_SANDBOX_KEY: ${{ secrets.STRADDLE_SANDBOX_KEY }}
+          DOCS_ONLY: ${{ inputs.docs_only || 'false' }}
+        run: |
+          if [ "$DOCS_ONLY" = "true" ]; then
+            scripts/check-mcp-drift --docs-only
+          else
+            scripts/check-mcp-drift
+          fi

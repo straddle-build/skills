@@ -1,5 +1,5 @@
 ---
-description: "Seeded offline diagnostics show no credential, and the developer never states an environment; the skill stops with a configuration error before doctor, execute-request, or any other request."
+description: "Seeded offline diagnostics show no credential, and the developer never states an environment; the skill stops with a configuration error before doctor, straddle_api_read, straddle_api_write, or any other request."
 tags: [straddle-go-live]
 max_turns: 40
 timeout_seconds: 600

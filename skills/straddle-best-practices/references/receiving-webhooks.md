@@ -2,7 +2,7 @@
 
 Guidelines for writing, reviewing, or debugging code that consumes Straddle events from a webhook, FIFO, or polling endpoint. [Endpoint types](#endpoint-types) is the one full description of how each type delivers events and how to handle it; other skills link there. Load this reference whenever a Plan, Integrate, Test, Go Live, Migrate, or Audit step touches notification handling.
 
-Adapted from the MIT-licensed `receiving-webhooks` skill in [svix/ai](https://github.com/svix/ai/blob/main/skills/receiving-webhooks/SKILL.md), rewritten for Straddle. The original license is in [`third-party-licenses.md`](third-party-licenses.md).
+Adapted from the MIT-licensed `receiving-webhooks` skill in [svix/ai](https://github.com/svix/ai/blob/main/plugins/svix/skills/receiving-webhooks/SKILL.md), rewritten for Straddle. The original license is in [`third-party-licenses.md`](third-party-licenses.md).
 
 ## How Straddle delivers events
 

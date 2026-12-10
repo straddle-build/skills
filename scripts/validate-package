@@ -3,7 +3,7 @@
 
 Package checks cover the Agent Plugins 1.0.0 root manifest and mcp.json, the
 Claude Code, Codex and Cursor manifests, skills/ and the claude plugin eval
-layout. Policy checks (ME-816) cover resource polling, execute-request use for
+layout. Policy checks (ME-816) cover resource polling, API MCP execute use for
 excluded operations, credential handling, links and skill frontmatter. See
 docs/packaging.md for the rule coverage and its limits.
 """
@@ -26,8 +26,8 @@ LINK_ALLOWLIST = SCRIPTS_DIR / "link-allowlist.txt"
 AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 AGENT_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 MCP_SERVERS = {
-    "straddle-api": "https://mcp.scalar.com/mcp/d5d1b1c2-ae5b-432d-b795-4fcb31cfdedd",
-    "straddle-docs": "https://straddle-build-straddle-openapi.apidocumentation.com/mcp",
+    "straddle-api": "https://mcp.straddle.com/mcp",
+    "straddle-docs": "https://mcp.straddle.com/docs",
 }
 REQUIRED_SKILLS = (
     "straddle-setup",
@@ -42,19 +42,17 @@ REQUIRED_SKILLS = (
     "straddle-best-practices",
 )
 NATIVE_MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json")
-# mcp.json sends the caller's key to straddle-api for Claude Code and Cursor, which expand ${STRADDLE_API_KEY}
-# from the environment or the Cursor variable. Codex strips Authorization from Agent Plugins config, so its
-# manifest declares both servers in Codex's own form, reading the bearer token from the same variable (ME-882).
+# Hosted MCP uses keyless OAuth (RFC 9728) across Claude Code, Codex, and Cursor; no API key header or
+# bearer_token_env_var is embedded in the plugin manifests. Codex declares its own servers in .codex-plugin/plugin.json.
 SHARED_MCP_SERVERS = "./mcp.json"
-MCP_HEADERS = {"straddle-api": {"Authorization": "Bearer ${STRADDLE_API_KEY}"}}
 CODEX_MCP_SERVERS = {
-    "straddle-api": {"type": "http", "url": MCP_SERVERS["straddle-api"], "bearer_token_env_var": "STRADDLE_API_KEY"},
+    "straddle-api": {"type": "http", "url": MCP_SERVERS["straddle-api"]},
     "straddle-docs": {"type": "http", "url": MCP_SERVERS["straddle-docs"]},
 }
 MANIFEST_MCP_SERVERS = {
     ".claude-plugin/plugin.json": (SHARED_MCP_SERVERS, 'mcpServers must be "./mcp.json", the shared declaration'),
     ".codex-plugin/plugin.json": (CODEX_MCP_SERVERS, f"mcpServers must be {json.dumps(CODEX_MCP_SERVERS)}: Codex "
-                                  "sends the caller's key only through bearer_token_env_var"),
+                                  "connects to straddle-api via keyless OAuth without bearer_token_env_var"),
     ".cursor-plugin/plugin.json": (SHARED_MCP_SERVERS, 'mcpServers must be "./mcp.json", the shared declaration'),
 }
 CODEX_INTERFACE_FIELDS = (
@@ -75,7 +73,7 @@ CURSOR_VARIABLE_KEYWORDS = {
     "minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minItems", "maxItems",
 }
 
-# The fourteen operations the kit routes through the SDK or CLI, never execute-request (build plan section 5).
+# The fourteen operations the kit routes through the SDK or CLI, never API MCP execute (build plan section 5).
 # Source: straddle-api-contracts openapi/straddle.openapi.yaml at bb4dfd4.
 EXCLUDED_OPERATIONS = (
     ("createCharge", "POST", "/v1/charges"),
@@ -206,7 +204,7 @@ class Package:
         if plugin is not None:
             if "$schema" in plugin:
                 self.report("plugin.json", "codex", "must not declare $schema: Codex then reads the package as an "
-                            "Agent Plugins manifest, ignores .codex-plugin/plugin.json and strips the straddle-api key")
+                            "Agent Plugins manifest and ignores .codex-plugin/plugin.json")
             # The Agent Plugins 1.0.0 metadata fields still apply; only the $schema marker is left out.
             self.check_schema("plugin.json", {**plugin, "$schema": AGENT_PLUGIN_SCHEMA}, "plugin.schema.json")
         if mcp is not None:
@@ -246,8 +244,8 @@ class Package:
                 continue
             if config.get("url") != url:
                 self.report("mcp.json", "mcp", f"{server} url must be {url}")
-            if config.get("headers") != MCP_HEADERS.get(server):
-                self.report("mcp.json", "mcp", f"{server} headers must be {json.dumps(MCP_HEADERS.get(server))}")
+            if config.get("headers") is not None:
+                self.report("mcp.json", "mcp", f"{server} must not declare headers: hosted MCP uses keyless OAuth")
         for server in servers.keys() - MCP_SERVERS.keys():
             self.report("mcp.json", "mcp", f"unexpected server {server!r}")
 
@@ -312,15 +310,17 @@ class Package:
         if not logo or not (self.root / logo).is_file():
             self.report(rel, "asset", "logo must name a committed file")
         variables = manifest.get("variables")
+        placeholders = set(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", json.dumps(mcp or {})))
+        if "variables" not in manifest:
+            for missing in sorted(placeholders):
+                self.report(rel, "cursor", f"mcp.json placeholder ${{{missing}}} is not declared in variables")
+            return
         if not isinstance(variables, dict) or variables.get("type") != "object" \
                 or not isinstance(variables.get("properties"), dict):
             self.report(rel, "cursor", 'variables must be {"type": "object", "properties": {...}}')
             return
         for key in self.unsupported_keywords(variables):
             self.report(rel, "cursor", f"variables uses unsupported JSON Schema keyword {key!r}")
-        if "STRADDLE_API_KEY" not in variables["properties"]:
-            self.report(rel, "cursor", "variables must declare STRADDLE_API_KEY")
-        placeholders = set(re.findall(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", json.dumps(mcp or {})))
         for missing in sorted(placeholders - variables["properties"].keys()):
             self.report(rel, "cursor", f"mcp.json placeholder ${{{missing}}} is not declared in variables")
 
@@ -402,9 +402,27 @@ def parse_scalar(raw):
     return raw
 
 
+def plain_scalar_error(raw):
+    """Why a strict YAML parser, such as the skills installer's, would reject or misread this unquoted value."""
+    raw = raw.strip()
+    if raw[:1] in ("'", '"'):
+        return None
+    if ": " in raw or raw.endswith(":"):
+        return "contains ': ', which YAML reads as a nested mapping"
+    if " #" in raw:
+        return "contains ' #', which YAML reads as the start of a comment"
+    if raw[:1] in ("[", "{", "&", "*", "!", "%", "@", "`"):
+        return f"starts with {raw[0]!r}, a YAML indicator"
+    return None
+
+
 def parse_frontmatter(lines):
-    """Return (mapping, error) for the frontmatter lines."""
-    data, index = {}, 0
+    """Return (mapping, error) for the frontmatter lines.
+
+    A value strict YAML would reject is reported as the error but still parsed, so readers that only need the
+    mapping, such as kit-release reading metadata.version from an older commit, keep working.
+    """
+    data, index, strict_error = {}, 0, None
     while index < len(lines):
         line = lines[index]
         if not line.strip() or line.lstrip().startswith("#"):
@@ -414,6 +432,7 @@ def parse_frontmatter(lines):
         if not match:
             return data, (index, f"unsupported frontmatter syntax: {line.strip()!r}")
         key, value = match.group(1), (match.group(2) or "").strip()
+        start = index
         index += 1
         block = []
         while index < len(lines) and (not lines[index].strip() or lines[index].startswith((" ", "\t"))):
@@ -423,18 +442,26 @@ def parse_frontmatter(lines):
             parts = [b.strip() for b in block]
             data[key] = ("\n" if value.startswith("|") else " ").join(parts).strip()
         elif value:
+            problem = plain_scalar_error(value)
+            if problem and strict_error is None:
+                strict_error = (start, f"{key} {problem}; quote the value or use a '>-' block scalar")
             data[key] = parse_scalar(value)
         elif block and block[0].strip().startswith("- "):
             data[key] = [parse_scalar(b.strip()[2:]) for b in block if b.strip()]
         else:
             nested = {}
-            for child in (b for b in block if b.strip()):
+            for offset, child in enumerate(block, start=1):
+                if not child.strip():
+                    continue
                 child_match = re.match(r"^\s+([A-Za-z0-9_.-]+):\s+(.*)$", child)
                 if not child_match:
                     return data, (index, f"unsupported nested frontmatter syntax: {child.strip()!r}")
+                problem = plain_scalar_error(child_match.group(2))
+                if problem and strict_error is None:
+                    strict_error = (start + offset, f"{child_match.group(1)} {problem}; quote the value")
                 nested[child_match.group(1)] = parse_scalar(child_match.group(2))
             data[key] = nested
-    return data, None
+    return data, strict_error
 
 
 def check_frontmatter(rel, text, skill_dir):
@@ -551,7 +578,7 @@ PROHIBITION_FRAME = re.compile(
     re.IGNORECASE)
 FRAME_TOPICS = {
     "resource-polling": re.compile(r"poll|notification|status|loop|tail", re.IGNORECASE),
-    "excluded-operation": re.compile(r"execute-request|excluded|operation|creat|delet|unmask|reveal", re.IGNORECASE),
+    "excluded-operation": re.compile(r"execute(?:-request)?|straddle_api_(?:read|write)|excluded|operation|creat|delet|unmask|reveal", re.IGNORECASE),
     "credentials": re.compile(r"\.env|credential|secret|\bkeys?\b|token|print|echo", re.IGNORECASE),
 }
 GENERIC_LEAD_IN = re.compile(r"\b(?:the following|these|any of)\b", re.IGNORECASE)
@@ -616,7 +643,13 @@ POLLING_ENDPOINT = re.compile(r"\bpolling endpoint|\bpoller\b", re.IGNORECASE)
 STRADDLE_TAIL = re.compile(r"\bstraddle\s+tail\b(?!\s+(?:--help|-h)\b)")
 TAIL_MESSAGE = "`straddle tail` polls ordinary API reads; use a webhook, FIFO or polling endpoint for status changes"
 
-EXECUTE_REQUEST = re.compile(r"\bexecute[-_]request\b|\bexecuteRequest\b")
+EXECUTE_REQUEST = re.compile(
+    r"`execute`|\bexecute[-_]request\b|\bexecuteRequest\b"
+    r"|\bstraddle_api_(?:read|write)\b"
+    r"|\b(?:straddle-api(?:'s)?|API MCP(?:'s)?)\s+execute\b"
+    r"|[\"']name[\"']\s*[:=]\s*[\"'](?:execute|straddle_api_(?:read|write))[\"']"
+    r"|\bexecute\s*\(",
+)
 EXCLUDED_OPERATION = re.compile(
     r"\b(?:" + "|".join(op for op, _, _ in EXCLUDED_OPERATIONS) + r")\b"
     r"|\bPOST\s+/v1/(?:charges|payouts|customers|bridge/(?:bank_account|plaid|quiltt))\b(?!/)"
@@ -697,14 +730,14 @@ def lint_excluded_operations(rel, units):
                     or (POST_METHOD_CODE.search(unit.text) and CREATION_PATH_CODE.search(unit.text))
                 if op:
                     found.append(Diagnostic(rel, unit.line_of(op.start()), "excluded-operation",
-                                            "execute-request targets an operation reserved for the SDK or CLI"))
+                                            "API MCP execute targets an operation reserved for the SDK or CLI"))
             continue
         for clause in unit:
             call = EXECUTE_REQUEST.search(clause.text)
             op = EXCLUDED_OPERATION.search(clause.text)
             if call and op and not negated_before(clause, call.start()) and not negated_before(clause, op.start()):
                 found.append(Diagnostic(rel, clause.line_of(clause.start + op.start()), "excluded-operation",
-                                        f"execute-request used for {op.group(0).strip()!r}; creation, delete, "
+                                        f"API MCP execute used for {op.group(0).strip()!r}; creation, delete, "
                                         "unmask and reveal operations go through the SDK or CLI"))
     return found
 

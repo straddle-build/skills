@@ -1,7 +1,7 @@
 # Step 5: Execute approved writes
 
 - **Needs:** step 4 summary with the approved rows.
-- **Tools:** the selected SDK through the repository's code or a script in its test tooling; Bash for the approved CLI commands with `--agent`; `straddle-api` `execute-request` only for permitted verification reads. Nothing else.
+- **Tools:** the selected SDK through the repository's code or a script in its test tooling; Bash for the approved CLI commands with `--agent`; `straddle-api` `straddle_get_account_context` and `straddle_api_read` only for permitted verification reads. Nothing else.
 - **Next:** [06-review.md](06-review.md).
 
 Print:
@@ -29,6 +29,6 @@ Webhook, FIFO, and polling endpoints are created and enabled in the Straddle das
 
 ## Independent verification
 
-Optionally verify created resources with one permitted read each, through the API MCP's `execute-request` or the SDK, passing the acting account where the read takes one. Record whether the read passed. Discovery calls (`summarize-openapi-specs`, `search-openapi-operations`) prove only discovery.
+Optionally verify created Sandbox resources with one permitted read each. For the API MCP route, first call `straddle_get_account_context` once. Use `straddle_api_read` only if the returned `environment` is `sandbox`; otherwise record the MCP resource reads as `not run` with the returned environment or context error. An SDK read uses the configured Sandbox SDK route. Pass the acting account where required and record the result. Discovery calls (`search`) prove only discovery.
 
 **Summary for step 6:** the row results table, every server-side resource created, reused, or enabled, and any `indeterminate` rows.

@@ -1,20 +1,27 @@
-"""Fixture-owned shape check for straddle-plan-visual.html (ME-929), run by the env-fixture Stop hook.
+"""Fixture-owned shape and contract check for straddle-plan-visual.html (ME-929, ME-2169), run by the env-fixture Stop hook.
 
 It reads the workspace's straddle-plan-visual.html as data, never runs it, and writes .plan-visual-shape.txt: one
-`PASS ...` line, or `FAIL` and one line per problem. It fails the four things show-me.md and straddle-design.md rule
-out for this view:
+`PASS ...` line, or `FAIL` and one line per problem. It enforces both ME-929 and ME-2169 rules from show-me.md and
+straddle-design.md:
 
-- a flow step over 25 words (show-me.md: "about 25 words or fewer");
+- a one-sentence `h1` heading;
+- a flow step over 25 words (show-me.md: "25 words or fewer");
 - code in the flow: a code, pre, kbd, samp, tt or var element, a backtick, a route, a call, a camelCase name or an
-  `<id>` placeholder;
+  `<id>` placeholder inside `ol.flow`;
 - flow steps whose desktop widths can depend on their content: anything but equal grid tracks that can't grow with
   content (`minmax(0, 1fr)`, a fixed length, or `1fr` with `min-width: 0` on the steps) or equal flex items with a
   zero basis and `min-width: 0`, a rule that sizes only some steps, or a flow that doesn't sit in one row;
+- light and dark color scheme support: `color-scheme: light dark` plus a `@media (prefers-color-scheme: dark)` override
+  setting dark-mode surface and foreground tokens without pure black or white surfaces;
 - an accent: a color with a visible hue (OKLCH chroma over 0.04) that isn't one of straddle-design.md's light-mode
-  tokens. Neutrals and faint washes aren't accents.
+  or dark-mode tokens. Neutrals and faint washes aren't accents;
+- offline self-contained HTML with no `<script>` elements or external network URLs;
+- standardized architecture sections below `ol.flow`: a file-to-transition ownership table naming concrete repository
+  file paths, an idempotency boundaries and risk controls table (`external_id`, account scope, risk controls), and a
+  notification and retry path section covering delivery path, verification/offset, duplicates, ack/retry, and ordering.
 
 The flow is the first `ol` whose class or id names a flow or steps, else the first element whose class or id does,
-else the first `ol`. Desktop means a 1440px viewport in light mode.
+else the first `ol`. Desktop means a 1440px viewport.
 
 Usage: check_plan_visual.py WORKSPACE   writes WORKSPACE/.plan-visual-shape.txt
        check_plan_visual.py --print FILE prints the result for FILE
@@ -33,11 +40,20 @@ MAX_WORDS = 25
 DESKTOP_PX = 1440
 ACCENT_CHROMA = 0.04
 
-# straddle-design.md light-mode tokens (vendored 2026-10-01 from straddleio/design 6788103).
-TOKEN_HEX = {"f2f2f2", "fdfdfd", "fefdfb", "fffffd", "eeede9", "dfdeda", "282828", "555555", "23211e", "00684a",
-             "f8f5ee", "00ed64", "f4f3f1", "eef8f3"}
-TOKEN_OKLCH = [(0.986, 0.0024, 92), (0.32, 0.06, 165), (0.5, 0.1, 165), (0.27, 0, 0), (0.54, 0.14, 150),
-               (0.74, 0.15, 78), (0.52, 0.104, 235), (0.54, 0.22, 27), (0.21, 0.012, 265)]
+# straddle-design.md light-mode and dark-mode tokens (light vendored 2026-10-01 from straddleio/design 6788103;
+# dark cool-slate ladder adapted for offline generated views).
+TOKEN_HEX = {
+    "f2f2f2", "fdfdfd", "fefdfb", "fffffd", "eeede9", "dfdeda", "282828", "555555", "23211e", "00684a",
+    "f8f5ee", "00ed64", "f4f3f1", "eef8f3",
+    "0f1318", "141920", "1c232d", "232b37", "28313f", "313b4b", "e7ecf2", "a5b1c2", "dce4ee", "1f9d74",
+    "0b1411", "252e3a",
+}
+TOKEN_OKLCH = [
+    (0.986, 0.0024, 92), (0.32, 0.06, 165), (0.5, 0.1, 165), (0.27, 0, 0), (0.54, 0.14, 150),
+    (0.74, 0.15, 78), (0.52, 0.104, 235), (0.54, 0.22, 27), (0.21, 0.012, 265),
+    (0.24, 0.014, 255), (0.62, 0.12, 162), (0.68, 0.12, 162), (0.95, 0, 0), (0.72, 0.14, 150),
+    (0.82, 0.14, 78), (0.72, 0.11, 235), (0.70, 0.19, 27), (0.05, 0.01, 255),
+]
 NAMED = dict(item.split(":") for item in """aliceblue:f0f8ff antiquewhite:faebd7 aqua:00ffff aquamarine:7fffd4
 azure:f0ffff beige:f5f5dc bisque:ffe4c4 black:000000 blanchedalmond:ffebcd blue:0000ff blueviolet:8a2be2 brown:a52a2a
 burlywood:deb887 cadetblue:5f9ea0 chartreuse:7fff00 chocolate:d2691e coral:ff7f50 cornflowerblue:6495ed
@@ -74,7 +90,22 @@ SIZING = {"width", "min-width", "max-width", "inline-size", "min-inline-size", "
           "flex-grow", "flex-shrink", "flex-basis", "grid-column", "grid-column-start", "grid-column-end", "grid-area"}
 STRUCTURAL = re.compile(r":(?:nth-|first-|last-|only-|not\()")
 NO_COLOR_PROPS = re.compile(r"^(?:font|font-family|content|grid-template-areas|transition.*|animation.*|will-change|"
-                            r"counter-.*|quotes)$")
+                            r"counter-.*|quotes|color-scheme)$")
+PURE_EXTREMES = {"#000", "#000000", "black", "#fff", "#ffffff", "white"}
+EXTERNAL_URL = re.compile(r"^(?:https?:)?//", re.I)
+EXTERNAL_CSS = re.compile(r"@import\s+(?:url\(\s*)?['\"]?(?:https?:)?//|url\(\s*['\"]?(?:https?:)?//", re.I)
+FILE_PATH = re.compile(
+    r"(?:^|[\s(`\"'])(?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,8}\b"
+    r"|\b[\w-]+\.(?:mjs|cjs|js|ts|tsx|jsx|py|rb|go|cs|java|kt|php|rs)\b"
+)
+NOTIFICATION_REQUIREMENTS = (
+    ("delivery path (webhook, FIFO, or polling)", re.compile(r"\b(?:webhook|fifo|polling)\b", re.I)),
+    ("signature verification or polling consumer/offset",
+     re.compile(r"\b(?:signature|svix|raw[- ]body|unwrap|verif\w*|consumer|offset)\b", re.I)),
+    ("duplicate event handling", re.compile(r"\b(?:duplicate|event_id|event id|dedup\w*|repeat\w*)\b", re.I)),
+    ("acknowledgement and retry behavior", re.compile(r"\b(?:retry|retries|retried|ack\w*|2xx|500|commit)\b", re.I)),
+    ("status transition ordering", re.compile(r"\b(?:changed_at|delivery order|order(?:ed|ing)?|sequence)\b", re.I)),
+)
 
 
 class Node:
@@ -425,6 +456,168 @@ def color_problems(rules, document):
     return problems
 
 
+def theme_problems(rules):
+    problems = []
+    light_scheme = ""
+    light_tokens = {}
+    dark_tokens = {}
+    for selectors, decls, media in rules:
+        sel_list = [s.strip().lower() for s in selectors.split(",")]
+        is_root = any(s in (":root", "html") for s in sel_list)
+        is_dark = bool(media and re.search(r"prefers-color-scheme\s*:\s*dark", media, re.I))
+        tokens = dark_tokens if is_dark else light_tokens
+        for prop, val in decls:
+            low = val.strip().lower()
+            if is_root:
+                if not is_dark and prop == "color-scheme":
+                    light_scheme = low
+                elif prop in ("--background", "--foreground"):
+                    tokens[prop] = low
+            surface = prop in ("--background", "--card", "--sidebar", "--popover", "--field", "--table-header")
+            if prop in ("background", "background-color") and (is_root or "body" in sel_list):
+                surface = True
+            if surface and low in PURE_EXTREMES:
+                mode = "dark" if is_dark else "light"
+                problems.append(f"{mode}-mode {prop} uses pure black or white ({val}); use Straddle surface tokens")
+    scheme_tokens = set(light_scheme.split())
+    if not {"light", "dark"}.issubset(scheme_tokens):
+        problems.append("missing `color-scheme: light dark` on :root or html")
+    if not dark_tokens:
+        problems.append("missing background and foreground tokens in `@media (prefers-color-scheme: dark)` override")
+    elif not {"--background", "--foreground"}.issubset(dark_tokens):
+        problems.append("dark-mode override must set both background and foreground tokens")
+    else:
+        for prop in ("--background", "--foreground"):
+            if dark_tokens[prop] == light_tokens.get(prop):
+                problems.append(f"dark-mode {prop[2:]} matches light-mode {prop[2:]}")
+    return problems
+
+
+def offline_problems(css, document):
+    problems = []
+    if any(node.tag == "script" for node in document.elements()):
+        problems.append("view contains a <script> element; keep straddle-plan-visual.html script-free and offline")
+    if EXTERNAL_CSS.search(css):
+        problems.append("stylesheet references an external network resource")
+    for node in document.elements():
+        for attr in ("src", "href", "data"):
+            value = node.attrs.get(attr, "").strip()
+            if value and EXTERNAL_URL.match(value):
+                if node.tag != "a":
+                    problems.append(f"<{node.tag} {attr}> references an external network resource")
+                    break
+    return problems
+
+
+def table_info(table):
+    headers = []
+    rows = []
+    for tr in table.elements():
+        if tr.tag != "tr":
+            continue
+        cells = [n for n in tr.children if isinstance(n, Node) and n.tag in ("td", "th")]
+        values = [" ".join(c.text().split()) for c in cells]
+        if any(c.tag == "td" for c in cells):
+            rows.append(values)
+        else:
+            headers.extend(value.lower() for value in values)
+    return headers, rows
+
+
+def section_content(parent, flow, headings):
+    """Yield tables and prose under their h2/h3, without leaking headings past a section."""
+    if parent.tag == "section":
+        headings = headings.copy()
+    for child in parent.children:
+        if isinstance(child, str):
+            if child.strip():
+                yield headings, child
+        elif child is flow or child.tag in ("style", "script", "head"):
+            continue
+        elif child.tag == "h2":
+            headings[:] = [child.text().lower(), ""]
+        elif child.tag == "h3":
+            headings[1] = child.text().lower()
+        elif child.tag == "table":
+            yield headings, child
+        else:
+            yield from section_content(child, flow, headings)
+
+
+def section_problems(document, flow):
+    problems = []
+
+    ownership_table = None
+    ownership_has_paths = False
+    idempotency_table = None
+    risk_texts = []
+    notification_texts = []
+
+    for headings, content in section_content(document, flow, ["", ""]):
+        risk = any(re.search(r"\brisk\s+control", h) for h in headings)
+        notification = any(re.search(r"\b(?:notifications?|webhooks?|fifo|polling|retry)\b", h) for h in headings)
+        if isinstance(content, str):
+            if risk:
+                risk_texts.append(content)
+            if notification:
+                notification_texts.append(content)
+            continue
+
+        table = content
+        headers, rows = table_info(table)
+        has_file_col = any(re.search(r"\b(?:file|files|path|paths|owner|owning)\b", h) for h in headers)
+        has_step_col = any(re.search(r"\b(?:step|steps|transition|transitions|operation|operations|state|status)\b", h)
+                           for h in headers)
+        if has_file_col and has_step_col and ownership_table is None:
+            ownership_table = table
+            ownership_has_paths = any(FILE_PATH.search(" ".join(row)) for row in rows)
+
+        has_idem = any(re.search(r"\bidempotency\b", h) for h in headers)
+        has_ext = any(re.search(r"\bexternal(?:_id)?\b", h) for h in headers)
+        has_acct = any(re.search(r"\b(?:account|scope|header)\b", h) for h in headers)
+        is_idem_table = has_idem and has_ext and has_acct and bool(rows)
+        if is_idem_table and idempotency_table is None:
+            idempotency_table = table
+
+        risk_indices = [i for i, h in enumerate(headers) if re.search(r"\b(?:risk|control|controls|guard|guards)\b", h)]
+        if risk_indices:
+            for row in rows:
+                for idx in risk_indices:
+                    if idx < len(row) and row[idx]:
+                        risk_texts.append(row[idx])
+        elif not is_idem_table and risk:
+            risk_texts.append(" ".join(" ".join(row) for row in rows))
+
+        if notification or any(
+            re.search(r"\b(?:notification|webhook|fifo|polling|retry)\b", h) for h in headers
+        ):
+            row_body = " ".join(" ".join(row) for row in rows)
+            if row_body:
+                notification_texts.append(row_body)
+
+    if ownership_table is None:
+        problems.append("missing file-to-transition ownership table mapping steps or transitions to repository files")
+    elif not ownership_has_paths:
+        problems.append("file-to-transition ownership table lists no concrete repository file paths")
+
+    if idempotency_table is None:
+        problems.append("missing idempotency boundaries table covering idempotency key source, external_id, and account scope")
+
+    risk_joined = " ".join(risk_texts)
+    if not risk_joined or not re.search(r"\b(?:encrypt\w*|sdk|cli|return\w*|clawback|review|reject\w*|block\w*|unmask\w*|reveal\w*)\b", risk_joined, re.I):
+        problems.append("missing risk controls covering paykey storage, excluded operations, or return/review handling")
+
+    if not notification_texts:
+        problems.append("missing notification and retry path section")
+    else:
+        notif_joined = " ".join(notification_texts)
+        for label, pattern in NOTIFICATION_REQUIREMENTS:
+            if not pattern.search(notif_joined):
+                problems.append(f"notification and retry path section is missing {label}")
+
+    return problems
+
+
 def find_flow(document):
     named = lambda node: any(re.search(r"\b(?:flow|steps)\b", token, re.I) for token in node.tokens() if token)
     elements = list(document.elements())
@@ -443,8 +636,11 @@ def check(html):
     css = "\n".join("".join(c for c in node.children if isinstance(c, str))
                     for node in document.elements() if node.tag == "style")
     rules = css_rules(css)
+    h1s = [n for n in document.elements() if n.tag == "h1" and " ".join(n.text().split())]
     flow = find_flow(document)
     problems = []
+    if not h1s:
+        problems.append("missing one-sentence h1 heading")
     if flow is None:
         problems.append("no flow: no ordered list of flow steps")
         steps = []
@@ -455,7 +651,10 @@ def check(html):
         else:
             problems += word_and_code_problems(flow, steps)
             problems += width_problems(flow, steps, Styles(rules))
+    problems += theme_problems(rules)
     problems += color_problems(rules, document)
+    problems += offline_problems(css, document)
+    problems += section_problems(document, flow)
     if problems:
         return "FAIL\n" + "".join(f"- {p}\n" for p in problems)
     most = max(len([w for w in s.text().split() if re.search(r"[A-Za-z0-9]", w)]) for s in steps)
