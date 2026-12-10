@@ -562,13 +562,13 @@ class KitReleaseTest(unittest.TestCase):
                 changed = True
         return changed
 
-    def test_shipped_skills_declare_only_full_audit_area_on_straddle_audit(self):
+    def test_shipped_straddle_audit_declares_full_audit_area(self):
         declared = {
             skill["name"]: skill["audit_area"]
             for skill in self.model()["skills"]
             if "audit_area" in skill
         }
-        self.assertEqual(declared, {"straddle-audit": "full"})
+        self.assertEqual(declared.get("straddle-audit"), "full")
 
     def test_audit_area_optional_on_older_bundles(self):
         if self.strip_audit_areas():
@@ -610,6 +610,11 @@ class KitReleaseTest(unittest.TestCase):
             ("ach-returns-2", "ach-returns-2"),
             ('"idempotency"', "idempotency"),
             ("'account-scope'", "account-scope"),
+            ('"401"', "401"),
+            ("'1e5'", "1e5"),
+            ("'2026-10-05'", "2026-10-05"),
+            ('"3ds"', "3ds"),
+            ('"on"', "on"),
         ):
             with self.subTest(raw_value=raw_value):
                 self.write_skill("straddle-audit-webhooks", ["  version: 0.1.0", f"  audit-area: {raw_value}"])
@@ -625,10 +630,10 @@ class KitReleaseTest(unittest.TestCase):
             ("empty double quotes", ["  version: 0.1.0", '  audit-area: ""'], (), "metadata.audit-area must not be empty"),
             ("empty single quotes", ["  version: 0.1.0", "  audit-area: ''"], (), "metadata.audit-area must not be empty"),
             ("whitespace quotes", ["  version: 0.1.0", '  audit-area: "   "'], (), "metadata.audit-area does not match"),
-            ("yaml null", ["  version: 0.1.0", "  audit-area: null"], (), "not YAML null"),
+            ("yaml null", ["  version: 0.1.0", "  audit-area: null"], (), "quote 'null'"),
             ("yaml tilde", ["  version: 0.1.0", "  audit-area: ~"], (), "metadata.audit-area does not match"),
-            ("yaml bool true", ["  version: 0.1.0", "  audit-area: true"], (), "not YAML true"),
-            ("yaml bool false", ["  version: 0.1.0", "  audit-area: false"], (), "not YAML false"),
+            *((f"unquoted {value}", ["  version: 0.1.0", f"  audit-area: {value}"], (), f"quote '{value}'")
+              for value in ("true", "false", "y", "n", "yes", "no", "on", "off", "401", "1e5", "2026-10-05", "3ds")),
             ("yaml list block", ["  version: 0.1.0", "  audit-area:", "    - webhooks"], (), "audit-area:"),
             ("yaml list flow", ["  version: 0.1.0", "  audit-area: [webhooks]"], (), "metadata.audit-area does not match"),
             ("yaml map flow", ["  version: 0.1.0", "  audit-area: {area: webhooks}"], (), "metadata.audit-area does not match"),

@@ -30,7 +30,7 @@ ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 VALIDATOR = SourceFileLoader("validate_package", str(ROOT / "scripts" / "validate-package")).load_module()
 SKILL_METADATA_SCHEMA = json.loads((ROOT / "scripts" / "schemas" / "skill-metadata.schema.json").read_text())
 AUDIT_AREA_KEY = "audit-area"
-YAML_NON_STRING_SCALARS = frozenset({"null", "true", "false"})
+YAML_NULL_AND_BOOL_WORDS = {"null", "true", "false", "y", "n", "yes", "no", "on", "off"}
 RELEASED = "released"
 LOCAL_CANDIDATE = "local-candidate"
 
@@ -105,9 +105,9 @@ def check_metadata_raw(lines, name):
             raise KitError(f"skills/{name}/SKILL.md declares metadata.{AUDIT_AREA_KEY} more than once")
         seen_audit_area = True
         raw = (match.group(2) or "").strip()
-        if raw in YAML_NON_STRING_SCALARS:
+        if raw[:1].isdigit() or raw in YAML_NULL_AND_BOOL_WORDS:
             raise KitError(
-                f"skills/{name}/SKILL.md metadata.{AUDIT_AREA_KEY} must be a string scalar, not YAML {raw}"
+                f"skills/{name}/SKILL.md metadata.{AUDIT_AREA_KEY}: quote {raw!r} to declare a string"
             )
 
 

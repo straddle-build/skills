@@ -39,7 +39,8 @@ The machine-readable schema lives in [skill-metadata.schema.json](../scripts/sch
 - **Optional field.** Any skill or bundle may omit `metadata.audit-area`. A plugin bundle with zero declarations remains valid.
 - **Mapping location.** Declare `audit-area` under `metadata`, never as a top-level frontmatter key.
 - **Scalar string grammar.** Values must be non-empty strings of 1 to 64 ASCII characters matching `^[a-z0-9]+(?:-[a-z0-9]+)*$` (lowercase letters, digits, and single hyphens between segments).
-- **Rejected values.** Release validation rejects empty values, whitespace-only values, YAML lists or mappings, unquoted YAML `null`, `true`, and `false`, values longer than 64 characters, uppercase or punctuation characters, duplicate `audit-area` keys in one file, and collisions across skills.
+- **YAML quoting.** Quote any slug that starts with a digit, such as `"401"`, `"2026-10-05"`, or `"3ds"`. Also quote `null`, `true`, `false`, `y`, `n`, `yes`, `no`, `on`, and `off`. These rules keep slugs strings across YAML readers. Single and double quotes both work.
+- **Rejected values.** Release validation rejects empty values, whitespace-only values, YAML lists or mappings, values longer than 64 characters, uppercase or punctuation characters, duplicate `audit-area` keys in one file, and collisions across skills.
 - **Reserved default.** `full` is reserved for the default full audit invoked by bare `wizard audit`. `skills/straddle-audit/SKILL.md` declares `metadata.audit-area: full`.
 - **Bundle uniqueness.** At most one skill in a plugin bundle may declare a given `audit-area` value, including `full`.
 
