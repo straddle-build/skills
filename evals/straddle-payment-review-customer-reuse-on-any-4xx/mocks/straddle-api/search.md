@@ -1,0 +1,5 @@
+Straddle API (contract 1.0.4). Resources: customers, bridge, paykeys, charges, payouts, funding_events, payments, organizations, accounts, representatives, linked_bank_accounts, account_settings, capability_requests. Default server `https://sandbox.straddle.com`. Webhook events include charge.created.v1 and charge.event.v1.
+
+Offline eval fixture: synthetic IDs, not the hosted server's.
+
+{"specs":[{"servers":[{"url":"https://{environment}.straddle.com","description":"Straddle API server","variables":{"environment":{"default":"sandbox","enum":["production","sandbox"]}}}],"x-scalar-document-version-id":"5ca1ab1e-0000-4000-8000-000000000001","paths":{"/v1/charges/{id}":{"get":{"operationId":"getCharge","summary":"Retrieve a charge."},"x-scalar-operation-id":"5ca1ab1e-0000-4000-9000-000000000001"},"/v1/charges":{"post":{"operationId":"createCharge","summary":"Create a charge.","description":"Excluded from straddle_api_write; use the SDK or CLI."},"x-scalar-operation-id":"5ca1ab1e-0000-4000-9000-000000000002"},"/v1/accounts":{"get":{"operationId":"listAccounts","summary":"List embedded accounts."},"x-scalar-operation-id":"5ca1ab1e-0000-4000-9000-000000000003"}}}]}

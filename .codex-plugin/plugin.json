@@ -1,6 +1,6 @@
 {
   "name": "straddle",
-  "version": "0.1.2",
+  "version": "0.1.6",
   "description": "Straddle Developer Kit skills plus the hosted Straddle API and Docs MCP servers, for building and verifying a Straddle integration.",
   "author": {
     "name": "Straddle",
@@ -20,12 +20,11 @@
   "mcpServers": {
     "straddle-api": {
       "type": "http",
-      "url": "https://mcp.scalar.com/mcp/d5d1b1c2-ae5b-432d-b795-4fcb31cfdedd",
-      "bearer_token_env_var": "STRADDLE_API_KEY"
+      "url": "https://mcp.straddle.com/mcp"
     },
     "straddle-docs": {
       "type": "http",
-      "url": "https://straddle-build-straddle-openapi.apidocumentation.com/mcp"
+      "url": "https://mcp.straddle.com/docs"
     }
   },
   "interface": {

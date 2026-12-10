@@ -52,7 +52,7 @@ Webhook, FIFO, and polling endpoints are created in the Straddle dashboard by th
 
 ## Permitted API MCP reads
 
-Use `execute-request` for independent verification reads that are not on the excluded list, such as `GET /v1/accounts/{account_id}`, `GET /v1/customers/{id}`, `GET /v1/charges/{id}` (read once, never in a loop), or exact external-ID lookups with `external_id` on `GET /v1/organizations`, `GET /v1/accounts`, `GET /v1/customers`, or `GET /v1/payments` (charges and payouts). Pass the acting account explicitly when the operation takes one, because the hosted MCP does not inherit CLI context. A successful call proves the caller's key works for that read. It proves nothing about the fourteen exclusions, which Scalar does not enforce.
+Use `straddle_api_read` (and `straddle_get_account_context`) for independent verification reads that are not on the excluded list, such as `GET /v1/accounts/{account_id}`, `GET /v1/customers/{id}`, `GET /v1/charges/{id}` (read once, never in a loop), or exact external-ID lookups with `external_id` on `GET /v1/organizations`, `GET /v1/accounts`, `GET /v1/customers`, or `GET /v1/payments` (charges and payouts). Pass the acting account explicitly when the operation takes one, because the hosted MCP does not inherit CLI context. A successful call proves the caller's key works for that read. All seven unmask and reveal operations are blocked server-side in both Sandbox and Production; creation and delete exclusions are enforced by the skill workflow.
 
 ## Idempotency by route
 

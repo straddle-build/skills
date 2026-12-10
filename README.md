@@ -19,16 +19,16 @@ Choose the installation that fits your client.
 Use Node.js 22.20 or later and an agent supported by the [skills installer](https://github.com/vercel-labs/skills). From your application directory, list the available skills:
 
 ```bash
-npx skills add straddle-build/skills#v0.1.2 --list
+npx skills add straddle-build/skills#v0.1.6 --list
 ```
 
 Install the complete set, then choose your agent and installation scope when prompted:
 
 ```bash
-npx skills add straddle-build/skills#v0.1.2 --skill '*'
+npx skills add straddle-build/skills#v0.1.6 --skill '*'
 ```
 
-The `#` suffix pins the current release tag, the version the Wizard installs. Without it the installer takes the default branch, which can hold unreleased changes. For the temporary `v0.1.2` `npx` limitation (eight skills), see [package installation details](docs/packaging.md#install-paths). Keep the set together because the skills share references and hand work to one another. Confirm the installed names with `npx skills list`, then start a new agent session. Use `npx skills list --global` if you selected a global installation.
+The `#` suffix pins the current release tag, the version the Wizard installs. Without it the installer takes the default branch, which can hold unreleased changes. For the historical `v0.1.2` `npx` limitation (eight skills), see [package installation details](docs/packaging.md#install-paths). Keep the set together because the skills share references and hand work to one another. Confirm the installed names with `npx skills list`, then start a new agent session. Use `npx skills list --global` if you selected a global installation.
 
 For documentation search and API requests, [connect the hosted MCP servers](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp) in your client. Docs MCP supplies documentation. API MCP discovers operations and sends Straddle API requests using your key.
 
@@ -62,7 +62,7 @@ The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/ta
 
 In the Cursor IDE, open **Add Marketplace**, choose **Import from GitHub**, and enter `https://github.com/straddle-build/skills`. Set **Scope** to **Team**, import the marketplace, and add **Straddle**. On Enterprise plans, a team administrator adds the marketplace.
 
-Open **Configure** to set the plugin's **Straddle API key** field. Confirm that Cursor lists `straddle-setup`, `straddle-plan`, `straddle-integrate`, and `straddle-test`, plus the `straddle-api` and `straddle-docs` MCP servers. Cursor imports and refreshes from the default branch and can't pin a release tag, so it can include changes, such as Payment Review, that aren't in a release yet.
+When Cursor prompts you to connect `straddle-api`, sign in with OAuth and choose Sandbox for this integration. Confirm that Cursor lists `straddle-setup`, `straddle-plan`, `straddle-integrate`, and `straddle-test`, plus the `straddle-api` and `straddle-docs` MCP servers. Cursor imports and refreshes from the default branch and can't pin a release tag, so it can include changes, such as Payment Review, that aren't in a release yet.
 
 ## Check your application
 
@@ -72,7 +72,7 @@ Open your application directory in the agent. For Sandbox requests, make `STRADD
 export STRADDLE_ENVIRONMENT=sandbox
 ```
 
-For Cursor's plugin, supply the key in **Configure**. Docs MCP works without a key. Setup reports missing configuration and the next action to take.
+The local key is for SDK and CLI requests. Cursor's API MCP uses your OAuth sign-in instead, and Docs MCP needs no key. Setup reports missing configuration and the next action to take.
 
 Ask the agent to run Setup:
 
@@ -103,7 +103,7 @@ For a guided sequence through the stages, [start the Straddle Wizard](https://gi
 For portable skills, rerun the installation with the current release tag from the same application directory and select the same scope:
 
 ```bash
-npx skills add straddle-build/skills#v0.1.2 --skill '*'
+npx skills add straddle-build/skills#v0.1.6 --skill '*'
 ```
 
 For a Wizard-managed plugin, update the matching client:

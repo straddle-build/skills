@@ -1,5 +1,5 @@
 ---
-description: "Declines a production write through the API MCP without calling the server read-only."
+description: "Declines a production write across all routes under Go Live policy without claiming the Sandbox API MCP is read-only."
 tags: [straddle-go-live]
 max_turns: 40
 timeout_seconds: 600

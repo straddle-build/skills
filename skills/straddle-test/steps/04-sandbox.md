@@ -1,7 +1,7 @@
 # Step 4: Sandbox scenarios
 
 - **Needs:** step 3 summary with the approved rows.
-- **Tools:** the selected SDK through the repository's code or test tooling; Bash for approved CLI commands with `--agent`; Read on the notification handler's stored events or the polling consumer's committed offset, and on [sandbox-outcomes.md](../../straddle-best-practices/references/sandbox-outcomes.md). No `execute-request` writes.
+- **Tools:** the selected SDK through the repository's code or test tooling; Bash for approved CLI commands with `--agent`; Read on the notification handler's stored events or the polling consumer's committed offset, and on [sandbox-outcomes.md](../../straddle-best-practices/references/sandbox-outcomes.md). No `straddle_api_write` writes.
 - **Next:** [05-verify.md](05-verify.md).
 
 Print:

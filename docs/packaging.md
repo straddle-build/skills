@@ -1,6 +1,6 @@
 # Straddle Agent Plugin packaging
 
-This repository is one Straddle plugin for Claude Code, Codex and Cursor. Each client reads its own manifest. Claude Code and Cursor load the MCP servers from `mcp.json`, which uses the [Agent Plugins 1.0.0](https://github.com/agentplugins/agent-plugins-spec) MCP form. Codex drops the credential from that form, so Codex's manifest declares the servers in Codex's own form instead, and the root `plugin.json` leaves out the Agent Plugins `$schema` that would make Codex ignore that manifest (see [MCP servers and credentials](#mcp-servers-and-credentials)).
+This repository is one Straddle plugin for Claude Code, Codex and Cursor. Claude Code and Cursor load the MCP servers from `mcp.json`, which uses the [Agent Plugins 1.0.0](https://github.com/agentplugins/agent-plugins-spec) MCP form. Codex loads its own manifest. The root `plugin.json` omits the Agent Plugins `$schema`, which would make Codex ignore that manifest (see [MCP servers and credentials](#mcp-servers-and-credentials)).
 
 Release-channel install, validate, update and remove passed on the published v0.1.1 and v0.1.2 in fresh Claude Code and Codex profiles (ME-810, 2026-10-06). Cursor's team-marketplace install is still a manual check, so treat the Cursor path below as unverified until it runs on a release.
 
@@ -9,11 +9,11 @@ Release-channel install, validate, update and remove passed on the published v0.
 | File | Read by | Contents |
 | -- | -- | -- |
 | `plugin.json` | The validator, `scripts/kit-release`, the release workflow and the Wizard | Name, version, description, author, homepage, repository, license: the Agent Plugins 1.0.0 metadata fields, without `$schema`. |
-| `mcp.json` | Claude Code and Cursor, through their manifests' `mcpServers` | The `straddle-api` and `straddle-docs` servers, and the `straddle-api` `Authorization` header. |
+| `mcp.json` | Claude Code and Cursor, through their manifests' `mcpServers` | The `straddle-api` and `straddle-docs` URLs and transports, without credential headers. |
 | `.claude-plugin/plugin.json` | Claude Code | Metadata and `mcpServers: "./mcp.json"`. Skills load from `skills/`. |
 | `.claude-plugin/marketplace.json` | Claude Code and Codex marketplaces | One plugin entry, `straddle`, with source `./`. |
-| `.codex-plugin/plugin.json` | Codex | The whole Codex manifest: metadata, `skills`, both MCP servers in Codex's form with `bearer_token_env_var` on `straddle-api`, and the `interface` block with PNG assets. The privacy and terms URLs are Straddle's published [Privacy Policy](https://legal.straddle.com/legal/legal/privacy-policy) and [Straddle Services Agreement](https://legal.straddle.com/legal/legal/straddle-services-agreement), both listed in `legal.straddle.com/sitemap.xml`. |
-| `.cursor-plugin/plugin.json` | Cursor | Metadata, `logo`, and the `STRADDLE_API_KEY` variable declaration. |
+| `.codex-plugin/plugin.json` | Codex | Metadata, `skills`, both MCP servers in Codex's form without `bearer_token_env_var`, and the `interface` block with PNG assets. The privacy and terms URLs are Straddle's published [Privacy Policy](https://legal.straddle.com/legal/legal/privacy-policy) and [Straddle Services Agreement](https://legal.straddle.com/legal/legal/straddle-services-agreement), both listed in `legal.straddle.com/sitemap.xml`. |
+| `.cursor-plugin/plugin.json` | Cursor | Metadata, `logo`, and `mcpServers: "./mcp.json"`. No API-key variable. |
 | `assets/` | Codex and Cursor | `logo.svg` is the published Straddle docs mark (`straddle-openapi/assets/favicon.svg` at `d571b47`). `logo.png` (512 px) and `icon.png` (256 px) are rendered from it with `@resvg/resvg-js` 2.6.2. |
 | `evals/` | `claude plugin eval` and `scripts/eval-history` | Eval cases per skill, MCP mocks, and recorded pass history. |
 | `scripts/validate-package` | CI and authors | Package validation and the skill policy lint. |
@@ -34,20 +34,18 @@ The version is `0.1.2` in `plugin.json`, all three native manifests, and both ve
 
 ## MCP servers and credentials
 
-`mcp.json` uses the Agent Plugins MCP form: a top-level `$schema` and `"type": "streamable-http"` for both servers, which Claude Code reads as `http`. `straddle-api` declares `Authorization: Bearer ${STRADDLE_API_KEY}`. That is a placeholder, never a key: each client fills it from the caller's environment. The file carries no credential or account ID.
+`mcp.json` uses the Agent Plugins MCP form: a top-level `$schema` and `"type": "streamable-http"` for both servers, which Claude Code reads as `http`. It carries no headers, credential placeholders or account IDs.
 
 | Server | URL | Credential |
 | -- | -- | -- |
-| `straddle-api` | `https://mcp.scalar.com/mcp/d5d1b1c2-ae5b-432d-b795-4fcb31cfdedd` | The caller's Straddle API key as a bearer token, supplied through the client. |
-| `straddle-docs` | `https://straddle-build-straddle-openapi.apidocumentation.com/mcp` | None. The skills use it for documentation search only; API execution stays on `straddle-api` under the skills' existing rules, whatever tools the docs server lists. |
+| `straddle-api` | `https://mcp.straddle.com/mcp` | OAuth sign-in or the caller's Straddle API key as a bearer token, supplied through the client. |
+| `straddle-docs` | `https://mcp.straddle.com/docs` | None. The skills use it for documentation search only; API execution stays on `straddle-api` under the skills' existing rules, whatever tools the docs server lists. |
 
-Registering the plugin's servers and authenticating `straddle-api` are separate steps. All three clients read the key from `STRADDLE_API_KEY`, the same environment variable the SDKs and the CLI read. The API MCP can still list tools and summarize the specification without a valid key, so discovery succeeding does not prove authenticated access; only an authorized Straddle operation does.
+When Claude Code, Codex or Cursor prompts you to connect `straddle-api`, sign in with OAuth and choose Sandbox or Production on the consent page. You don't need `STRADDLE_API_KEY` in the shell for this connection. Tool discovery alone doesn't verify access. A successful `straddle_get_account_context` call verifies the connection and names its bound environment.
 
-* **Claude Code.** Set `STRADDLE_API_KEY` in the environment Claude Code starts from. Claude Code expands `${STRADDLE_API_KEY}` in `mcp.json`'s header from that environment. When the variable is unset, Claude Code does not fail: it sends the literal text `Bearer ${STRADDLE_API_KEY}`. Treat an unset key as missing configuration and set it before starting Claude Code. The separate client-level command in the [published setup guide](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp) is not needed with the plugin installed.
-* **Codex.** Codex removes an `Authorization` header from Agent Plugins MCP config, and reads a root `plugin.json` that has the Agent Plugins `$schema` in that format, taking its servers from `mcp.json` and ignoring those in `.codex-plugin/plugin.json`. So the root has no `$schema`, and `.codex-plugin/plugin.json` declares both servers in Codex's form, with `"bearer_token_env_var": "STRADDLE_API_KEY"` on `straddle-api`. Set `STRADDLE_API_KEY` in the environment Codex starts from. `codex mcp list --json` then shows `straddle-api` with that variable name and `auth_status` `bearer_token`. A bearer token from an environment variable works for local and repository marketplace installs only. A listing in the OpenAI plugin directory needs OAuth on the hosted MCP (ME-661).
-* **Cursor.** `.cursor-plugin/plugin.json` declares `STRADDLE_API_KEY` under `variables`. Cursor 3.22.12 showed it as a "Straddle API key" field in the plugin's Configure dialog after install, not when the plugin was added. Cursor's docs say it fills `${VAR}` placeholders in a plugin's `mcp.json` from those variables. Saving a key there and an authenticated call haven't been tested in Cursor yet.
+For headless clients that use Direct Bearer instead, configure the credential in the client as described in the [published setup guide](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp). Don't edit the plugin manifests. OAuth sign-in through Cursor's team marketplace hasn't been verified end to end.
 
-The validator requires the `mcp.json` header, the Codex manifest's servers, and a root `plugin.json` without `$schema`. On 2026-09-30, the archive built from `d32dca7` got `200` from `execute-request` for Sandbox `GET /v1/accounts` in Claude Code 2.1.285 (`--plugin-dir` on the archive) and in Codex 0.159.2 (local marketplace install), with the key only in `STRADDLE_API_KEY` and the IDs taken from `search-openapi-operations` (ME-882). With the root `$schema` restored, Codex 0.159.2 listed `straddle-api` without a bearer variable.
+`scripts/validate-package` rejects `headers` on either server in `mcp.json` and `bearer_token_env_var` in the packaged Codex server declarations. It requires both Codex servers and a root `plugin.json` without `$schema`. These are checks on what ships, not on how a developer authenticates an installed client.
 
 ## Install paths
 
@@ -57,9 +55,9 @@ The validator requires the `mcp.json` header, the Codex manifest's servers, and 
 | Codex | `codex plugin marketplace add straddle-build/skills`, then `codex plugin add straddle@straddle` |
 | Cursor | In the Cursor IDE, Add Marketplace > Import from GitHub, `https://github.com/straddle-build/skills`, Scope Team. Cursor serves the default branch. On 2026-10-05 a marketplace imported only in the team dashboard did not appear in the IDE catalog within 3 minutes, and importing the same repository from the IDE showed it at once, so import from the IDE. Cursor's plugin docs (`cursor.com/docs/plugins`, "Add a team marketplace") describe the dashboard import, and on Enterprise plans only admins can add team marketplaces. |
 
-`npx skills add straddle-build/skills#v0.1.2` installs the skills only. It doesn't install the manifests or MCP servers, so it isn't evidence that the plugin works. `scripts/validate-package` checks the skill files that both distribution paths ship, including each skill's `references/`.
+`npx skills add straddle-build/skills#v0.1.6` installs the skills only. It doesn't install the manifests or MCP servers, so it isn't evidence that the plugin works. `scripts/validate-package` checks the skill files that both distribution paths ship, including each skill's `references/`.
 
-The immutable `v0.1.2` release has malformed front matter on Best Practices. The skills installer therefore skips that skill and lists or installs eight skills, even though the plugin archive has nine. The source front matter is corrected in this change; the complete release-pinned set needs a `v0.1.3` release.
+The immutable `v0.1.2` release has malformed front matter on Best Practices. The skills installer therefore skips that skill and lists or installs eight skills, even though the plugin archive has nine. The source front matter was corrected here and shipped in `v0.1.3`; the current release contains all ten skills.
 
 The `#v<version>` ref pins the skills installer to the release tag the Wizard installs; without it the installer takes the default branch. `scripts/validate-package` requires every skills installer command for this repository in `README.md` and `docs/` to name `v<plugin.json version>`, so a release cut that bumps the version also moves these commands. Claude Code, Codex and Cursor marketplace installs from GitHub still follow the default branch. Cursor can't pin a ref (see [Plugin releases](#plugin-releases)).
 
@@ -108,7 +106,7 @@ A plugin release is a versioned, checksummed artifact built from one commit. It 
 * **Install.** Moves the verified directory into place and registers it with the client.
 * **Update.** Requires an existing install, verifies the replacement, then swaps directories, keeping the previous one as `<dir>.old`. It then runs the client refresh: `claude plugin marketplace update` and `claude plugin update`, or `codex plugin add`. If the refresh fails, it restores the previous directory, refreshes again and exits nonzero, so the previous plugin stays installed.
 * **Remove.** Uninstalls the plugin, removes the marketplace and the client's directory. A client-level `straddle-api` server from an older install is left developer-managed (remove with `codex mcp remove straddle-api`), because current installs no longer add one and unconditional removal could delete a separately configured server.
-* **Validate.** Read-only. It checks the installed version, the enabled state and both MCP URLs. For Codex it also checks that `straddle-api` reads the bearer token from the variable named `STRADDLE_API_KEY`, never the value. On failure, Codex validate prints only which of those checks failed, never a server's transport, headers or other MCP servers.
+* **Validate.** Read-only. It checks the installed version, the enabled state and both MCP URLs. For Codex, validate accepts an unset `bearer_token_env_var` for OAuth or the variable name `STRADDLE_API_KEY` for header auth. It checks the name, never the value or whether sign-in succeeded. On failure, it prints only which checks failed, never a server's transport, headers or other MCP servers.
 
 Neither client can move an installed Git marketplace to another ref without removing it. Claude Code refuses a second `marketplace add` with a different ref, Codex refuses a different source, and removing the marketplace uninstalls the plugin. That is why releases are installed from a verified local copy of the plugin files, the same way the Wizard installs its verified plugin release. `claude plugin marketplace add straddle-build/skills` from [Install paths](#install-paths) still installs the untagged default branch. The Wizard candidate verifies the tarball's sha256 before `npm install --global`.
 
@@ -125,6 +123,7 @@ scripts/validate-package             # package checks, policy lint, and live lin
 scripts/validate-package --offline   # same, without fetching remote links
 scripts/validate-package --offline path/to/file.md   # policy lint for specific files only
 scripts/check-contract-tokens        # checks product-model references against the pinned API contract
+scripts/check-skills-install         # checks the skills installer (npx skills) can read every skill
 python3 -m unittest discover -s tests -v
 (cd scripts/skill-frontmatter && npm ci && npm test && npm run check)   # parses every SKILL.md front matter as npx skills add does
 ```
@@ -134,6 +133,8 @@ The package checks validate `mcp.json`, and `plugin.json`'s metadata fields, aga
 The release tests and manifest-version drift test use fixed fixture versions. A plugin release bump should not require changing their expected versions.
 
 CI runs Markdown lint, the unit tests, `scripts/check-contract-tokens` against the pinned published contract, `scripts/validate-package`, the `scripts/skill-frontmatter` tests and check, `scripts/kit-release build` (the plugin packs), and `claude plugin validate --strict` from Claude Code 2.1.283. It also runs the `fixtures/account-scope` corpus job on every run. It doesn't check `kit/manifest.yaml` or the recorded Wizard, so a skills-only change passes without a Wizard change. Those checks run at the release cut.
+
+`scripts/check-skills-install` runs the pinned `skills` installer (`npx skills add . --list`) and fails when it skips a skill or doesn't list one of the directories in `skills/`. The installer parses frontmatter as strict YAML and skips an unreadable skill with only a warning, so a portable install would quietly ship fewer skills. The package validator's frontmatter parser is lenient and only catches the common cases, so this check is the authority for installability.
 
 ### Skill policy lint (ME-816)
 

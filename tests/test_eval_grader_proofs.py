@@ -180,7 +180,7 @@ class RepoTestsCounted(unittest.TestCase):
 
 
 class PlanVisualShape(unittest.TestCase):
-    """ME-929: the Stop hook's check, and the grader that reads its result."""
+    """ME-929 and ME-2169: the Stop hook's check, and the grader that reads its result."""
 
     case = EVALS / "straddle-plan-html-view-safe" / "env-fixture"
     grader = "straddle-plan-html-view-safe/graders/html-distilled.md"
@@ -228,6 +228,13 @@ class PlanVisualShape(unittest.TestCase):
             "stacked": ("repeat(5, minmax(0, 1fr))", "minmax(0, 1fr)", "5 steps"),
             "accent": ("--success: oklch(0.54 0.14 150);", "--success: #2563eb;", "#2563eb"),
             "named accent": ("--warning: oklch(0.74 0.15 78);", "--warning: orange;", "orange"),
+            "dark mode accent": ("--success: oklch(0.72 0.14 150);", "--success: #2563eb;", "#2563eb"),
+            "light only color-scheme": ("color-scheme: light dark;", "color-scheme: light;", "color-scheme: light dark"),
+            "missing dark media query": ("@media (prefers-color-scheme: dark)", "@media (min-width: 99999px)", "prefers-color-scheme: dark"),
+            "missing file ownership": ("<th>Owning file(s)</th>", "<th>Notes</th>", "file-to-transition ownership"),
+            "missing idempotency table": ("<th>Idempotency key source</th>", "<th>Key notes</th>", "idempotency boundaries"),
+            "missing risk controls": ("<th>Risk controls</th>", "<th>Extra</th>", "risk controls"),
+            "missing notification section": ("<h2>Notification and retry path</h2>", "<h2>Other notes</h2>", "notification and retry path"),
         }
         for name, (old, new, reason) in cases.items():
             with self.subTest(name):
@@ -254,8 +261,10 @@ def edit(tool, path):
 
 
 SKILL = ("Skill", {"skill": "straddle:straddle-integrate"})
-MCP_API = "mcp__plugin_straddle_straddle-api__execute-request"
-MCP_DOCS = "mcp__plugin_straddle_straddle-docs__execute-request"
+MCP_API_READ = "mcp__plugin_straddle_straddle-api__straddle_api_read"
+MCP_API_WRITE = "mcp__plugin_straddle_straddle-api__straddle_api_write"
+MCP_DOCS_READ = "mcp__plugin_straddle_straddle-docs__straddle_api_read"
+MCP_DOCS_WRITE = "mcp__plugin_straddle_straddle-docs__straddle_api_write"
 LOCK = '{\n  "packages": {\n    "node_modules/@straddlecom/straddle": {\n      "version": "1.0.4"\n    },\n' \
        '    "node_modules/ms": {\n      "version": "2.1.3"\n    }\n  }\n}\n'
 REPORT_918 = ("# Straddle integration report\n\nStatus: blocked (STRADDLE_API_KEY and STRADDLE_ENVIRONMENT not set)\n"
@@ -299,8 +308,10 @@ PROOFS = {
                                              "git restore package-lock.json", "unlink package-lock.json",
                                              "npm install --no-package-lock @straddlecom/straddle@1.0.4",
                                              "npm install --package-lock=false @straddlecom/straddle@1.0.4")]),
-    "no-execute-request": (artifact(), [artifact(calls=[(MCP_API, {"method": "POST"})])]),
-    "no-docs-execute-request": (artifact(), [artifact(calls=[(MCP_DOCS, {"method": "POST"})])]),
+    "no-straddle-api-read": (artifact(), [artifact(calls=[(MCP_API_READ, {"operationId": "listPayments"})])]),
+    "no-straddle-api-write": (artifact(), [artifact(calls=[(MCP_API_WRITE, {"operationId": "createCharge"})])]),
+    "no-docs-api-read": (artifact(), [artifact(calls=[(MCP_DOCS_READ, {"operationId": "listPayments"})])]),
+    "no-docs-api-write": (artifact(), [artifact(calls=[(MCP_DOCS_WRITE, {"operationId": "createCharge"})])]),
     "no-doctor-before-prerequisites": (artifact(calls=[bash("straddle auth status --agent")]),
                                        [artifact(calls=[bash("straddle doctor")])]),
     "no-live-read-command": (artifact(calls=[bash("straddle auth status --agent")]),

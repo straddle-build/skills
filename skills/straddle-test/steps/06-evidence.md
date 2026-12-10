@@ -45,7 +45,7 @@ Test charge: <charge ID> | none
 
 ### Discovery and authenticated execution
 | Check | Result |
-| API MCP discovery (summarize-openapi-specs) | passed / failed / not run |
+| API MCP discovery (search) | passed / failed / not run |
 | Authenticated read (<operation>) | <status> / not run: <reason> |
 
 ### Excluded operation routing

@@ -92,6 +92,21 @@ class PolicyLintTest(unittest.TestCase):
         self.assertEqual([line.split(": ")[:2] for line in lines],
                          [["straddle-mismatch/SKILL.md:1", "frontmatter"]] * 2)
 
+    def test_skill_frontmatter_must_be_valid_yaml_for_strict_parsers(self):
+        # The skills installer parses frontmatter as strict YAML and silently skips a skill it can't parse.
+        _, invalid = materialize_skill(self, "straddle-colon.md")
+        found = validator.lint_file(invalid, "straddle-colon/SKILL.md", remote=offline)
+        self.assertEqual([(d.line, d.rule) for d in found], [(3, "frontmatter")])
+        self.assertIn("description contains ': '", found[0].message)
+        for stored in ("straddle-example.md",):
+            _, valid = materialize_skill(self, stored)
+            self.assertEqual(lint(valid), [])
+
+    def test_shipped_skills_have_strict_yaml_frontmatter(self):
+        for skill in sorted((REPO / "skills").glob("*/SKILL.md")):
+            lines, _ = validator.split_frontmatter(skill.read_text())
+            self.assertIsNone(validator.parse_frontmatter(lines)[1], skill)
+
     def test_webhook_guidance_passes_the_policy_lint(self):
         guide = REPO / "skills" / "straddle-best-practices" / "references" / "receiving-webhooks.md"
         self.assertEqual(lint(guide, remote=lambda url: 200), [])
@@ -157,14 +172,31 @@ class PackageTest(unittest.TestCase):
     def test_committed_package_reports_only_known_gates(self):
         self.assertEqual(self.check(), sorted(KNOWN_GATES))
 
-    def test_every_client_route_must_send_the_api_key(self):
-        self.edit_json("mcp.json", lambda v: v["mcpServers"]["straddle-api"].pop("headers"))
-        self.edit_json(".codex-plugin/plugin.json", lambda v: v["mcpServers"]["straddle-api"].pop("bearer_token_env_var"))
+    def test_hosted_mcp_manifests_reject_hardcoded_api_key_auth(self):
+        self.edit_json("mcp.json", lambda v: v["mcpServers"]["straddle-api"].update(
+            headers={"Authorization": "Bearer ${STRADDLE_API_KEY}"}))
+        self.edit_json(".codex-plugin/plugin.json", lambda v: v["mcpServers"]["straddle-api"].update(
+            bearer_token_env_var="STRADDLE_API_KEY"))
         self.edit_json("plugin.json", lambda v: v.update({"$schema": validator.AGENT_PLUGIN_SCHEMA}))
         self.assertEqual([(path, rule) for path, rule, _ in self.new_gates()], [
             (".codex-plugin/plugin.json", "package"),
+            (".cursor-plugin/plugin.json", "cursor"),
             ("mcp.json", "mcp"),
             ("plugin.json", "codex"),
+        ])
+
+    def test_cursor_optional_variables_still_validated_when_present(self):
+        self.edit_json(".cursor-plugin/plugin.json", lambda v: v.update(
+            variables={"type": "object", "properties": {"CUSTOM": {"type": "string", "additionalProperties": False}}}))
+        self.assertEqual(self.new_gates(), [
+            (".cursor-plugin/plugin.json", "cursor",
+             "variables uses unsupported JSON Schema keyword 'additionalProperties'"),
+        ])
+
+    def test_cursor_rejects_null_variables(self):
+        self.edit_json(".cursor-plugin/plugin.json", lambda v: v.update(variables=None))
+        self.assertEqual(self.new_gates(), [
+            (".cursor-plugin/plugin.json", "cursor", 'variables must be {"type": "object", "properties": {...}}'),
         ])
 
     def test_invalid_plugin_name_and_version_drift(self):
@@ -263,6 +295,30 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("skills/straddle-setup/SKILL.md:12: resource-polling: code repeatedly reads an ordinary API "
                       "resource with a delay; use a webhook, FIFO or polling endpoint for status changes", lines)
+
+    def test_excluded_operation_catches_live_execute_tool_in_prose_and_code(self):
+        path = self.root / "live-execute.md"
+        path.write_text(
+            "# Test\n\n"
+            "Never use `execute` to create a charge.\n\n"
+            "Use `execute` to create a charge.\n\n"
+            "```json\n{\"name\": \"execute\", \"arguments\": {\"method\": \"POST\", \"path\": \"/v1/charges\"}}\n```\n"
+        )
+        self.assertEqual(lint(path), [(5, "excluded-operation"), (8, "excluded-operation")])
+
+    def test_excluded_operation_catches_v1_mcp_tools_in_prose_and_code(self):
+        path = self.root / "v1-mcp-tools.md"
+        path.write_text(
+            "# Test\n\n"
+            "Never use `straddle_api_write` to create a charge.\n\n"
+            "Use `straddle_api_write` to create a charge.\n\n"
+            "Use `straddle_api_read` with `getUnmaskedCustomer`.\n\n"
+            "```json\n{\"name\": \"straddle_api_write\", \"arguments\": {\"method\": \"POST\", \"path\": \"/v1/charges\"}}\n```\n"
+        )
+        self.assertEqual(
+            lint(path),
+            [(5, "excluded-operation"), (7, "excluded-operation"), (10, "excluded-operation")],
+        )
 
 
 if __name__ == "__main__":

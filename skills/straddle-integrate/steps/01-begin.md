@@ -62,7 +62,7 @@ echo "STRADDLE_API_KEY $key"
 
 - **SDK and application code** read `STRADDLE_API_KEY` from the process environment, so the presence line above is the check.
 - **CLI.** `straddle auth status --agent` reads only the CLI's local configuration and sends no request. It reports `authenticated` and a `source` (the environment variable or saved CLI auth) without the value. Saved CLI auth is a valid credential for CLI rows.
-- **API MCP.** The key lives in the client's secret input, where Integrate cannot see it. Ask the developer whether they set it, and never ask for the value. When they confirm, a permitted authenticated read can then show whether it works.
+- **API MCP.** Ask whether the developer signed in to `straddle-api` with OAuth or configured a bearer credential in the client. Never ask for a key or token value. OAuth needs no local `STRADDLE_API_KEY`. Record sign-in as developer-confirmed; step 5 checks the session's environment before using this route to verify Sandbox resources.
 - When a check cannot run, for example because the CLI is not installed, ask the developer to confirm presence, and record the answer as `developer-confirmed, not verified`. Record `unknown` when there is no answer.
 
 Record, for each route the plan's writes use:
@@ -70,7 +70,7 @@ Record, for each route the plan's writes use:
 - **configured:** the environment is explicitly Sandbox, and that route's credential is present or developer-confirmed. Record the target as `Straddle Sandbox` or `offline synthetic localhost <exact base URL>`.
 - **configuration error:** the environment is not explicit or not Sandbox, a localhost target is missing any condition in [offline-synthetic-target.md](../references/offline-synthetic-target.md), or that route has no credential or an unknown one. Name exactly what is missing.
 
-A configuration error does not stop code changes to approved files, because those send no request. It does stop every Straddle request on the affected routes later in the run: no SDK call, CLI command without `--dry-run`, or `execute-request`. Say so now, in one sentence, so the developer can fix it in their own shell while the code work proceeds.
+A configuration error does not stop code changes to approved files, because those send no request. It does stop every Straddle request on the affected routes later in the run: no SDK call, CLI command without `--dry-run`, `straddle_get_account_context`, `straddle_api_read`, or `straddle_api_write`. Say so now, in one sentence, so the developer can fix it in their own shell while the code work proceeds.
 
 For a SaaS or marketplace plan, also record the acting accounts the plan names (A and B), or that they do not exist yet.
 
