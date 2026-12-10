@@ -21,6 +21,6 @@ The hosted API MCP at `https://mcp.straddle.com/mcp` selects the Straddle enviro
 
 ## Missing configuration is an error
 
-Every Straddle operation checks for a key and an environment before it sends anything. When either is missing, stop with a configuration error that names what is missing. Never return an empty result, skip the call, or report success. That rule covers application code, tests, CLI use, and skill reports alike.
+Before a Straddle operation, check the credential and environment for the route it uses. For the hosted API MCP, confirm OAuth sign-in or header auth in the client, not a key in the shell. If a prerequisite is missing, report a configuration error and send no request on that route. Never return an empty result or report success instead.
 
-Establish both offline before any request. `straddle auth status --agent` reports whether a key is configured, from the environment or saved CLI credentials, without sending a request or printing the key. `straddle doctor` is not an offline check: it sends `GET /` to the resolved host before reporting, and it exits 0 even when the key is missing.
+For CLI requests, establish both prerequisites offline. `straddle auth status --agent` reports whether a key is configured, from the environment or saved CLI credentials, without sending a request or printing the key. `straddle doctor` is not an offline check: it sends `GET /` to the resolved host before reporting, and it exits 0 even when the key is missing.

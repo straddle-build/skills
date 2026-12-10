@@ -193,6 +193,12 @@ class PackageTest(unittest.TestCase):
              "variables uses unsupported JSON Schema keyword 'additionalProperties'"),
         ])
 
+    def test_cursor_rejects_null_variables(self):
+        self.edit_json(".cursor-plugin/plugin.json", lambda v: v.update(variables=None))
+        self.assertEqual(self.new_gates(), [
+            (".cursor-plugin/plugin.json", "cursor", 'variables must be {"type": "object", "properties": {...}}'),
+        ])
+
     def test_invalid_plugin_name_and_version_drift(self):
         self.edit_json("plugin.json", lambda v: v.update(name="Straddle_Kit", version="0.1.0"))
         for rel in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):

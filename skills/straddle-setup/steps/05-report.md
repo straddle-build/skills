@@ -16,7 +16,7 @@ Classify every row. A check that did not run is never `passed`.
 
 The status is `blocked` when any of these holds:
 
-- no local API key for SDK/CLI (a configuration failure for SDK and CLI runs, even though every other check ran). An OAuth-connected API MCP does not require `STRADDLE_API_KEY` for MCP calls: when step 4 verified an OAuth connection via `straddle_get_account_context`, report API MCP as configured with its bound environment and scope any missing-key blocker strictly to SDK/CLI use.
+- no local API key for SDK or CLI use. This blocks overall readiness, not an OAuth API MCP connection. When step 4 verified OAuth, report API MCP as configured and name its bound environment.
 - an environment that was not explicitly selected (a resolved default without developer confirmation is a configuration failure)
 - an environment other than Sandbox, an invalid saved context, or a reachability check that ran and failed
 - the Straddle CLI is missing
@@ -31,7 +31,15 @@ The status is `ready_with_warnings` when nothing blocks but something is incompl
 
 ## Report
 
-Write the report to `straddle-setup.md` at the repository root, replacing an earlier one, and give the same report in your reply. Open the reply with two or three plain sentences in the [Straddle voice](../../straddle-best-practices/references/voice.md): whether the project is ready, every blocking check when it's `blocked` (otherwise the one thing that matters most), and what happens next. When step 3 found a blocking configuration failure, print its bold line from step 3 word for word on its own line right after those sentences, before any table, then "No Straddle API request was sent." For example: **Blocking configuration failure: no API key (`STRADDLE_API_KEY` is not set).** A table row or paraphrase never replaces that line. The sentences around it name what the developer sets and where. When the client doesn't allow the write, give the report in the reply and say `straddle-setup.md` wasn't written.
+Write the report to `straddle-setup.md` at the repository root, replacing an earlier one, and give the same report in your reply. Open with two or three plain sentences in the [Straddle voice](../../straddle-best-practices/references/voice.md): whether the project is ready, every blocking check when it's `blocked` (otherwise the one thing that matters most), and what happens next.
+
+When step 3 found a blocking configuration failure, print its bold line word for word after those sentences, before any table. For example: **Blocking configuration failure: no API key (`STRADDLE_API_KEY` is not set).** Name what the developer sets and where. Then account for the requests that actually ran:
+
+- If none ran, print "No Straddle API request was sent."
+- If only `straddle_get_account_context` ran and it verified OAuth, print "No SDK or CLI request was sent. One read-only API MCP call verified the OAuth connection."
+- Otherwise name the requests and their results, including a failed verification. Never report a failed call as a verified connection or as zero requests.
+
+When the client doesn't allow the write, give the report in the reply and say `straddle-setup.md` wasn't written.
 
 The header block comes first, because the Straddle Wizard reads it. `Status` is `complete` when the classification above is `ready` or `ready_with_warnings`, and `blocked (<each blocking check>)` when it is `blocked`. The `API key present` line says `yes` or `no` and never holds a value.
 
@@ -87,7 +95,7 @@ End with:
 - [ ] Setup created or changed nothing except `straddle-setup.md`.
 ```
 
-Then print the handoff on one line, followed by one or two short sentences: the result, then the next step, for example "Setup's done. Planning the integration with you is next." or "I need a Sandbox API key before I call Straddle, so I haven't sent any Straddle API request. Set `STRADDLE_API_KEY` in the shell you start your agent from, then run Setup again.":
+Then print the handoff on one line, followed by one or two short sentences with the result and next step. For example: "Setup's done. Planning the integration with you is next." For a missing local key: "Set `STRADDLE_API_KEY` in the shell where you run the SDK or CLI, then run Setup again."
 
 ```text
 STRADDLE_HANDOFF {"skill":"straddle-setup","status":"<status>","report":"<one-paragraph summary of the table and blockers>"}
