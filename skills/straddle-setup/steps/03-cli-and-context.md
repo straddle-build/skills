@@ -36,7 +36,7 @@ Run nothing else. Never print `STRADDLE_API_KEY` or any other secret variable. I
 
 ## Key presence: `straddle auth status --agent`
 
-It reads the CLI's configuration locally and sends no request. It covers both an environment variable and a key saved with the CLI, so do not assume `STRADDLE_API_KEY` is the only source.
+It reads the CLI's configuration locally and sends no request. It covers both an environment variable (`STRADDLE_API_KEY`) and a key saved with the CLI, which SDKs and the CLI need. An OAuth-connected hosted API MCP does not require `STRADDLE_API_KEY` in the shell (step 4 handles OAuth MCP verification separately). When the developer has not stated an OAuth-only MCP check and `auth status` reports no credentials, treat the missing local key as the blocking configuration failure below.
 
 | Output | Result |
 | --- | --- |

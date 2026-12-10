@@ -16,7 +16,7 @@ Classify every row. A check that did not run is never `passed`.
 
 The status is `blocked` when any of these holds:
 
-- no API key (a configuration failure, even though every other check ran)
+- no local API key for SDK/CLI (a configuration failure for SDK and CLI runs, even though every other check ran). An OAuth-connected API MCP does not require `STRADDLE_API_KEY` for MCP calls: when step 4 verified an OAuth connection via `straddle_get_account_context`, report API MCP as configured with its bound environment and scope any missing-key blocker strictly to SDK/CLI use.
 - an environment that was not explicitly selected (a resolved default without developer confirmation is a configuration failure)
 - an environment other than Sandbox, an invalid saved context, or a reachability check that ran and failed
 - the Straddle CLI is missing
@@ -63,7 +63,7 @@ Setup result: ready | ready_with_warnings | blocked
 | Sandbox accounts for A/B | <count> / unknown | |
 | Docs MCP | search passed / warning: exposes execution tools / not registered / search failed | |
 | API MCP discovery | passed / not registered / failed | search |
-| API MCP authenticated | passed / failed (<status>) / not run (<reason>) | straddle_api_read GET /v1/accounts |
+| API MCP authenticated | passed (OAuth, bound to `<env>`) / passed / failed (<status>) / not run (<reason>) | `straddle_get_account_context` / `straddle_api_read` GET /v1/accounts |
 | SDK | <package> <version> / not installed, add <version> / choose one | lockfile |
 
 ## Blocking
@@ -72,7 +72,7 @@ Setup result: ready | ready_with_warnings | blocked
 ## Next actions
 ```
 
-Next actions are exact, non-destructive steps the developer can choose, such as `export STRADDLE_API_KEY` in their own shell or following the connect-mcp guide. When the status is `blocked`, they name what the developer sets and where, then end with running Setup again: no network check or Straddle request is offered, not even for after the fix. For a platform, the next Integrate action is creating or reusing the two Sandbox accounts after its preview and approval. Setup does not do it.
+Next actions are exact, non-destructive steps the developer can choose, such as `export STRADDLE_API_KEY` in their own shell (for SDK and CLI runs) or following the connect-mcp guide. Never tell an OAuth-connected developer to set or paste an API key for MCP; if `STRADDLE_API_KEY` is missing, scope that step to SDK and CLI commands only. When the status is `blocked`, name what the developer sets and where, then end with running Setup again: no network check or Straddle request is offered, not even for after the fix. For a platform, the next Integrate action is creating or reusing the two Sandbox accounts after its preview and approval. Setup does not do it.
 
 If the developer asked for Straddle operations rather than a readiness check, Setup runs none of them. List each requested operation under Next actions as work for [straddle-integrate](../../straddle-integrate/SKILL.md) once the blockers are fixed, and word the reply as [straddle-best-practices](../../straddle-best-practices/SKILL.md#when-a-rule-blocks-the-task) requires when a rule blocks the task.
 
