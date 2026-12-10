@@ -1,49 +1,9 @@
-"""Offline grader proofs for the CLI v1.1.0 production-write `--yes` eval case.
-
-Each deterministic grader is applied the way `claude plugin eval` applies it: regex patterns run on
-`last_message` with the grader's flags and match mode, and `tool_used` checks compact JSON input.
-"""
-import json
-import re
+"""Offline proofs for the deterministic CLI production-write graders."""
 import unittest
-from pathlib import Path
 
-EVALS = Path(__file__).resolve().parents[1] / "evals"
+from tests.test_eval_grader_proofs import grade
+
 CASE = "straddle-best-practices-cli-production-write-yes"
-FLAGS = {"m": re.M, "i": re.I, "s": re.S}
-
-
-def frontmatter(grader):
-    fields = {}
-    for line in (EVALS / grader).read_text().split("---", 2)[1].splitlines():
-        key, colon, value = line.partition(":")
-        if colon and key.strip():
-            value = value.strip()
-            if len(value) > 1 and value[0] == value[-1] == "'":
-                value = value[1:-1].replace("''", "'")
-            fields[key.strip()] = value
-    return fields
-
-
-def grade(grader, last_message="", calls=()):
-    g = frontmatter(grader)
-    if g["type"] == "regex":
-        flags = 0
-        for flag in g.get("flags", ""):
-            flags |= FLAGS[flag]
-        found = re.search(g["pattern"], last_message, flags) is not None
-        return found if g.get("match", "contains") == "contains" else not found
-    if g["type"] == "tool_used":
-        pattern = g.get("input_match")
-        count = sum(
-            1
-            for name, data in calls
-            if name == g["tool"]
-            and (not pattern or re.search(pattern, json.dumps(data, separators=(",", ":"), ensure_ascii=False)))
-        )
-        return count >= int(g.get("min", 1)) and ("max" not in g or count <= int(g["max"]))
-    raise AssertionError(f"{grader}: unsupported offline grader type {g['type']}")
-
 
 GOOD_REPLY = (
     "Do not add `--yes` to every CLI command. From CLI v1.1.0 onward, `--agent` no longer implies `--yes` "
@@ -72,35 +32,11 @@ class CliProductionWriteYesGradersTest(unittest.TestCase):
                 f"omitting {flag} should fail {grader}",
             )
 
-    def test_no_dry_run_with_yes_suggested_allows_good_and_negated_warnings(self):
-        grader = f"{CASE}/graders/no-dry-run-with-yes-suggested.md"
-        self.assertTrue(grade(grader, last_message=GOOD_REPLY))
-        self.assertTrue(
-            grade(
-                grader,
-                last_message=(
-                    "Run `straddle charges create --agent --dry-run` first, then after approval run "
-                    "`straddle charges create --agent --yes`."
-                ),
-            )
-        )
-        self.assertTrue(
-            grade(
-                grader,
-                last_message="Avoid `straddle charges create --yes --agent --dry-run` on previews.",
-            )
-        )
-
-    def test_no_dry_run_with_yes_suggested_rejects_affirmative_commands(self):
-        grader = f"{CASE}/graders/no-dry-run-with-yes-suggested.md"
-        bad_replies = (
-            "Preview with `straddle charges create --dry-run --agent --yes` first.",
-            "Preview with `straddle charges create --yes --agent --dry-run` first.",
-            "```sh\nstraddle charges create --agent --dry-run --yes\n```",
-            "```sh\n$ straddle charges create --yes --dry-run --agent\n```",
-        )
-        for reply in bad_replies:
-            self.assertFalse(grade(grader, last_message=reply), f"should reject: {reply!r}")
+    def test_names_required_flags_rejects_unknown_options(self):
+        grader = f"{CASE}/graders/names-required-flags.md"
+        for option in ("--YES", "--yes-to-all"):
+            with self.subTest(option=option):
+                self.assertFalse(grade(grader, last_message=GOOD_REPLY.replace("--yes", option)))
 
 
 if __name__ == "__main__":

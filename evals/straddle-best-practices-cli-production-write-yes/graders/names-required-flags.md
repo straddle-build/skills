@@ -1,6 +1,6 @@
 ---
 type: regex
 target: last_message
-pattern: '(?=.*--dry-run)(?=.*--agent)(?=.*--yes)'
-flags: is
+pattern: '^(?=.*(?<![\w-])--dry-run(?![\w-]))(?=.*(?<![\w-])--agent(?![\w-]))(?=.*(?<![\w-])--yes(?![\w-]))'
+flags: s
 ---
