@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: straddle-plan-stale-approval-rechecks
+context:
+  scaffold_script: scaffold.sh

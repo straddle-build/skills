@@ -30,6 +30,7 @@ MCP_SERVERS = {
     "straddle-docs": "https://mcp.straddle.com/docs",
 }
 REQUIRED_SKILLS = (
+    "straddle-ask",
     "straddle-setup",
     "straddle-plan",
     "straddle-integrate",

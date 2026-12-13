@@ -1,8 +1,8 @@
 # Step 1: Decisions
 
 - **Needs:** the developer's request, the Setup report (`straddle-setup.md`) when one exists, and `straddle-integration-plan.md` when one exists.
-- **Tools:** Read, Glob, Grep. Write and Edit only for `straddle-integration-plan.md`. Read files yourself: no sub-agents.
-- **Next:** [02-sources.md](02-sources.md), once the frontier is empty and the developer confirms the shared understanding.
+- **Tools:** Read, Glob, Grep. Write and Edit only for `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision. Read files yourself: no sub-agents.
+- **Next:** [02-sources.md](02-sources.md) after [finishing the interview](#finishing-the-interview) or drafting an adoption baseline.
 
 Print this once, right after reading this file and before any other tool call, even when the request already supplies every decision:
 
@@ -10,36 +10,47 @@ Print this once, right after reading this file and before any other tool call, e
 STRADDLE_PROGRESS {"skill":"straddle-plan","step":"01-decisions"}
 ```
 
-Interview the developer in rounds, as [interview.md](../references/interview.md) says, until the design tree below has no open branch. This step usually takes several turns. Each round ends your turn with no handoff, and this step continues when the developer answers.
+Follow [interview.md](../references/interview.md). Ask one question at a time, whether the developer runs Plan directly or through Wizard. Wait for the answer without printing `STRADDLE_HANDOFF`. Never launch Wizard or a second agent.
 
-## Before the first round
+## Before asking anything
 
-Read [straddle-best-practices](../../straddle-best-practices/SKILL.md), and `straddle-setup.md` if it exists. If `straddle-integration-plan.md` exists, read its Decisions and Glossary. Keep every answered row that still holds, and resume: the rows still `open` are the next round's first questions, with their numbers. An `open` row whose answer depends on another unanswered question, including one you add this round, may wait for it, if your reply names it by number and says what it waits on.
+If `straddle-integration-plan.md` exists, read its Status, Decisions, and Glossary. On a revision, correction, or invalid approval, immediately replace `- Plan state: Approved` with `- Plan state: Draft` (or `- Plan state: Blocked` if a decision blocks implementation). Replace the entire approval line, including the hash, with `- Approval: none`. Replace any Approved `straddle-plan-visual.html` with a **Draft (unapproved)** marked **Under revision**. Do both before editing decisions, asking a question, or ending the turn, even if the correction contradicts the product model and you can't record an answer yet.
 
-Then find the facts yourself, before you ask anything:
+Read [straddle-best-practices](../../straddle-best-practices/SKILL.md). Read `straddle-setup.md` if present. Check the request and those sources against:
 
 - **The repository.** Agent instructions, manifests and lockfiles, the installed Straddle SDK and its version, existing payment or bank-linking providers, the user, order, and account models, the routes and handlers where payments belong, any webhook handler, and the tests.
 - **The product model.** The best-practices reference for each branch in play, from the table below.
 
-If a reference can't be read, because it's missing or the read is denied, name it in your reply and ask for it back. Don't state its product facts from memory, and don't reopen or change an answer the developer already gave or accepted because of it. The branches that need it wait, because their `Recommended:` reasons would have to come from memory: don't ask them this round. Add each to the Decisions log with no number, the answer `open (round N)` for the next round, and the unreadable reference in Why, and list them in your reply. Ask them in the first round after the reference can be read.
+When `straddle-integration-plan.md` doesn't exist yet, create it with the title, the Status lines `- Plan state: Draft` and `- Approval: none` (plus `- Plan origin: adopted` in adopt mode), and the Decisions, Glossary, and Unresolved decisions sections of [plan-template.md](../references/plan-template.md). Step 3 fills in the rest.
 
-A decision the repository or Setup settles goes into the Decisions log with its `file:line` or `Setup` as the source, and is not asked. The framework or language alone settles none of them.
+Keep every answer that still holds. Record decisions the repository or Setup settles without a question number, with source `file:line` or `Setup`. Don't ask them again. The framework or language alone settles none of them. If the code, Setup, and saved decisions disagree, flag the conflict and cite both sides. Ask which applies instead of guessing.
 
-When `straddle-integration-plan.md` doesn't exist yet, create it with the title, the Status lines `- Plan state: Draft` and `- Approval: none`, and the Decisions, Glossary, and Unresolved decisions sections of [plan-template.md](../references/plan-template.md). Step 3 fills in the rest.
+If you can't read a reference, name it in your reply. Don't state product facts from memory or change accepted answers. Log each blocked decision as `open` with the unreadable reference in `Why`. Keep any existing question number, but don't assign a new one yet. Ask the next question you can support. If none remains, pause and ask for the reference back. Don't recommend an answer or close a blocked branch until you can read its reference.
+
+## Baseline adoption (adopt mode)
+
+When invoked in adopt mode (`wizard adopt` or adopting an existing Straddle integration into a reviewable baseline plan):
+
+- Inspect the existing Straddle code first (installed SDK, client setup, `Straddle-Account-Id` usage, customer, Bridge, paykey, charge, and payout calls, webhook, FIFO, or polling handlers, configuration, and tests). Edit no application code, read no `.env*` files or secrets, and run no remote writes.
+- Start the baseline with `- Plan state: Draft`, `- Approval: none`, and `- Plan origin: adopted`. On a review turn, resume the Decisions log; keep every answer the developer already confirmed.
+- Record choices observed in code but not yet confirmed by the developer with source `inferred from <file:line>`. Record any choice the code does not confirm with source `assumption` (Plan's recommendation) or answer `Unresolved`.
+- List every open question and unverified assumption under `## Unresolved decisions`, naming Plan's recommended answer and whether it blocks implementation.
+- Never treat an `inferred from <file:line>` or `assumption` row as a settled developer decision. When the developer confirms an inferred choice during review, update its source to `developer` (or `developer (confirmed from <file:line>)`).
+- When drafting a reviewable baseline in one pass, proceed to [02-sources.md](02-sources.md) with all inferred choices, assumptions, and open questions explicitly recorded so steps 3 to 5 leave a `Draft` (or `Blocked`) baseline for explicit developer review.
 
 ## The design tree
 
-Seed the tree with these decisions. A branch opens once the decisions it hangs off are settled. Skip the branches the answers rule out, such as payouts for a charges-only integration or onboarding for a direct one, and add a branch for anything the repository makes risky, such as existing provider code or orders fulfilled before payment. A seeded branch that isn't in the Decisions log yet and whose answer depends on a risk branch you added waits until that branch is settled; say in the reply that it comes in a later round. An `open` row in the log may wait the same way, named by number with what it waits on.
+Use this table to decide what to explore, not as a questionnaire. Skip branches the answers rule out, such as payouts for a charges-only integration or onboarding for a direct one. Add branches for risks you find, such as existing provider code or orders fulfilled before payment. Wait on any decision that depends on an open branch, including a risk you just found. If a row covers independent decisions, ask about them on separate turns.
 
 | Decision | Opens after | What to settle | Reference |
 | --- | --- | --- | --- |
 | Integration type | nothing | direct (`account`), SaaS, or marketplace | [platforms](../../straddle-best-practices/references/platforms.md) |
 | Products | nothing | Pay by Bank charges, payouts, or both | [charges](../../straddle-best-practices/references/charges.md), [payouts](../../straddle-best-practices/references/payouts.md) |
-| Bank connection | nothing | one or more of the Bridge widget (session token from `POST /v1/bridge/initialize`), bank account details (`POST /v1/bridge/bank_account`), a Plaid token (`POST /v1/bridge/plaid`), or a Quiltt token (`POST /v1/bridge/quiltt`), in order: the primary first, then each fallback and when the app uses it. Offer only these. Recommend from the app: the provider it already links with, or the Bridge widget, first, and bank account details as the fallback. When the repository uses Plaid Link with processor tokens only, offer exactly two options: keep Plaid tokens with `createPlaidPaykey`, or move Link to the Bridge widget. Plaid Transfer or Identity Verification calls are Migrate's, not this decision. | [Bridge and paykeys](../../straddle-best-practices/references/bridge-and-paykeys.md) |
+| Bank connection | nothing | If the repository or developer confirms the app uses Plaid Link with processor tokens, offer exactly two options: keep Link with `createPlaidPaykey` (`POST /v1/bridge/plaid`) or switch to the Bridge widget. Recommend keeping Link to preserve the existing flow. Explain that switching gives customers Straddle's native bank-linking experience. Don't offer Quiltt or run a generic checklist. Plaid Transfer and Identity Verification belong to Migrate. For other connections, use the guidance below. | [Bridge and paykeys](../../straddle-best-practices/references/bridge-and-paykeys.md) |
 | Paykey storage | bank connection | where the paykey `id` and label live, and where the token is kept as a secret | [Bridge and paykeys](../../straddle-best-practices/references/bridge-and-paykeys.md) |
 | Customer review | integration type | who decides customers in `review` (your team with a queue, or waiting for Straddle), and what a `rejected` customer sees | [customers and identity](../../straddle-best-practices/references/customers-identity.md) |
 | Paykey review and blocks | bank connection | who decides paykeys in `review`, and what happens on an R29 block and its one-time unblock | [Bridge and paykeys](../../straddle-best-practices/references/bridge-and-paykeys.md) |
-| Identity mapping | integration type | how a buyer maps to a Straddle customer, and on platforms to an embedded account, by `external_id`. Ask which ID the app already has for a buyer who comes back, and recommend and offer only the mappings the reference's identity rules allow. | [customers and identity](../../straddle-best-practices/references/customers-identity.md) |
+| Identity mapping | integration type | how a buyer maps to a Straddle customer, and on platforms to an embedded account, by `external_id`. Check which IDs the app has for a returning buyer. If the mapping is open, ask which ID to use. Recommend and offer only mappings the reference's identity rules allow. | [customers and identity](../../straddle-best-practices/references/customers-identity.md) |
 | Your identifiers | identity mapping | which app ID goes in `external_id` and which keys in `metadata` on each create that accepts them. Recommend the app's own record ID as `external_id` and its order ID and user ID as `metadata` keys. | [The object chain](../../straddle-best-practices/references/bridge-and-paykeys.md#the-object-chain) |
 | Consent | charges | how consent is collected (`internet` or `signed`) and where the record is kept | [ACH timing and consent](../../straddle-best-practices/references/ach-timing-and-consent.md) |
 | Payout timing and funding | payouts | when the recipient's money is available, and keeping the linked bank account funded, since the `payout_withdrawal` comes first | [payouts](../../straddle-best-practices/references/payouts.md) |
@@ -54,41 +65,54 @@ Seed the tree with these decisions. A branch opens once the decisions it hangs o
 | Refunds and resubmits | app behavior per status | whether the app refunds a `paid` charge (`refundCharge`, a payout linked to the charge) and when it resubmits (`insufficient_funds` only: an R01 or R09 return, or a failed balance check, which is `failed` with `source` `watchtower` and no return code) | [refunds and resubmits](../../straddle-best-practices/references/refunds-and-resubmits.md), [charges](../../straddle-best-practices/references/charges.md) |
 | Reconciliation | products | how funding events are matched to the bank statement and to your orders | [funding and reconciliation](../../straddle-best-practices/references/funding-and-reconciliation.md) |
 
+Settle the primary method first. Recommend the Bridge widget (`POST /v1/bridge/initialize` for a session token) by default. Bridge is Straddle's native bank-linking product and gives customers the best experience. Recommend Plaid (`POST /v1/bridge/plaid`) or Quiltt (`POST /v1/bridge/quiltt`) only if the app already uses that provider.
+
+The Bridge widget already supports manual entry of routing and account numbers, so reserve `createBankAccountPaykey` (`POST /v1/bridge/bank_account`) for existing bank accounts moving to Straddle, not as a manual-entry fallback. Settle a secondary method only when the app needs one, such as migrating stored accounts while new customers use Bridge.
+
 Two product rules are not decisions. Don't ask them:
 
 - **Customer phone.** Every customer create needs `phone` in E.164 ([customers and identity](../../straddle-best-practices/references/customers-identity.md)). Record it as a Decisions row with no number, source `customers-identity.md`, and when the app's user model has no phone, that the app collects one where the user signs up.
 - **Balance check.** Record `config.balance_check: enabled` as a Decisions row with no number, source `charges.md`, as the recommendation ([charges](../../straddle-best-practices/references/charges.md)). Explain what another value changes only when the developer asks for one, and never offer `required` when the app creates paykeys from routing and account numbers.
 
-## Asking a round
+## Ask one question per turn
 
-- Ask every frontier question at once, in the format in [interview.md](../references/interview.md): one question for each open branch. Don't fold a branch into another branch's question, and don't hold back a branch whose prerequisites are settled, unless its reference can't be read. Number them on from the highest question number in the Decisions log, starting at `Q1` only when it has none, and give each question the same number in your reply as in its Decisions log row.
-- Give each question a `Recommended:` answer and a one-line reason from the repository or the reference. Read each branch's reference before you ask it, in every round. A recommendation is advice. The developer still decides.
+Record the developer's answers and recompute the frontier after each reply. Choose the highest-impact open decision whose prerequisites are settled and whose reference you can read. Prefer a decision that changes which branches apply. For example, SaaS payouts need an account model, but direct charges don't.
+
+After an interruption or correction, resume from `straddle-integration-plan.md`. Update the affected rows and ask only the next eligible `open` question with its original number. Don't repeat settled answers or ask all remaining questions at once.
+
+For the decision you choose:
+
+- Read its reference. Use the format in [interview.md](../references/interview.md). Explain the tradeoff and give a `Recommended:` answer with a one-line reason from the repository or reference. Never offer to accept a list of defaults.
 - Offer only what Straddle supports. When the developer wants to learn a status by reading a charge or payout again and again, explain that the polling endpoint is the supported way to pull events, and offer it. Do not plan a read loop.
 - Show a picture with [show-me.md](../../straddle-best-practices/references/show-me.md) when it settles a question faster than prose, such as a sequence of `paid` and then `reversed` after the order shipped.
-- Before you end the turn, add the round's questions to the Decisions log as `open (round N)` rows. End the reply with the questions and what you need from the developer.
+- Before you end the turn, log the question with `open` in the Answer column. Use the same number in the log and reply. Start at `Q1` if the log has no numbers. For each new question, continue from the highest number in the log.
 
 ## Recording answers
 
-Write each answer into the Decisions log as it's given, with its source and the reason:
+Record every valid answer in the Decisions log, even if the developer volunteers several in one message or in the initial request. Include the source and reason. Update existing rows in place. Leave unasked decisions unnumbered.
 
 | The developer | Record |
 | --- | --- |
-| answers | their answer, source `developer`, and their reason or the one it rests on |
-| accepts your recommendations, for some questions or all of them | each recommended answer in full, as you gave it, source `developer, accepted recommendation`. Don't move part of it to a later question: when an accepted answer already says when to resubmit, the Refunds and resubmits branch keeps that and asks only what's still open. |
-| doesn't know | explain the choice in a sentence or two, then record your recommendation with source `assumption`, and say so. It's listed again when you summarize, for the developer to confirm or change. |
-| gives an answer that contradicts the product model or the code | nothing yet. In your reply, say what the reference or the code says, with its link or `file:line`, and ask that question again in this round, with a corrected recommendation. |
+| answers | their answer, source `developer`, and their reason or the evidence it rests on |
+| accepts the recommendation | the full answer as you gave it, source `developer, accepted recommendation`. Ask only about what remains open. For example, keep any accepted resubmit conditions when you reach Refunds and resubmits. |
+| doesn't know | briefly explain the choice and tradeoff. Record your recommendation with source `assumption`, say so, and move to the next open decision. |
+| confirms an inferred choice from baseline adoption | the confirmed answer, source `developer` (or `developer (confirmed from <file:line>)`), and the reason |
+| contradicts the product model or code | don't record the incorrect answer. Cite the reference or `file:line`, explain the conflict with a concrete scenario, and re-ask only that question with a corrected recommendation. |
 | hasn't decided, and can't answer now | `Unresolved`, and add it to Unresolved decisions with your recommendation |
 
 When the developer uses a word that means something else in Straddle, ask what they mean, use Straddle's term from then on, and add the settled term to the Glossary. "Refund" is a real Straddle operation: `refundCharge` returns money from a `paid` charge as a payout linked to it. It isn't cancelling a charge, which works only before `pending`, and it isn't a return (`reversed`), which the customer's bank starts. "Account" can mean the app's user, a Straddle customer, or an embedded account.
 
-A question a correction raises, such as which Straddle operation the developer means by a word, is asked in that same reply's round like any other question: numbered, with a `Recommended:` answer and its reason, and added to the Decisions log as `open`. Don't leave it for a later round.
+If a term or an unclear answer needs clarification, make that the turn's only question. Keep the row `open` and include the recommendation and reason. Use a concrete scenario that tests the answer. For example, if the bank returns a charge with R01 after shipment, ask what the business does next. Don't invent a collections policy.
 
 ## Finishing the interview
 
-When the frontier is empty, summarize the shared understanding: the decisions, each `assumption`, and the Glossary. Ask the developer to confirm it or correct it, and go to step 2 only after they confirm. When the log already settles every branch and the developer asks you to write the plan, that's their confirmation.
+When no open branch remains, summarize the decisions with their sources and reasons, and include the Glossary. Label each `assumption` and `Unresolved` item. Say explicitly that confirming the summary approves neither `straddle-integration-plan.md` nor any Sandbox write. Ask the developer to confirm or correct the summary. Wait for confirmation before step 2. If they correct it, update the log and resume with the next open decision or the revised summary.
 
-When the developer tells you to take your recommendations for everything left and write the plan, record each one as `developer, accepted recommendation` and treat that as their confirmation. When they can't answer more now, record every open question as `Unresolved` with your recommendation, and go to step 2. Step 3 marks the plan `Blocked` if any of them blocks implementation.
+Handle these explicit instructions without asking for another confirmation:
 
-If the developer will not choose an integration type or SDK, print `STRADDLE_ABORT` with that reason and stop.
+- If the log already settles every branch and the developer asks you to write the plan, that's their confirmation.
+- If the developer explicitly tells you to take your recommendations for everything left and write the plan, record each remaining recommendation as `developer, accepted recommendation` with its reason and proceed to step 2. Never suggest this shortcut.
+- If the developer can't answer more now, mark the remaining questions `Unresolved` with your recommendations and go to step 2. Step 3 marks the plan `Blocked` if any of them blocks implementation.
+- If the developer refuses to choose an integration type or SDK, print `STRADDLE_ABORT` with that reason and stop.
 
 **Summary for step 2:** that the plan's Decisions log holds every decision with its source, the assumptions and unresolved items, and the repository facts the interview found.

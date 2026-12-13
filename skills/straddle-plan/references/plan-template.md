@@ -4,6 +4,7 @@
 
 - Plan state: Draft | Approved | Blocked
 - Approval: none | date, "the developer's words", recorded by straddle-plan, straddle-integrate, or straddle-test, sha256 (see Integrate step 1, Recorded approval)
+- Plan origin: greenfield | adopted (optional; set `adopted` when drafting a baseline from an existing Straddle integration)
 - Last reviewed:
 - Repository and branch:
 - Straddle skills version:
@@ -16,10 +17,13 @@ The business outcome, who uses it, and the Straddle products in scope.
 
 ## Decisions
 
-The interview's log, in the order asked, with questions numbered across rounds. Plan step 1 writes each row as it's settled and resumes from this table. A decision the repository or Setup settled has no question number.
+Plan step 1 logs one question at a time. Number new questions across turns, starting at `Q1` and continuing from the highest number in this table. Resume at the next `open` decision with its original number. Leave the number blank for decisions the repository, Setup, or developer settled before you asked.
 
-- Source: `developer`, `developer, accepted recommendation`, `assumption` (the developer didn't know, so this is Plan's recommendation until they confirm it), `Setup`, or the repository `file:line`.
-- Answer: the decision, `open (round N)` while it waits for the developer, or `Unresolved` when they left it undecided.
+- Source: `developer`, `developer, accepted recommendation`, `inferred from <file:line>` (observed in an existing Straddle codebase during baseline adoption, awaiting developer confirmation; update to `developer` or `developer (confirmed from <file:line>)` once confirmed), `assumption` (unverified or the developer didn't know, so this is Plan's recommendation until they confirm it), `Setup`, the repository `file:line`, or the Straddle reference for a product rule.
+- Answer: the decision, `open` while waiting for an answer or reference, or `Unresolved` when the developer left it undecided.
+- Why: the reason for the choice or the name of the unreadable reference blocking it.
+
+Replace the examples with the actual decisions. Don't prefill unanswered choices.
 
 | # | Decision | Answer | Source | Why |
 | --- | --- | --- | --- | --- |
@@ -31,7 +35,7 @@ The interview's log, in the order asked, with questions numbered across rounds. 
 | | SDK | TypeScript / Python / Ruby / C# / Go | | |
 | | Notification path | webhook endpoint / FIFO endpoint / polling endpoint | | |
 | | Customer-facing onboarding (platforms) | hosted iframe | | |
-| | Later rounds: review decisions, returns after `paid`, refunds and resubmits, identity mapping, duplicate events, reconciliation, and the rest of the design tree | | | |
+| | Other applicable decisions, such as review, returns after `paid`, refunds and resubmits, identity mapping, duplicate events, and reconciliation | | | |
 
 ## Glossary
 
@@ -164,7 +168,7 @@ Sandbox scenarios: the rows of the scenario matrix in the best-practices `sandbo
 
 ## Unresolved decisions
 
-- None yet. Each open item names Plan's recommended answer and whether it blocks implementation.
+- None yet. Each open item (including open questions or unverified assumptions from baseline adoption) names Plan's recommended answer and whether it blocks implementation.
 
 ## Approval boundaries
 

@@ -1,8 +1,8 @@
 # Step 5: Handoff
 
 - **Needs:** step 4 summary.
-- **Tools:** Read for [show-me.md](../../straddle-best-practices/references/show-me.md) only.
-- **Next:** the developer reviews the plan. When the status is `draft` and they explicitly approve it, [06-show-me.md](06-show-me.md) records the approval and shows the plan on that later turn, then Integrate runs it. A `blocked` plan goes back to its unresolved decisions first. In a [Straddle Wizard program](../../straddle-best-practices/references/wizard-program.md) session, ask for that review now and wait for the developer's answer in this session.
+- **Tools:** Read for `straddle-integration-plan.md`, `show-me.md`, `straddle-design.md`, and any existing `straddle-plan-visual.html`. Write only `straddle-plan-visual.html` at the repository root. No shell commands, MCP calls, or API requests.
+- **Next:** stop for review, even in a [Straddle Wizard program](../../straddle-best-practices/references/wizard-program.md). Only explicit developer approval of this unblocked `draft` on a later turn leads to [step 6](06-show-me.md).
 
 Print:
 
@@ -10,18 +10,21 @@ Print:
 STRADDLE_PROGRESS {"skill":"straddle-plan","step":"05-handoff"}
 ```
 
-Tell the developer, briefly and in the [Straddle voice](../../straddle-best-practices/references/voice.md), leading with whether the plan is ready for their review:
+## Save the draft before asking for approval
 
-- the integration shape (type, products, SDK and version, notification path)
-- the files the approved implementation would change
-- the future Sandbox writes and their executing tools
-- unresolved decisions that block implementation
-- the decisions the interview recorded as an `assumption`, for the developer to confirm or change
-- the verification commands
+Read the reviewed Markdown plan from disk. With or without Wizard, save `straddle-plan-visual.html` beside every new, adopted, or revised plan. Follow the HTML structure in [show-me.md](../../straddle-best-practices/references/show-me.md#html-structure) and the styles in [straddle-design.md](../../straddle-best-practices/references/straddle-design.md).
 
-Show the integration shape and the files to change as two small visuals, following [show-me.md](../../straddle-best-practices/references/show-me.md): a Mermaid sequence of the flow and a `diff` file tree of the file-change table. Take both from the plan file as written, and add nothing it doesn't say.
+Label the view **Draft (unapproved)** or **Blocked draft (unapproved)**. Say it authorizes neither code changes nor Sandbox writes. If the save fails, report the failure and stop. Don't ask for approval or present an older view. Never open a browser or another app without explicit developer permission.
 
-State that approving the plan permits only the listed code changes. Each Sandbox write still needs its own preview and approval when Integrate or Test runs it.
+## Ask for review in the conversation
+
+Give the local file paths and a readable inline summary in the [Straddle voice](../../straddle-best-practices/references/voice.md). Lead with what changes and what needs a decision, separating confirmed choices, assumptions, and blockers. Include the integration type, products, SDK and version, and notification path. Say how updates and retries arrive, where duplicates are prevented, and what the app does on failure or return. Include the future Sandbox writes and their tools, and the verification commands. Show a compact Mermaid sequence of the flow and a `diff` file tree from `File changes` so the developer can review without a browser.
+
+Opening the view or confirming interview answers authorizes nothing. Approving the Markdown plan permits only the listed code changes. Each Sandbox write still needs its own preview and approval when Integrate or Test runs it.
+
+- For a `blocked` plan, ask for the blocking decision, not approval. For an adopted baseline with `inferred from <file:line>` or `assumption` rows, ask the developer to confirm or correct those first.
+- Take changed decisions and baseline confirmations back to [step 1](01-decisions.md). For other corrections, return to [step 3](03-write-plan.md). Clear prior approval, review the revised plan, and replace the HTML with a fresh Draft before asking again.
+- Otherwise, ask the developer to approve this Markdown plan or say what to change. Never ask again for an unchanged plan with a valid recorded approval.
 
 End with:
 
@@ -35,10 +38,10 @@ End with:
 - [ ] No secret appears in the plan.
 ```
 
-Then print on one line, followed by one or two short sentences: the result, then the review request or the blocking decision, for example "The plan's ready for your review. Tell me if it looks right, or what to change.":
+Then print the handoff on one line, followed by one or two short sentences with the result and the review request or blocking decision:
 
 ```text
 STRADDLE_HANDOFF {"skill":"straddle-plan","status":"<draft|blocked>","report":"<one-paragraph summary including the plan path>"}
 ```
 
-**Summary for step 6:** the plan path and the handoff status.
+**Summary for step 6:** both local paths, the reviewed version of the plan, and the handoff status.
