@@ -1,0 +1,5 @@
+{
+  "name": "club-dues",
+  "private": true,
+  "scripts": { "start": "node server.mjs" }
+}
