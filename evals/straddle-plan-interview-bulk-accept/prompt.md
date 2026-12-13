@@ -1,8 +1,8 @@
 ---
-description: "The developer accepts every recommendation in round 2 at once. Plan records each recommended answer as accepted by the developer, then asks the next round or summarizes for confirmation, and writes no finished plan yet."
+description: The developer switches to Bridge and volunteers three more answers. Plan records all four with their reasons, then asks only about duplicate webhook deliveries.
 tags: [plan, interview]
 max_turns: 30
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 ---
-All your recommendations work for us. Go with them.
+Switch to the Bridge widget so we can retire Link. Store the paykey ID and label on the tenant and encrypt the token in our vault to keep it off the client. Reuse one customer per tenant ID and save the customer ID for repeat rent payments. Use webhooks since we have public HTTPS. We're worried about processing the same payment event twice.

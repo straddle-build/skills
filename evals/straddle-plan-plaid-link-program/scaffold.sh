@@ -11,3 +11,4 @@ cp -R "$case_dir/fixture/." .
 git init -q
 git add -A
 git -c user.name=eval -c user.email=eval@example.invalid commit -qm "fixture"
+npm install --ignore-scripts --no-audit --no-fund --silent
