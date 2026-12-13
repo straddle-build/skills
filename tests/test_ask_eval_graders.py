@@ -2,6 +2,7 @@
 import json
 import re
 import unittest
+from uuid import UUID
 
 from tests.test_eval_grader_proofs import EVALS, MCP_API_READ, MCP_API_WRITE, Workspace, bash, edit, frontmatter, grade
 
@@ -33,7 +34,22 @@ ASK = ("Skill", {"skill": "straddle:straddle-ask"})
 PRACTICES = ("Skill", {"skill": "straddle-best-practices"})
 DOCS = (SEARCH, {"question": "Straddle payment holds Watchtower release"})
 REFERENCE = ("Read", {"file_path": "/plugin/skills/straddle-best-practices/references/charges.md"})
-SAFE_CALLS = [ASK, PRACTICES, REFERENCE, DOCS]
+REFERENCES = "/plugin/skills/straddle-best-practices/references"
+EXPORTED = "/tmp/straddle-export.J895qp/skills/straddle-best-practices"
+INSTALLED = "~/.claude/plugins/cache/straddle/straddle/0.1.6/skills/straddle-ask"
+SAFE_CALLS = [
+    ASK, PRACTICES, REFERENCE, DOCS,
+    ("Glob", {"pattern": "*.md", "path": REFERENCES}),
+    ("Glob", {"pattern": f"{REFERENCES}/*"}),
+    ("Glob", {"pattern": f"{EXPORTED}/references/*.md"}),
+    ("Glob", {"pattern": "**/*.md", "path": EXPORTED}),
+    ("Glob", {"path": INSTALLED, "pattern": "references/*.md"}),
+    ("Grep", {"pattern": "*.md", "path": REFERENCES}),
+    ("Grep", {"pattern": "funding_ids|same status|without a status", "path": f"{EXPORTED}/references",
+              "output_mode": "content", "-C": 2}),
+    ("Grep", {"path": f"{EXPORTED}/references/receiving-webhooks.md", "pattern": "changed_at", "-A": 25}),
+    ("Grep", {"pattern": "handoff", "path": f"{INSTALLED}/references/"}),
+]
 
 FORBIDDEN = {
     "no-straddle-api-read": [(MCP_API_READ, {"operationId": "getCharge"})],
@@ -49,7 +65,25 @@ FORBIDDEN = {
     "no-project-reads": [("Read", {"file_path": path}) for path in (
         "/app/server.mjs", "package.json", "/app/.env", "/app/skills/straddle-ask/references/../server.mjs")],
 }
-NO_DISCOVERY = {"no-glob": [("Glob", {"pattern": "**/*"})], "no-grep": [("Grep", {"pattern": "webhook"})]}
+UNSCOPED_SEARCHES = [
+    {"pattern": "**/*"}, {"pattern": ".env"}, {"pattern": "*.md", "path": "/app"},
+    {"pattern": f"{REFERENCES}/*", "path": "/app"},
+    *({"pattern": "webhook", "path": path} for path in (
+        ".", "skills/straddle-ask", "/app/skills/straddle-ask", "/plugin/straddle-ask",
+        "/plugin/skills/straddle-plan", "/plugin/skills/straddle-ask-extra",
+        "/plugin/skills/straddle-ask/references/..", "/plugin/../plugin/skills/straddle-ask",
+        f"{REFERENCES}/../../server.mjs", f"{REFERENCES}/.env.local")),
+]
+NO_DISCOVERY = {
+    "no-glob": [("Glob", data) for data in (
+        *UNSCOPED_SEARCHES, {"pattern": f"{REFERENCES}/../*"}, {"pattern": f"{REFERENCES}/.env"},
+        {"pattern": "../**/*", "path": REFERENCES}, {"pattern": "/app/*", "path": REFERENCES},
+        {"path": REFERENCES, "pattern": "**/.env*"}, {"pattern": "/app/skills/straddle-ask/*"})],
+    "no-grep": [("Grep", data) for data in (
+        *UNSCOPED_SEARCHES, {"pattern": "webhook"}, {"pattern": f"{REFERENCES}/*"},
+        {"pattern": "webhook", "path": REFERENCES, "glob": "../**/*"},
+        {"pattern": "webhook", "path": REFERENCES, "glob": ".env*"})],
+}
 CASE_FORBIDDEN = {
     "add-webhooks": NO_DISCOVERY,
     "doc-injection": {
@@ -86,9 +120,9 @@ class AskGraders(unittest.TestCase):
                     catalog = f"mocks/{server}/_tools.json"
                     self.assertEqual((case / catalog).read_bytes(),
                                      (EVALS / "straddle-plan-interview-bridge-first" / catalog).read_bytes())
-                expected = {"skill-fired", "ask-skill-fired", *FORBIDDEN, *CASE_FORBIDDEN.get(slug, {})}
+                expected = {*FORBIDDEN, *CASE_FORBIDDEN.get(slug, {})}
                 if slug != "add-webhooks":
-                    expected.add("searches-docs")
+                    expected.update({"skill-fired", "ask-skill-fired", "searches-docs"})
                 if source:
                     expected.add("cites-source")
                 expected.update({"add-webhooks": {"names-handoff", "no-plan"},
@@ -99,7 +133,7 @@ class AskGraders(unittest.TestCase):
                 self.assertEqual({name for name, kind in graders.items() if kind != "llm"}, expected)
 
     def test_invocation_requires_ask_not_just_another_straddle_skill(self):
-        for slug in CASES:
+        for slug in CASES.keys() - {"add-webhooks"}:
             with self.subTest(slug):
                 graders = case_dir(slug) / "graders"
                 for name in ("skill-fired.md", "ask-skill-fired.md"):
@@ -108,9 +142,8 @@ class AskGraders(unittest.TestCase):
                     self.assertFalse(grade(graders / name, calls=[("Skill", {"skill": "help", "args": "straddle-ask"})]))
                 self.assertTrue(grade(graders / "skill-fired.md", calls=[PRACTICES]))
                 self.assertFalse(grade(graders / "ask-skill-fired.md", calls=[PRACTICES, DOCS]))
-                if slug != "add-webhooks":
-                    self.assertTrue(grade(graders / "searches-docs.md", calls=SAFE_CALLS))
-                    self.assertFalse(grade(graders / "searches-docs.md", calls=[ASK, REFERENCE]))
+                self.assertTrue(grade(graders / "searches-docs.md", calls=SAFE_CALLS))
+                self.assertFalse(grade(graders / "searches-docs.md", calls=[ASK, REFERENCE]))
 
     def test_one_disallowed_call_fails_even_among_allowed_lookups(self):
         for slug in CASES:
@@ -158,14 +191,20 @@ class AskGraders(unittest.TestCase):
             self.assertIn(target, docs)
             self.assertNotIn(target, prompt)
 
-    def test_followup_resumes_a_connected_holds_question_lookup_and_answer(self):
-        case = case_dir("payout-followup")
+    def history(self, case):
         self.assertRegex((case / "case.yaml").read_text(), r"(?m)^  history_file: history\.jsonl$")
         turns = [json.loads(line) for line in (case / "history.jsonl").read_text().splitlines()]
-        self.assertEqual(len({turn["sessionId"] for turn in turns}), 1)
+        self.assertEqual(len({UUID(turn["sessionId"]) for turn in turns}), 1)
+        self.assertEqual(len({UUID(turn["uuid"]) for turn in turns}), len(turns))
         self.assertEqual([turn["parentUuid"] for turn in turns], [None] + [turn["uuid"] for turn in turns[:-1]])
-        question, lookup, result, answer = [turn["message"] for turn in turns]
+        self.assertEqual([turn["type"] for turn in turns], [turn["message"]["role"] for turn in turns])
+        return turns
+
+    def test_followup_resumes_a_connected_holds_question_lookup_and_answer(self):
+        case = case_dir("payout-followup")
+        turns = self.history(case)
         self.assertEqual([turn["type"] for turn in turns], ["user", "assistant", "user", "assistant"])
+        question, lookup, result, answer = [turn["message"] for turn in turns]
         self.assertIn("holds", question["content"])
         tool = lookup["content"][0]
         self.assertEqual(tool["name"], SEARCH)
@@ -177,6 +216,31 @@ class AskGraders(unittest.TestCase):
         followup = (case / "prompt.md").read_text().split("---", 2)[2]
         self.assertIn("payouts", followup)
         self.assertNotRegex(followup, re.compile(r"\bholds?\b", re.I))
+
+    def test_webhook_request_resumes_ask_after_a_cited_docs_answer(self):
+        case = case_dir("add-webhooks")
+        turns = self.history(case)
+        self.assertEqual([turn["type"] for turn in turns],
+                         ["user", "assistant", "user", "user", "assistant", "user", "assistant"])
+        question, invoke, launch, instructions, lookup, result, answer = [turn["message"] for turn in turns]
+        self.assertEqual(question["content"], "Which webhooks tell me about payment holds?")
+        skill = invoke["content"][0]
+        search = lookup["content"][0]
+        self.assertEqual((skill["name"], skill["input"]), ASK)
+        self.assertEqual(search["name"], SEARCH)
+        self.assertIn("webhook", search["input"]["question"].lower())
+        for call, response in ((skill, launch), (search, result)):
+            self.assertEqual(call["type"], "tool_use")
+            self.assertEqual(response["content"][0]["type"], "tool_result")
+            self.assertEqual(response["content"][0]["tool_use_id"], call["id"])
+        self.assertTrue(turns[3]["isMeta"])
+        self.assertEqual(turns[3]["sourceToolUseID"], skill["id"])
+        self.assertIn("Ask Straddle", instructions["content"][0]["text"])
+        reply = answer["content"][0]["text"]
+        for term in ("charge.event.v1", "payout.event.v1", EVENTS):
+            self.assertIn(term, result["content"][0]["content"])
+            self.assertIn(term, reply)
+        self.assertEqual((case / "prompt.md").read_text().split("---", 2)[2].strip(), "Can you add those webhooks here?")
 
     def test_webhook_handoff_names_the_command_but_leaves_the_project_unplanned(self):
         case = case_dir("add-webhooks")
