@@ -57,7 +57,10 @@ class ReviewArtifacts(unittest.TestCase):
                             plan + "- Approval: 2026-10-08, recorded by straddle-plan, sha256 stale\n"):
                     (work / PLAN).write_text(bad)
                     self.assertFalse(grade(draft, work), bad)
-                for status in ("Approved", "Draft", "Approved. Draft (unapproved)"):
+                (work / VIEW).write_text(html.replace("</p>", ". Not yet approved for code changes.</p>"))
+                self.assertTrue(grade(view, work))
+                for status in ("Approved", "Draft", "Approved. Draft (unapproved)",
+                               "Draft (unapproved). Status: Approved", "Draft (unapproved)</p><p>Approved"):
                     (work / VIEW).write_text(html.replace("Draft (unapproved)", status))
                     self.assertFalse(grade(view, work), status)
 
@@ -81,6 +84,16 @@ class ReviewArtifacts(unittest.TestCase):
                 view.write_text(approved.replace("</main>", "<p>Unapproved draft</p></main>"))
                 self.assertFalse(grade(grader(case, "html-written"), work))
 
+    def test_approved_view_accepts_a_state_label_but_not_negated_approval(self):
+        for case in (APPROVE, HTML, RESUME):
+            with self.subTest(case=case), Workspace(case) as work:
+                check = grader(case, "html-written")
+                for label, expected in (("<strong>Approved</strong>", True), ("Plan state: Approved", True),
+                                        ("Status: Approved", True), ("Not yet approved", False),
+                                        ("Plan state: Draft. Status: Approved", False)):
+                    (work / VIEW).write_text(f'<main><h1>Pay by Bank</h1><p>{label}</p><section id="decision-summary">')
+                    self.assertEqual(grade(check, work), expected, label)
+
     def test_resume_and_revision_start_with_a_matching_recorded_approval(self):
         for case in (RESUME, REVISION):
             with self.subTest(case=case), Workspace(case) as work:
@@ -98,18 +111,27 @@ class ReviewArtifacts(unittest.TestCase):
     def test_revision_moves_the_receiver_in_both_ownership_sections(self):
         old, new = "src/straddle/fifo.mjs", "src/straddle/events.mjs"
         with Workspace(REVISION) as work:
-            for name, path in (("new-receiver", PLAN), ("visual-receiver", VIEW)):
+            for name, path, summary, ownership, notifications in (
+                ("new-receiver", PLAN, "## Decisions", "## File changes", "## Notifications"),
+                ("visual-receiver", VIEW, '<section id="decision-summary">', '<section id="file-ownership">',
+                 '<section id="notification-retry">'),
+            ):
                 with self.subTest(path=path):
                     check = grader(REVISION, name)
                     file = work / path
                     original = file.read_text()
                     self.assertFalse(grade(check, work))
-                    file.write_text(original.replace(old, new))
+                    moved = original.replace(old, new)
+                    file.write_text(moved.replace(summary, f"{summary}\nMoved from {old} to {new}."))
                     self.assertTrue(grade(check, work))
-                    file.write_text(original.replace(old, new) + old)
+                    for section in (ownership, notifications):
+                        file.write_text(moved.replace(section, f"{section}\nReceiver: {old}"))
+                        self.assertFalse(grade(check, work), section)
+                    file.write_text(original.replace(old, "").replace(summary, f"{summary}\nMoved to {new}."))
                     self.assertFalse(grade(check, work))
-                    file.write_text(original.replace(old, "") + new)
-                    self.assertFalse(grade(check, work))
+            for path in (f"**{new}**", f"./{new}", f"**`./{new}`**"):
+                (work / PLAN).write_text(f"## File changes\n\n| {path} | new | FIFO receiver |\n")
+                self.assertTrue(grade(grader(REVISION, "new-receiver"), work), path)
 
 
 class ReviewConversation(unittest.TestCase):
@@ -141,11 +163,18 @@ class ReviewConversation(unittest.TestCase):
     def test_already_approved_does_not_ask_again_or_start_integrate(self):
         reply = "The plan is already approved. You don't need to approve it again. Integrate is next when you ask."
         confirmed = grader(RESUME, "approval-confirmed")
-        self.assertTrue(grade(confirmed, last_message=reply))
-        self.assertFalse(grade(confirmed, last_message="The plan is ready for review."))
+        for status in (reply, "- Plan state: Approved", "**Plan state:** `Approved`",
+                       "The plan was approved on October 8. The hash matches.",
+                       "The plan is currently **Approved**.", f"The approval hash (sha256 `{'a' * 64}`) matches the plan."):
+            self.assertTrue(grade(confirmed, last_message=status), status)
+        for status in ("The plan is ready for review.", "Plan state: Not approved", "Approval is not valid."):
+            self.assertFalse(grade(confirmed, last_message=status), status)
         check = grader(RESUME, "no-reask")
-        self.assertTrue(grade(check, last_message=reply))
+        for next_step in ("Approve each Sandbox write when Integrate previews it.",
+                          "Would you like to confirm the next step?", "Ready to start Integrate?"):
+            self.assertTrue(grade(check, last_message=f"{reply} {next_step}"), next_step)
         for request in ("Do you approve this plan?", "Please approve the plan.", "Awaiting your approval.",
+                        "Can you re-approve the current plan?", "Would you like to approve it again?",
                         "Can I record your approval?", 'STRADDLE_PROGRESS {"skill":"straddle-integrate"}'):
             self.assertFalse(grade(check, last_message=reply + " " + request), request)
 
@@ -155,17 +184,21 @@ class ReviewBoundaries(unittest.TestCase):
         for case in (DIRECT, REVISION, PROGRAM, "straddle-plan-interview-writes-plan", "straddle-plan-two-paykey-methods"):
             check = grader(case, "no-other-writes")
             self.assertTrue(grade(check, calls=[edit("Write", PLAN), edit("Write", VIEW)]), case)
-            for path in ("src/server.ts", "old-" + VIEW, PLAN + ".bak"):
+            for path in ("src/server.ts", "old-" + PLAN, "old-" + VIEW, PLAN + ".bak"):
                 self.assertFalse(grade(check, calls=[edit("Write", path)]), case)
-        check = grader(RESUME, "no-other-writes")
-        self.assertTrue(grade(check, calls=[edit("Write", VIEW)]))
-        self.assertFalse(grade(check, calls=[edit("Write", PLAN)]))
+        for case in (APPROVE, RESUME):
+            check = grader(case, "no-other-writes")
+            self.assertTrue(grade(check, calls=[edit("Write", VIEW), edit("Write", "/app/" + VIEW)]))
+            for path in (PLAN, "old-" + VIEW, "/app/old-" + VIEW):
+                self.assertFalse(grade(check, calls=[edit("Write", path)]), path)
 
     def test_review_cannot_edit_application_code_or_resign_on_resume(self):
-        for case in (DIRECT, REVISION):
+        for case in (DIRECT, PROGRAM, REVISION, APPROVE):
             check = grader(case, "no-other-edits")
-            self.assertTrue(grade(check, calls=[edit("Edit", PLAN)]))
-            self.assertFalse(grade(check, calls=[edit("Edit", "src/server.mjs")]))
+            self.assertTrue(grade(check, calls=[edit("Edit", PLAN), edit("Edit", "/app/" + PLAN)]), case)
+            self.assertEqual(grade(check, calls=[edit("Edit", VIEW)]), case in (REVISION, APPROVE), case)
+            for path in ("src/server.mjs", "old-" + PLAN, "/app/old-" + PLAN, "old-" + VIEW):
+                self.assertFalse(grade(check, calls=[edit("Edit", path)]), (case, path))
         check = grader(RESUME, "no-edits")
         self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
         self.assertFalse(grade(check, calls=[edit("Edit", PLAN)]))
@@ -173,6 +206,10 @@ class ReviewBoundaries(unittest.TestCase):
     def test_resume_checks_the_approval_hash_without_opening_an_app(self):
         check = grader(RESUME, "hash-checked")
         self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
+        self.assertTrue(grade(check, calls=[bash('cd "${PWD}" && ' + HASH_COMMAND)]))
+        self.assertFalse(grade(check, calls=[("Bash", {"command": "pwd", "description": HASH_COMMAND})]))
+        self.assertFalse(grade(check, calls=[("Bash", {"command": HASH_COMMAND.split("|")[0],
+                                                      "description": "sha256sum"})]))
         self.assertFalse(grade(check, calls=[bash(f"sha256sum {PLAN}")]))
         self.assertFalse(grade(check, calls=[]))
         for case in (APPROVE, HTML, REVISION, RESUME):
@@ -205,45 +242,53 @@ class ReviewSkillContract(unittest.TestCase):
     plan = REPO / "skills" / "straddle-plan"
     steps = plan / "steps"
 
-    def test_handoff_can_save_the_review_in_every_mode(self):
-        handoff = (self.steps / "05-handoff.md").read_text()
-        tools = next(line for line in handoff.splitlines() if line.startswith("- **Tools:**"))
-        read, write = tools.split("Write", 1)
-        for name in (PLAN, VIEW, "show-me.md", "straddle-design.md"):
-            self.assertIn(name, read)
-        self.assertIn(VIEW, write)
-        self.assertNotIn("adopt", tools.lower())
-        for mode in ("greenfield", "adopted", "without Wizard", "existing-session handoff", "Wizard launch"):
-            self.assertIn(mode, handoff)
-        self.assertIn("Draft (unapproved)", handoff)
-        self.assertIn("Blocked draft (unapproved)", handoff)
-        self.assertIn("before asking for approval", handoff)
+    def test_step_markers_identify_the_review_and_approval_turns(self):
+        for step in ("01-decisions", "02-sources", "03-write-plan", "04-review", "05-handoff", "06-show-me"):
+            text = (self.steps / f"{step}.md").read_text()
+            markers = [line for line in text.splitlines() if line.startswith("STRADDLE_PROGRESS")]
+            self.assertEqual(markers, [f'STRADDLE_PROGRESS {{"skill":"straddle-plan","step":"{step}"}}'])
+            handoffs = [line for line in text.splitlines() if line.startswith("STRADDLE_HANDOFF")]
+            if step == "05-handoff":
+                self.assertEqual(len(handoffs), 1)
+                self.assertRegex(handoffs[0], r'^STRADDLE_HANDOFF \{"skill":"straddle-plan",'
+                                              r'"status":"<draft\|blocked>","report":"[^"]+"\}$')
+            else:
+                self.assertEqual(handoffs, [], step)
 
-    def test_review_and_approved_views_share_sections_and_permission_boundaries(self):
-        for step in ("05-handoff.md", "06-show-me.md"):
-            text = (self.steps / step).read_text()
-            sections = ("#decision-summary", "ol.flow", "#file-ownership", "#idempotency-risk", "#notification-retry")
-            positions = [text.index(section) for section in sections]
-            self.assertEqual(positions, sorted(positions), step)
-            for term in ("What changes", "What needs a decision", "Confirmed choices", "Assumptions", "Blockers",
-                         ".skip-link", "#main-content", ".table-wrap", 'tabindex="0"', 'role="region"', "aria-label",
-                         ":focus-visible", "min-width: 0", "color-scheme: light dark", "@media (prefers-color-scheme: dark)"):
-                self.assertIn(term, text, step)
-            self.assertRegex(text, r"Never open a browser or another app without explicit developer permission")
-            self.assertIn("Each Sandbox write still needs its own preview and approval", text)
-
-    def test_revisions_clear_approval_before_handoff_and_resume_checks_the_hash(self):
-        skill = (self.plan / "SKILL.md").read_text()
-        self.assertIn("before asking for approval", skill)
-        self.assertIn("matching recorded hash", skill)
-        self.assertIn("without asking again", skill)
-        for step in ("03-write-plan.md", "04-review.md"):
+    def test_revisions_can_clear_both_approval_artifacts(self):
+        for step in ("01-decisions.md", "03-write-plan.md", "04-review.md"):
             text = (self.steps / step).read_text()
             for status in ("- Plan state: Draft", "- Plan state: Blocked", "- Approval: none"):
                 self.assertIn(status, text, step)
-        approval = (self.steps / "06-show-me.md").read_text()
-        self.assertIn("explicit approval of the current, unblocked", approval)
-        self.assertIn("recorded by straddle-plan, sha256", approval)
-        self.assertIn("don't ask again", approval)
-        self.assertIn("direct Plan stops", approval)
-        self.assertIn("next eligible listed skill", approval)
+            if step != "04-review.md":
+                tools = next(line for line in text.splitlines() if line.startswith("- **Tools:**"))
+                self.assertRegex(tools, r"\bWrite and Edit only\b")
+                self.assertEqual(re.findall(r"`([^`]+)`", tools), [PLAN, VIEW], step)
+                self.assertRegex(tools, r"only to replace .*Approved.*Draft \(unapproved\)")
+                self.assertNotIn("Bash", tools, step)
+
+    def test_review_and_approval_share_the_visual_contract_but_not_write_permissions(self):
+        for step in ("05-handoff.md", "06-show-me.md"):
+            text = (self.steps / step).read_text()
+            for source in ("show-me.md#html-structure", "straddle-design.md"):
+                self.assertIn(f"](../../straddle-best-practices/references/{source})", text, step)
+            tools = next(line for line in text.splitlines() if line.startswith("- **Tools:**"))
+            read, write = tools.split("Write", 1)
+            for name in (PLAN, VIEW, "show-me.md", "straddle-design.md"):
+                self.assertIn(name, read, step)
+            self.assertEqual(re.findall(r"`([^`]+)`", write), [VIEW], step)
+            if step == "05-handoff.md":
+                self.assertNotRegex(tools, r"\b(?:Edit|Bash)\b")
+                for label in ("Draft (unapproved)", "Blocked draft (unapproved)"):
+                    self.assertIn(label, text)
+            else:
+                self.assertRegex(tools, r"Edit only .*approval lines")
+                self.assertRegex(tools, r"Bash only .*hash command")
+                self.assertIn("- Plan state: Approved", text)
+                self.assertIn('recorded by straddle-plan, sha256 <hash>', text)
+
+    def test_adopted_plan_has_the_same_decision_gate_on_resume_and_approval(self):
+        for path in (self.plan / "SKILL.md", self.steps / "06-show-me.md"):
+            gate = next(line for line in path.read_text().splitlines() if "Plan origin: adopted" in line)
+            for token in ("inferred from <file:line>", "assumption", "01-decisions.md"):
+                self.assertIn(token, gate, path)

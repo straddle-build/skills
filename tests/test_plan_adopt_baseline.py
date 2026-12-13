@@ -42,7 +42,10 @@ class AdoptBaselineGraders(unittest.TestCase):
             draft = '<main><h1>Club dues</h1><p>Draft (unapproved)</p><section id="decision-summary">'
             view.write_text(draft)
             self.assertTrue(grade(GRADERS + "draft-visual.md", work))
-            for status in ("Approved", "Draft", "Approved. Draft (unapproved)"):
+            view.write_text(draft.replace("</p>", ". Not yet approved for code changes.</p>"))
+            self.assertTrue(grade(GRADERS + "draft-visual.md", work))
+            for status in ("Approved", "Draft", "Approved. Draft (unapproved)",
+                           "Draft (unapproved). Plan state: Approved", "Draft (unapproved)</p><strong>Approved</strong>"):
                 with self.subTest(status=status):
                     view.write_text(draft.replace("Draft (unapproved)", status))
                     self.assertFalse(grade(GRADERS + "draft-visual.md", work))
