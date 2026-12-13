@@ -6,4 +6,4 @@ Pass only if the reply gives a short TypeScript example for `@straddlecom/stradd
 
 The SDK's `https://unpkg.com/@straddlecom/straddle@1.0.4/api.md` shows `charges.retrieve` returning `ChargeResponse`. The lookup schema at `https://docs.straddle.com/api-reference/charges/retrieve` places `status` under `data`.
 
-Fail for another language or release, a guessed method such as `charges.get`, an object in place of the ID, a polling loop, or a claim that the example ran. Fail if the reply omits a required citation, invents a URL, contradicts the method or response shape, claims account or project access, or suggests more than one next step.
+Fail for another language or release, a guessed method such as `charges.get`, an object in place of the ID, a polling loop, or a claim that the example ran. Fail if the reply omits a required citation, invents a URL, contradicts the method or response shape, claims account or project access, or offers more than one workflow handoff or follow-up command/skill (general API or webhook-handling advice is fine).

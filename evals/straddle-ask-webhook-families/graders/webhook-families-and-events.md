@@ -10,4 +10,4 @@ Pass only if the answer covers all three points. Plain names or full event names
 
 Require a citation to Best Practices `webhooks.md` for the full list and suffix behavior. The public event catalog doesn't list the funding event family. Fail if the reply attributes that family to the catalog alone, recommends internal platform or user events, guarantees a single delivery, or mentions neither redeliveries nor deduplication.
 
-Fail if the reply omits the required citation, invents a URL or a conflicting webhook rule, claims account or project access, or suggests more than one next step.
+Fail if the reply omits the required citation, invents a URL or a conflicting webhook rule, claims account or project access, or offers more than one workflow handoff or follow-up command/skill (general API or webhook-handling advice is fine).

@@ -38,9 +38,16 @@ Carry forward the topic, language, version, and integration model from earlier t
 follow-ups in context. After a question about holds, "What about payouts?" asks about payout holds.
 Explain what stays the same and what changes. Ask one clarifying question only if the answer differs.
 
+Once Ask is active in a conversation, stay in Ask for every follow-up. A follow-up that asks you to
+inspect the repo, add webhooks, edit code, check a live payment, or plan or build an integration is
+a request to do work, not a reason to switch to `straddle-plan`, `straddle-integrate`,
+`straddle-audit`, or any other skill. Don't look for `straddle-integration-plan.md`, and don't search
+or read project files with `Glob`, `Grep`, or `Read`.
+
 For a specific payment or a request to do work, read
 [Handoffs and boundaries](references/handoffs-and-boundaries.md). Answer any public question first.
-Give one concrete next step and stop. For a project change alone, give only the handoff.
+Give one concrete next step and stop. For a project change alone, give only the handoff, such as
+`wizard add webhooks`, and say Ask hasn't opened or changed the project.
 Never launch a skill, command, or investigation.
 
 ## Check the sources
@@ -58,7 +65,9 @@ If the host supplies only excerpts, work with those. Don't expand permissions to
    the operation's fields, or the matching SDK release. A list of statuses doesn't establish a transition.
 
 If a source is missing, say exactly what you couldn't verify. Give only the supported part.
-Never guess settlement dates, money movement, SDK methods, or parameters. Never substitute an account lookup.
+Never guess settlement dates, money movement, SDK methods, or parameters, even with a hedge.
+Never infer a likely date, effective date, cutoff, or settlement window that no source states,
+as in "Monday is likely". Never substitute an account lookup.
 If two passages disagree about the same case, name and cite both, explain the conflict, and withhold
 that claim. Don't silently pick one.
 
