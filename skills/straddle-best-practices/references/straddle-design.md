@@ -6,7 +6,7 @@ This portable subset comes from `straddleio/design` 6.8.0 at `2556610a12859bebdf
 
 ## In a generated view
 
-Use semantic HTML and one inline `<style>`. Copy only the tokens the view uses, in both themes. Use `var()` for their roles. Load Geist and Geist Mono only if installed locally. Use the system fallbacks otherwise. No `@font-face`, imports, external URLs, scripts, or remote assets.
+Follow the [HTML structure](show-me.md#html-structure) for the plan review. Use one inline `<style>`. Define `--background`, `--card`, `--foreground`, `--muted-foreground`, and `--ring` in both themes. Copy other tokens only if the view uses them. Use `var()` for their roles. Load Geist and Geist Mono only if installed locally. Use the system fallbacks otherwise. No `@font-face`, imports, external URLs, scripts, or remote assets.
 
 - Keep the page and primary tables on `--background`, never pure white or black. Use `--table-header` and soft `--border-row` hairlines. Put the decision summary in a recessed `--well` or on the page. A bounded object such as a flow step can use `--card` with a hairline and `--shadow-card`. White is correct for the light card. Never nest cards or wrap a table or a whole section in a card.
 - Follow the Nesting Corners Rule. Step down from 8px cards to 6px controls and 5px badges. Use 4, 8, 12, 16, 24, and 32px gaps. Keep a heading closer to its content than to the preceding section.
@@ -74,6 +74,27 @@ Use the Foundation hex values for the page, ink, marks, and products. The remain
 }
 ```
 
+On a light `--well`, use these darker status marks for contrast. Add `data-slot="well"` to the recessed element. Keep the standard marks on the page and in dark mode.
+
+```css
+@media (prefers-color-scheme: light) {
+  [data-slot="well"] {
+    --muted-foreground-3: oklch(0.52 0.004 250);
+    --tone-blue: oklch(0.54 0.146 248);
+    --tone-violet: oklch(0.54 0.225 290);
+    --warning-mark: oklch(0.6 0.15 62);
+    --pending-border: oklch(0.62 0.13 85);
+    --status-idle: var(--muted-foreground-3);
+    --status-preparing: var(--tone-blue);
+    --status-in-flight: var(--pending-border);
+    --status-done: var(--success);
+    --status-attention: var(--warning-mark);
+    --status-failed: var(--destructive);
+    --status-stopped: var(--tone-violet);
+  }
+}
+```
+
 ## Dark-mode tokens
 
 Override the light defaults on the same root. Keep the ink ground, its text, and the primary foreground in both themes.
@@ -88,7 +109,7 @@ Override the light defaults on the same root. Keep the ink ground, its text, and
     --foreground-strong: #f3f5f8;
     --foreground: #e8e8e8;
     --muted-foreground: #c4c4c4;
-    --border: oklch(1 0 0 / 0.12);
+    --border: oklch(1 0 0 / 0.1);
     --border-row: oklch(1 0 0 / 0.045);
     --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3);
     --primary: #077952;
@@ -149,8 +170,8 @@ Follow the Table Rule. Set body cells on one 13px baseline, including code. Rese
 
 ## Reflow and keyboard access
 
-Use a viewport meta tag with `width=device-width`, landmarks, one `h1`, ordered headings, and semantic tables. Start with a skip link to the main content. Keep reading order in the markup. Set `min-width: 0` on grid and flex children. Stack the flow before labels collide.
+Use a viewport meta tag with `width=device-width`, landmarks, one `h1`, ordered headings, and semantic tables. Start with a `.skip-link` to `#main-content`. Keep reading order in the markup. Set `min-width: 0` on grid and flex children. Stack the flow before labels collide.
 
-Keep wide tables flat. Scroll horizontally inside a named region (`tabindex="0"`, `role="region"`, `aria-label`), never the whole page. Keep the lead column visible. Pin it only where the remaining space fits the longest identifier. Keep paths, identifiers, and short labels intact with `white-space: nowrap`. Let prose wrap at word boundaries. Limit `overflow-wrap: anywhere` to long strings outside tables. Don't hide page overflow.
+Keep wide tables flat. Give each `.table-wrap` a distinct `aria-label`, `tabindex="0"`, `role="region"`, and `overflow-x: auto`. Keep the lead column visible. Pin it only where the remaining space fits the longest identifier. Keep paths, identifiers, and short labels intact with `white-space: nowrap`. Let prose wrap at word boundaries. Limit `overflow-wrap: anywhere` to long strings outside tables. Don't hide page overflow.
 
-Check 1440px, 390px, and 320px in light and dark mode. Tab to the skip link and each scroll region. Give `:focus-visible` a `2px solid var(--ring)` outline. Check WCAG AA contrast against each actual background, at least 4.5:1 for normal text and 3:1 for large text, status marks, and focus rings. Verify that the whole page fits without sideways scrolling.
+Check 1440px, 390px, and 320px in light and dark mode. Tab to the skip link and each scroll region. Use `:focus-visible { outline: 2px solid var(--ring); }` on both. Check WCAG AA contrast against each actual background, at least 4.5:1 for normal text and 3:1 for large text, status marks, and focus rings. Verify that the whole page fits without sideways scrolling.

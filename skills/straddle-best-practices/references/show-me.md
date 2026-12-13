@@ -28,18 +28,22 @@ Opening the view or confirming an interview answer grants no approval. Only afte
 
 ### HTML structure
 
-Build one self-contained offline file from the current Markdown plan. Use one inline `<style>` and semantic HTML. No `<script>`, external URLs, network requests, remote fonts, images, stylesheets, or private packages. Use [Straddle design](straddle-design.md) with `color-scheme: light dark` and a `@media (prefers-color-scheme: dark)` override.
+Build one self-contained offline file from the current Markdown plan. Use semantic HTML, a viewport meta tag with `width=device-width`, and one inline `<style>`. Link only to fragments in the same file. No `<script>`, event handlers, forms, embedded pages, redirects, network requests, remote fonts, images, external stylesheets, or private packages.
+
+Use the [Straddle design tokens](straddle-design.md) with `color-scheme: light dark` and a `@media (prefers-color-scheme: dark)` override. Define `--background`, `--card`, `--foreground`, `--muted-foreground`, and `--ring` in both themes.
 
 Keep this reading order:
 
 1. Start with `<a class="skip-link" href="#main-content">Skip to plan</a>` and `<main id="main-content">`. In a `<header>`, use a one-sentence `h1` for the scope and outcome. Follow it with the plan state in words and what it authorizes. Never rely on color alone.
-2. Lead the review with `#decision-summary`. Label **What changes** and **What needs a decision**. Distinguish **Confirmed choices**, **Assumptions** (including inferences), and **Blockers**. Give each a value from the plan or an explicit **None** when there are none. Never turn an assumption into a decision.
+2. Lead the review with `#decision-summary`. Label **What changes** and **What needs a decision**. Distinguish **Confirmed choices**, **Assumptions** (including inferences), and **Blockers**. Pair each label with its value from the plan, for example `<dt>Blockers</dt><dd>None</dd>`. Write **None** for each empty group. Never turn an assumption into a decision.
 3. Show money movement in `ol.flow`. Give each step a name, one short plain line, and the Straddle object it creates or uses, in 25 words or fewer. No code, backticks, routes, SDK methods, camelCase, or ID placeholders. Follow the Grey Diagram Rule. Keep steps and connectors neutral, with no status fills or product accents. Reserve product hues for their assigned products outside the flow. Use equal-width desktop columns (`grid-template-columns: repeat(N, minmax(0, 1fr))`), `min-width: 0` on children, and one column on narrow screens.
 4. In the file-to-transition ownership table (`#file-ownership`), name each transition, its state, and its owner. For proposed edits, use only paths in `File changes`. In adopt mode, label owners from `Repository evidence` as existing. Showing them doesn't authorize Integrate to edit them.
 5. In the idempotency boundaries and risk controls table (`#idempotency-risk`), give each write's idempotency key source, `external_id`, and `Straddle-Account-Id` rule. Include the plan's controls for encrypted paykey storage, excluded operations through the SDK or CLI, and returns, clawbacks, or review.
 6. In the notification and retry path section (`#notification-retry`), give the delivery path, signature verification on the raw body or polling consumer ID and offset, duplicate `event_id` handling, acknowledgement, and retries. Follow [Ordering status changes](receiving-webhooks.md#ordering-status-changes). Order by `changed_at`, falling back to `updated_at` if absent. Break ties by FIFO batch position or polling offset. Keep tied webhook transitions in history without inferring order from arrival. Include `paid` and `reversed` with R01 where in scope.
 
-Keep tables flat on the page. Give each `.table-wrap` local horizontal scrolling, `tabindex="0"`, `role="region"`, and a distinct `aria-label`. Use a visible `:focus-visible` ring on the skip link and scroll regions. Check keyboard navigation, WCAG AA contrast, and reflow without sideways page overflow at 1440px, 390px, and 320px in light and dark mode. If no permitted viewer is available, give the path and say what you couldn't verify.
+Keep tables flat on the page. Wrap each table in a `.table-wrap` with `overflow-x: auto`, `tabindex="0"`, `role="region"`, and a distinct `aria-label`. Give the skip link and scroll regions a visible keyboard focus ring with `:focus-visible { outline: 2px solid var(--ring); }`.
+
+Check keyboard navigation, WCAG AA contrast, and reflow without sideways page overflow at 1440px, 390px, and 320px in light and dark mode. If no permitted viewer is available, give the path and say what you couldn't verify.
 
 ## Views
 

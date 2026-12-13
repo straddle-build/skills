@@ -13,6 +13,7 @@ import os
 import re
 import secrets
 import sys
+from functools import lru_cache
 from html.parser import HTMLParser
 
 VIEW = "straddle-plan-visual.html"
@@ -22,11 +23,6 @@ MAX_WORDS = 25
 DESKTOP_PX = 1440
 ACCENT_CHROMA = 0.04
 
-# Foundation hex values and resolved OKLCH accents in straddleio/design 6.9.
-TOKEN_HEX = set("""
-    077952 0ded62 4295de b38b00 15a563 e07300 ed4a49 9484e2 008aed e9c025 00a15b e47100 8869f2
-    00c661 bc3b32 f57567 008179 00bcb1 0072be 54a7f2 a2429c d180ca 7446e5 a191f1
-""".split())
 TOKEN_OKLCH = {
     (0.51, 0.11, 162), (0.825, 0.237, 148), (0.72, 0.2, 152), (0.54, 0.167, 28), (0.71, 0.16, 28),
     (0.54, 0.1, 188), (0.71, 0.135, 188), (0.54, 0.146, 248), (0.71, 0.136, 248), (0.54, 0.167, 330),
@@ -34,6 +30,7 @@ TOKEN_OKLCH = {
     (0.653, 0.136, 248), (0.654, 0.16, 92), (0.638, 0.15, 156), (0.668, 0.17, 56), (0.64, 0.2, 25),
     (0.666, 0.137, 290), (0.62, 0.183, 248), (0.82, 0.16, 92), (0.62, 0.16, 156), (0.62, 0.198, 290),
     (0.54, 0.14, 150), (0.67, 0.18, 57), (0.5, 0.11, 78), (0.52, 0.104, 235), (0.54, 0.22, 27),
+    (0.6, 0.15, 62), (0.62, 0.13, 85),
     (0.5, 0.2, 27), (0.74, 0.15, 156), (0.75, 0.17, 56), (0.68, 0.13, 232), (0.72, 0.16, 25),
     (0.42, 0.11, 150), (0.32, 0.06, 70), (0.3, 0.06, 235), (0.47, 0.19, 27),
     (0.3, 0.045, 150), (0.76, 0.15, 156), (0.3, 0.05, 88), (0.88, 0.1, 88),
@@ -77,14 +74,16 @@ STRUCTURAL = re.compile(r":(?:nth-|first-|last-|only-|not\()")
 NO_COLOR_PROPS = re.compile(r"^(?:font|font-family|content|grid-template-areas|transition.*|animation.*|will-change|"
                             r"counter-.*|quotes|color-scheme)$")
 SUMMARY_FIELDS = ("What changes", "What needs a decision", "Confirmed choices", "Assumptions", "Blockers")
-EXTERNAL_URL = re.compile(r"^(?:https?:)?//", re.I)
-EXTERNAL_CSS = re.compile(r"@import\s+(?:url\(\s*)?['\"]?(?:https?:)?//|url\(\s*['\"]?(?:https?:)?//", re.I)
+ACTIVE_ELEMENTS = {"script", "iframe", "frame", "object", "embed", "applet", "base", "form",
+                   "set", "animate", "animatetransform", "animatemotion", "animatecolor"}
+URL_ATTRIBUTES = {"src", "href", "data", "xlink:href", "srcset", "imagesrcset", "poster", "action",
+                  "formaction", "ping", "codebase", "background", "cite", "longdesc", "srcdoc"}
 FILE_PATH = re.compile(
     r"(?:^|[\s(`\"'])(?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,8}\b"
     r"|\b[\w-]+\.(?:mjs|cjs|js|ts|tsx|jsx|py|rb|go|cs|java|kt|php|rs)\b"
 )
 NOTIFICATION_REQUIREMENTS = (
-    ("delivery path (webhook, FIFO, or polling)", re.compile(r"\b(?:webhook|fifo|polling)\b", re.I)),
+    ("delivery path (webhook, FIFO, or polling)", re.compile(r"\b(?:webhooks?|fifo|polling)\b", re.I)),
     ("signature verification or polling consumer/offset",
      re.compile(r"\b(?:signature|svix|raw[- ]body|unwrap|verif\w*|consumer|offset)\b", re.I)),
     ("duplicate event handling", re.compile(r"\b(?:duplicate|event_id|event id|dedup\w*|repeat\w*)\b", re.I)),
@@ -95,7 +94,13 @@ NOTIFICATION_REQUIREMENTS = (
 
 class Node:
     def __init__(self, tag, attrs, parent):
-        self.tag, self.attrs, self.parent, self.children = tag, attrs, parent, []
+        self.tag, self.parent, self.children = tag, parent, []
+        self.attrs = {}
+        self.duplicates = []
+        for name, value in attrs:
+            if name in self.attrs:
+                self.duplicates.append(name)
+            self.attrs.setdefault(name, value or "")
 
     def elements(self):
         for child in self.children:
@@ -115,18 +120,18 @@ class Node:
 class Builder(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.root = self.current = Node("#document", {}, None)
+        self.root = self.current = Node("#document", (), None)
 
     def handle_starttag(self, tag, attrs):
         if tag in ("li", "p") and self.current.tag == tag:
             self.current = self.current.parent
-        node = Node(tag, {k: v or "" for k, v in attrs}, self.current)
+        node = Node(tag, attrs, self.current)
         self.current.children.append(node)
         if tag not in VOID:
             self.current = node
 
     def handle_startendtag(self, tag, attrs):
-        self.current.children.append(Node(tag, {k: v or "" for k, v in attrs}, self.current))
+        self.current.children.append(Node(tag, attrs, self.current))
 
     def handle_endtag(self, tag):
         node = self.current
@@ -196,15 +201,32 @@ def media_matches(media, width, dark):
     return True
 
 
+@lru_cache(maxsize=512)
 def compounds(selector):
-    """The selector's compounds from right to left, and whether a sibling combinator makes it match only some."""
-    parts = re.split(r"\s*([>+~])\s*|\s+", selector.strip())
-    names = [p for p in parts if p and p not in ">+~"]
-    return names[::-1], any(p in ("+", "~") for p in parts if p)
+    """Return compounds from right to left with the combinator to their left."""
+    chain = []
+    relation = " "
+    for part in re.findall(r"(?:\[[^]]*\]|\([^)]*\)|[^\s>+~[(])+|[>+~]", selector):
+        if part in (">", "+", "~"):
+            relation = part
+        else:
+            chain.append((part, relation))
+            relation = " "
+    return chain[::-1]
 
 
 def compound_matches(compound, node):
+    for excluded in re.findall(r":not\(([^()]*)\)", compound):
+        if compound_matches(excluded, node):
+            return False
+    if ":first-child" in re.sub(r":not\([^)]*\)", "", compound):
+        if next(c for c in node.parent.children if isinstance(c, Node)) is not node:
+            return False
     bare = re.sub(r"::?[\w-]+(?:\([^)]*\))?", "", compound)
+    for name, value in re.findall(r"\[\s*([\w-]+)\s*(?:=\s*([^]]+))?\]", bare):
+        if name not in node.attrs or (value and node.attrs[name] != value.strip().strip("'\"")):
+            return False
+    bare = re.sub(r"\[[^]]*\]", "", bare)
     tag = re.match(r"[a-zA-Z][\w-]*|\*", bare)
     if tag and tag.group() != "*" and tag.group().lower() != node.tag:
         return False
@@ -214,28 +236,50 @@ def compound_matches(compound, node):
         return False
     if any(i != node.attrs.get("id") for i in re.findall(r"#([\w-]+)", bare)):
         return False
-    return all(a in node.attrs for a in re.findall(r"\[\s*([\w-]+)", bare))
+    return True
 
 
-def selector_matches(selector, node):
-    """(matches, subset): subset when the selector reaches only some of the elements like node."""
-    chain, sibling = compounds(selector)
-    if not chain or re.search(r"::|:(?:before|after)\b|:(?:hover|focus|active|visited|focus-\w+)\b", chain[0]):
+def related_nodes(node, relation):
+    parent = node.parent
+    if relation in ("+", "~"):
+        for index in range(parent.children.index(node) - 1, -1, -1):
+            sibling = parent.children[index]
+            if isinstance(sibling, Node):
+                yield sibling
+                if relation == "+":
+                    break
+    else:
+        while parent and parent.tag != "#document":
+            yield parent
+            if relation == ">":
+                break
+            parent = parent.parent
+
+
+def selector_matches(selector, node, focused=False):
+    """Return whether the selector matches and whether it targets only a subset of steps."""
+    chain = compounds(selector)
+    if not chain or node.tag == "#document" or re.search(r"::|:(?:before|after|hover|active|visited)\b", selector):
         return False, False
-    if not compound_matches(chain[0], node):
+    if not focused and re.search(r":focus\b", selector):
         return False, False
-    ancestor = node.parent
-    for compound in chain[1:]:
-        while ancestor is not None and not compound_matches(compound, ancestor):
-            ancestor = ancestor.parent
-        if ancestor is None:
-            return False, False
-        ancestor = ancestor.parent
-    return True, sibling or bool(STRUCTURAL.search(chain[0]))
+
+    def matches(current, index):
+        part, relation = chain[index]
+        if not compound_matches(part, current):
+            return False
+        if index + 1 == len(chain):
+            return True
+        return any(matches(other, index + 1) for other in related_nodes(current, relation))
+
+    if not matches(node, 0):
+        return False, False
+    return True, bool(STRUCTURAL.search(chain[0][0])) or any(op in ("+", "~") for _, op in chain)
 
 
+@lru_cache(maxsize=512)
 def specificity(selector):
-    bare = re.sub(r"::[\w-]+", "", selector)
+    bare = re.sub(r"\[[^]]*\]", "[]", re.sub(r"::[\w-]+", "", selector))
     return (len(re.findall(r"#[\w-]", bare)), len(re.findall(r"\.[\w-]|\[|:(?!:)", bare)),
             len(re.findall(r"(?:^|[\s>+~])[a-zA-Z]", bare)))
 
@@ -246,27 +290,45 @@ class Styles:
                       if media_matches(media, width, dark) for selector in selectors.split(",")]
         self.hiding = [selector for selector, decls in self.rules if any(
             (p, v.lower()) in {("display", "none"), ("visibility", "hidden"), ("opacity", "0")} for p, v in decls)]
+        self.visibility = {}
 
     def hidden(self, node):
-        if "hidden" in node.attrs or "inert" in node.attrs:
-            return True
-        if "style" not in node.attrs and not any(selector_matches(s, node)[0] for s in self.hiding):
-            return False
-        style, _ = self.effective(node)
-        return style.get("display") == "none" or style.get("visibility") == "hidden" or style.get("opacity") == "0"
+        if node not in self.visibility:
+            hidden = (node.tag == "template" or "hidden" in node.attrs or "inert" in node.attrs
+                      or (node.parent is not None and self.hidden(node.parent)))
+            if not hidden and ("style" in node.attrs or any(selector_matches(s, node)[0] for s in self.hiding)):
+                style, _ = self.effective(node)
+                hidden = (style.get("display") == "none" or style.get("visibility") == "hidden"
+                          or style.get("opacity") == "0")
+            self.visibility[node] = hidden
+        return self.visibility[node]
 
-    def effective(self, node):
+    def effective(self, node, focused=False):
         """Cascade matching rules by specificity, source order, then inline style."""
         applied, subset = [], []
-        for order, (selector, decls) in enumerate(self.rules):
-            matched, partial = selector_matches(selector, node)
-            if matched and partial:
-                subset += [(selector, p) for p, _ in decls if p in SIZING]
-            elif matched:
-                applied += [((specificity(selector), order), p, v) for p, v in decls]
-        result = {p: v for _, p, v in sorted(applied, key=lambda item: item[0])}
-        result.update(declarations(node.attrs.get("style", "")))
-        return {p: v.strip().lower() for p, v in result.items()}, subset
+        for selector, decls in self.rules:
+            matched, partial = selector_matches(selector, node, focused)
+            if not matched:
+                continue
+            for prop, value in decls:
+                if partial and prop in SIZING:
+                    subset.append((selector, prop))
+                else:
+                    applied.append((specificity(selector), prop, value))
+        applied.sort(key=lambda item: item[0])
+        applied.extend((None, p, v) for p, v in declarations(node.attrs.get("style", "")))
+        result = {}
+        for _, prop, value in applied:
+            value = value.strip().lower()
+            if prop in ("overflow", "overflow-inline"):
+                prop, value = "overflow-x", value.split(maxsplit=1)[0] if value else ""
+            if prop == "outline":
+                words = value.split()
+                for part, expected in (("width", "2px"), ("style", "solid"), ("color", "var(--ring)")):
+                    result["outline-" + part] = expected if expected in words else ""
+            else:
+                result[prop] = value
+        return result, subset
 
 
 def tracks(value):
@@ -399,13 +461,14 @@ def rgb_of(value):
         return rgb_of("#" + NAMED[value])
     numbers = re.findall(r"[-\d.]+%?", value)
     if value.startswith("rgb") and len(numbers) >= 3:
-        return tuple(round(float(n[:-1]) * 2.55) if n.endswith("%") else round(float(n)) for n in numbers[:3])
+        return tuple(round(max(0, min(255, float(n.rstrip("%")) * (2.55 if n.endswith("%") else 1))))
+                     for n in numbers[:3])
     if value.startswith("hsl") and len(numbers) >= 3:
         h, s, l = float(numbers[0].rstrip("%")) % 360, float(numbers[1].rstrip("%")) / 100, float(numbers[2].rstrip("%")) / 100
         c = (1 - abs(2 * l - 1)) * s
         x, m = c * (1 - abs((h / 60) % 2 - 1)), l - c / 2
         r, g, b = [(c, x, 0), (x, c, 0), (0, c, x), (0, x, c), (x, 0, c), (c, 0, x)][int(h // 60) % 6]
-        return tuple(round((v + m) * 255) for v in (r, g, b))
+        return tuple(round(max(0, min(255, (v + m) * 255))) for v in (r, g, b))
     return None
 
 
@@ -441,7 +504,7 @@ def token_hex(channels):
     return "".join(f"{encode(c):02x}" for c in channels)
 
 
-TOKEN_HEX.update(token_hex(oklch_to_linear(*color)) for color in TOKEN_OKLCH)
+TOKEN_HEX = {token_hex(oklch_to_linear(*color)) for color in TOKEN_OKLCH}
 
 
 def chroma(rgb):
@@ -503,7 +566,7 @@ def check_colors(sources, diagram=False):
     return problems
 
 
-VARIABLE = re.compile(r"var\(\s*(--[\w-]+)\s*\)")
+VARIABLE = re.compile(r"var\(\s*(--[\w-]+)\s*(?:,\s*(.*))?\)", re.S)
 
 
 def resolve(value, tokens):
@@ -513,7 +576,7 @@ def resolve(value, tokens):
         if name in seen:
             return ""
         seen.add(name)
-        value = tokens.get(name, "")
+        value = tokens.get(name, match[2] or "").strip()
     return value
 
 
@@ -521,6 +584,10 @@ def luminance(value):
     """WCAG relative luminance for opaque portable theme tokens."""
     if "/" in value or re.fullmatch(r"#[\da-f]{4}(?:[\da-f]{4})?", value):
         return None
+    if value.startswith(("rgb", "hsl")) and value.count(",") == 3:
+        alpha = re.fullmatch(r"([-+]?(?:\d*\.)?\d+)(%)?", value.rsplit(",", 1)[1].rstrip(")").strip())
+        if not alpha or float(alpha[1]) < (100 if alpha[2] else 1):
+            return None
     if value.startswith("oklch("):
         color = oklch(value)
         if not color:
@@ -536,7 +603,7 @@ def luminance(value):
 
 def theme_problems(styles, tokens, mode):
     problems = []
-    surfaces = {"--background", "--card", "--well", "--table-header", "--sidebar", "--popover", "--field"}
+    surfaces = {"--background", "--card", "--well", "--table-header", "--ink-ground"}
     for selector, decls in styles.rules:
         for prop, val in decls:
             if prop not in surfaces and not (selector in (":root", "html", "body") and prop in ("background", "background-color")):
@@ -567,12 +634,24 @@ def theme_problems(styles, tokens, mode):
 
 def diagram_problems(flow, styles, tokens):
     sources = []
-    inherited = {flow.parent: tokens}
+    ancestors = []
+    parent = flow.parent
+    while parent and parent.tag != "html":
+        ancestors.append(parent)
+        parent = parent.parent
+    context = tokens.copy()
+    for ancestor in reversed(ancestors):
+        style, _ = styles.effective(ancestor)
+        context.update((p, v) for p, v in style.items() if p.startswith("--"))
+        if style.get("color", "inherit") not in ("inherit", "unset", "currentcolor"):
+            context["color"] = style["color"]
+    inherited = {flow.parent: context}
+    flow_style, _ = styles.effective(flow)
     paints = []
     for selector, decls in styles.rules:
         if selector in ("html", ":root"):
             continue
-        base = re.sub(r"::[\w-]+|:(?:before|after|hover|focus|active)\b", "", selector)
+        base = re.sub(r"::[\w-]+|:(?:before|after|hover|focus(?:-visible|-within)?|active)\b", "", selector)
         colors = [(p, v) for p, v in decls if p.startswith(("--", "background", "border", "outline", "fill", "stroke"))
                   or p.endswith(("color", "shadow"))]
         if colors:
@@ -584,6 +663,8 @@ def diagram_problems(flow, styles, tokens):
                 applicable.extend(decls)
         applicable.extend(declarations(node.attrs.get("style", "")))
         applicable.extend((p, node.attrs[p]) for p in ("color", "fill", "stroke", "bgcolor") if p in node.attrs)
+        if node is flow and "color" in context and flow_style.get("color", "inherit") in ("inherit", "unset", "currentcolor"):
+            applicable.append(("color", context["color"]))
         overrides = {p: v for p, v in applicable if p.startswith("--")}
         local = inherited[node.parent]
         if overrides:
@@ -612,6 +693,7 @@ def diagram_problems(flow, styles, tokens):
 def keyboard_problems(document, styles):
     problems = []
     links, regions = [], []
+    labels = set()
     main = False
     viewport = False
     for node in document.elements():
@@ -623,26 +705,51 @@ def keyboard_problems(document, styles):
         if (node.tag == "a" and attrs.get("href") == "#main-content" and "skip-link" in node.tokens()
                 and attrs.get("tabindex", "0") == "0" and node.text(styles.hidden).strip()):
             links.append(node)
-        if node.tag != "table":
+        if node.tag == "table" and "table-wrap" not in node.parent.tokens():
+            problems.append("each table needs a .table-wrap parent")
+        if "table-wrap" not in node.tokens():
             continue
-        region = node.parent
-        style, _ = styles.effective(region)
-        if (styles.hidden(region) or "table-wrap" not in region.tokens() or region.attrs.get("tabindex") != "0"
-                or region.attrs.get("role") != "region" or not region.attrs.get("aria-label", "").strip()
-                or style.get("overflow-x", style.get("overflow")) not in ("auto", "scroll")):
+        style, _ = styles.effective(node)
+        label = " ".join(attrs.get("aria-label", "").casefold().split())
+        if label in labels:
+            problems.append("each .table-wrap region needs a distinct aria-label")
+        labels.add(label)
+        if (styles.hidden(node) or attrs.get("tabindex") != "0" or attrs.get("role") != "region"
+                or not label or style.get("overflow-x") not in ("auto", "scroll")):
             problems.append("each table needs a named, keyboard-focusable .table-wrap with local scrolling")
-        regions.append(region)
+        regions.append(node)
     if not viewport:
         problems.append("missing width=device-width viewport")
     if not links or not main:
         problems.append("missing skip link to main#main-content")
     for node in links + regions:
-        if not any(":focus-visible" in selector and selector_matches(selector.replace(":focus-visible", "") or "*", node)[0]
-                   and any(p == "outline" and re.search(r"\b2px\s+solid\s+var\(--ring\)", v) for p, v in decls)
-                   for selector, decls in styles.rules):
+        focused, _ = styles.effective(node, focused=True)
+        if (focused.get("outline-width") != "2px" or focused.get("outline-style") != "solid"
+                or focused.get("outline-color") != "var(--ring)"
+                or not any(":focus-visible" in s and selector_matches(s, node, focused=True)[0]
+                           and any(p.startswith("outline") for p, _ in decls) for s, decls in styles.rules)):
             problems.append("skip link and table regions need a visible :focus-visible outline")
             break
     return problems
+
+
+def summary_values(summary, styles):
+    labels = {name.casefold(): name for name in SUMMARY_FIELDS}
+    values = {}
+    for parent in (summary, *summary.elements()):
+        pending, previous = None, None
+        for child in parent.children:
+            if isinstance(child, str):
+                if not child.strip():
+                    continue
+                tag, text = "", child
+            else:
+                tag, text = child.tag, child.text(styles.hidden)
+            label = labels.get(" ".join(text.split()).rstrip(":").casefold()) if tag and tag != "dd" else None
+            if pending and not label and (previous != "dt" or tag == "dd"):
+                values[pending] = text
+            pending, previous = label, tag
+    return values
 
 
 def review_problems(document, flow, styles):
@@ -655,14 +762,18 @@ def review_problems(document, flow, styles):
         problems.append("place the decision summary before the flow")
     header = next((n for n in elements[:elements.index(summary)] if n.tag == "header"), None)
     state = header.text(lambda n: n.tag == "h1" or styles.hidden(n)).strip().lower() if header else ""
-    words = set(re.findall(r"\b(?:draft|unapproved|approved)\b", state))
-    label = re.match(r"(?:(?:plan )?(?:state|status)\s*:?\s*)?(?:blocked )?(?:draft|approved)\b", state)
-    if not label or words not in ({"approved"}, {"draft", "unapproved"}):
+    state = re.sub(r"^(?:plan )?(?:state|status)\s*:?\s*", "", state)
+    draft = re.match(r"(?:blocked\s+)?draft\s*\(\s*unapproved\s*\)", state)
+    if draft:
+        claims = re.sub(r"\b(?:not|never)\s+(?:yet\s+)?approved\b", "", state)
+        valid = not re.search(r"\bapproved\b", claims)
+    else:
+        valid = re.match(r"approved\b", state) and not re.search(r"\bunapproved\b", state)
+    if not valid:
         problems.append("state the plan state in words: Draft (unapproved), Blocked draft (unapproved), or Approved")
-    fields = re.split(r"\b(" + "|".join(SUMMARY_FIELDS) + r")\b", " ".join(summary.text(styles.hidden).split()), flags=re.I)
-    values = {k.lower(): v for k, v in zip(fields[1::2], fields[2::2])}
+    values = summary_values(summary, styles)
     for name in SUMMARY_FIELDS:
-        if not re.search(r"\w", values.get(name.lower(), "")):
+        if not re.search(r"\w", values.get(name, "")):
             problems.append(f"decision summary needs {name} with details or None")
     return problems
 
@@ -690,35 +801,55 @@ def layout_problems(document, flow, steps, rules):
             problems += theme_problems(styles, tokens, mode)
             problems += keyboard_problems(document, styles)
             problems += review_problems(document, flow, styles)
+            problems += section_problems(document, flow, styles)
             if len(steps) >= 2:
                 problems += width_problems(flow, steps, styles, width)
                 problems += diagram_problems(flow, styles, tokens)
     return list(dict.fromkeys(problems))
 
 
+def offline_css(css):
+    def unescape(match):
+        code = int(match[1], 16)
+        return chr(code) if 0 < code <= 0x10FFFF else "\ufffd"
+
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"\\([0-9a-fA-F]{1,6})\s?", unescape, css)
+    css = re.sub(r"\\([^\n])", r"\1", css)
+    return not re.search(r"""@(?:import|font-face)\b|image-set\s*\(|url\s*\((?!\s*['"]?#)""", css, re.I)
+
+
 def offline_problems(css, document):
     problems = []
-    if any(node.tag == "script" for node in document.elements()):
-        problems.append("view contains a <script> element; keep straddle-plan-visual.html script-free and offline")
-    if EXTERNAL_CSS.search(css):
-        problems.append("stylesheet references an external network resource")
+    if not offline_css(css):
+        problems.append("keep stylesheets offline; use only local fragments in CSS")
     for node in document.elements():
-        for attr in ("src", "href", "data"):
-            value = node.attrs.get(attr, "").strip()
-            if value and EXTERNAL_URL.match(value):
-                problems.append(f"<{node.tag} {attr}> references an external network resource")
-                break
+        if node.duplicates:
+            problems.append(f"<{node.tag}> has duplicate attributes: {', '.join(node.duplicates)}")
+        if node.tag in ACTIVE_ELEMENTS:
+            problems.append(f"view contains a <{node.tag}> element; keep the view static and offline")
+        if node.tag == "meta" and node.attrs.get("http-equiv", "").strip().lower() == "refresh":
+            problems.append("remove meta refresh from the offline view")
+        for attr, value in node.attrs.items():
+            if attr.startswith("on"):
+                problems.append(f"remove the {attr} event handler from <{node.tag}>")
+            if attr == "style" and not offline_css(value):
+                problems.append(f"keep <{node.tag} style> offline; use only local fragments in CSS")
+            if attr in URL_ATTRIBUTES:
+                target = re.sub(r"[\x00-\x20]+", "", value)
+                if target and not (attr in ("href", "xlink:href") and target.startswith("#")):
+                    problems.append(f"<{node.tag} {attr}> references an external network resource or active content")
     return problems
 
 
-def table_info(table):
+def table_info(table, styles):
     headers = []
     rows = []
     for tr in table.elements():
-        if tr.tag != "tr":
+        if tr.tag != "tr" or styles.hidden(tr):
             continue
         cells = [n for n in tr.children if isinstance(n, Node) and n.tag in ("td", "th")]
-        values = [" ".join(c.text().split()) for c in cells]
+        values = [" ".join(c.text(styles.hidden).split()) for c in cells]
         if any(c.tag == "td" for c in cells):
             rows.append(values)
         else:
@@ -726,7 +857,7 @@ def table_info(table):
     return headers, rows
 
 
-def section_content(parent, flow, headings):
+def section_content(parent, flow, headings, styles):
     """Yield tables and prose under their h2/h3, without leaking headings past a section."""
     if parent.tag == "section":
         headings = headings.copy()
@@ -734,19 +865,19 @@ def section_content(parent, flow, headings):
         if isinstance(child, str):
             if child.strip():
                 yield headings, child
-        elif child is flow or child.tag in ("style", "script", "head"):
+        elif child is flow or child.tag in ("style", "script", "head") or styles.hidden(child):
             continue
         elif child.tag == "h2":
-            headings[:] = [child.text().lower(), ""]
+            headings[:] = [child.text(styles.hidden).lower(), ""]
         elif child.tag == "h3":
-            headings[1] = child.text().lower()
+            headings[1] = child.text(styles.hidden).lower()
         elif child.tag == "table":
             yield headings, child
         else:
-            yield from section_content(child, flow, headings)
+            yield from section_content(child, flow, headings, styles)
 
 
-def section_problems(document, flow):
+def section_problems(document, flow, styles):
     problems = []
 
     ownership_table = None
@@ -755,7 +886,7 @@ def section_problems(document, flow):
     risk_texts = []
     notification_texts = []
 
-    for headings, content in section_content(document, flow, ["", ""]):
+    for headings, content in section_content(document, flow, ["", ""], styles):
         risk = any(re.search(r"\brisk\s+control", h) for h in headings)
         notification = any(re.search(r"\b(?:notifications?|webhooks?|fifo|polling|retry)\b", h) for h in headings)
         if isinstance(content, str):
@@ -766,7 +897,7 @@ def section_problems(document, flow):
             continue
 
         table = content
-        headers, rows = table_info(table)
+        headers, rows = table_info(table, styles)
         has_file_col = any(re.search(r"\b(?:file|files|path|paths|owner|owning)\b", h) for h in headers)
         has_step_col = any(re.search(r"\b(?:step|steps|transition|transitions|operation|operations|state|status)\b", h)
                            for h in headers)
@@ -791,7 +922,7 @@ def section_problems(document, flow):
             risk_texts.append(" ".join(" ".join(row) for row in rows))
 
         if notification or any(
-            re.search(r"\b(?:notification|webhook|fifo|polling|retry)\b", h) for h in headers
+            re.search(r"\b(?:notifications?|webhooks?|fifo|polling|retry)\b", h) for h in headers
         ):
             row_body = " ".join(" ".join(row) for row in rows)
             if row_body:
@@ -855,7 +986,6 @@ def check(html):
     problems += layout_problems(document, flow, steps, rules)
     problems += color_problems(rules, document)
     problems += offline_problems(css, document)
-    problems += section_problems(document, flow)
     if problems:
         return "FAIL\n" + "".join(f"- {p}\n" for p in problems)
     most = max(len([w for w in s.text().split() if re.search(r"[A-Za-z0-9]", w)]) for s in steps)

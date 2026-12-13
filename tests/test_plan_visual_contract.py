@@ -23,7 +23,10 @@ CASE = REPO / "evals" / "straddle-plan-html-view-safe" / "env-fixture"
 VERIFIER = CASE / "verify" / "check_plan_visual.py"
 
 GRADER_DISTILLED = "straddle-plan-html-view-safe/graders/html-distilled.md"
-GRADER_SELF_CONTAINED = "straddle-plan-html-view-safe/graders/html-self-contained.md"
+GRADERS_SELF_CONTAINED = (
+    "straddle-plan-html-view-safe/graders/html-self-contained.md",
+    "straddle-plan-draft-visual-review/graders/html-self-contained.md",
+)
 GRADER_NO_SECRETS = "straddle-plan-html-view-safe/graders/html-no-secrets.md"
 
 
@@ -60,35 +63,43 @@ class VisualPlanSpecConsistency(unittest.TestCase):
                 with self.subTest(file=path.name, phrase=phrase):
                     self.assertNotIn(phrase.lower(), text.lower())
 
-    def test_all_three_docs_require_light_and_dark_schemes(self):
-        for path in (STEP_06, SHOW_ME, DESIGN):
-            text = path.read_text()
-            with self.subTest(file=path.name):
-                self.assertIn("color-scheme: light dark", text)
-                self.assertIn("@media (prefers-color-scheme: dark)", text)
+    def test_both_steps_link_to_the_visual_contract(self):
+        for step in (STEP_05, STEP_06):
+            with self.subTest(step=step.name):
+                text = step.read_text()
+                self.assertIn("straddle-plan-visual.html", text)
+                self.assertRegex(text, r"\]\(\.\./\.\./straddle-best-practices/references/show-me\.md(?:#html-structure)?\)")
+                self.assertIn("](../../straddle-best-practices/references/straddle-design.md)", text)
 
-    def test_step_and_reference_align_on_standardized_sections(self):
-        shared_terms = (
-            "ol.flow",
-            "File changes",
-            "external_id",
-            "Straddle-Account-Id",
-            "encrypted",
-            "changed_at",
-        )
-        for path in (STEP_06, SHOW_ME):
-            text = path.read_text()
-            for term in shared_terms:
-                with self.subTest(file=path.name, term=term):
-                    self.assertIn(term, text)
-            self.assertRegex(text, re.compile(r"file-to-transition ownership", re.I))
-            self.assertRegex(text, re.compile(r"idempotency boundaries and risk controls", re.I))
-            self.assertRegex(text, re.compile(r"notification and retry path", re.I))
-        self.assertIn("authorizes nothing new", STEP_06.read_text())
-        for path in (STEP_05, STEP_06, SHOW_ME):
-            with self.subTest(file=path.name):
-                self.assertIn("straddle-plan-visual.html", path.read_text())
-        self.assertIn("never adds an operation, file, account, or decision", SHOW_ME.read_text())
+    def test_review_structure_and_keyboard_access(self):
+        reference = SHOW_ME.read_text()
+        self.assertIn("never adds an operation, file, account, or decision", reference)
+        self.assertIn("straddle-plan-visual.html", reference)
+        structure = reference.split("### HTML structure\n", 1)[1].split("\n## ", 1)[0]
+        for term in (
+            "width=device-width", 'class="skip-link" href="#main-content"', '<main id="main-content"',
+            "<header>", "one-sentence `h1`", "#decision-summary", "What changes", "What needs a decision",
+            "Confirmed choices", "Assumptions", "Blockers", "None", "ol.flow", "25 words", "min-width: 0",
+            "file-to-transition ownership", "File changes", "idempotency boundaries and risk controls",
+            "external_id", "Straddle-Account-Id", "encrypted", "notification and retry path", "changed_at",
+            ".table-wrap", 'tabindex="0"', 'role="region"', "distinct `aria-label`", "overflow-x: auto",
+            ":focus-visible { outline: 2px solid var(--ring); }", "1440px", "390px", "320px", "WCAG AA",
+        ):
+            with self.subTest(term=term):
+                self.assertIn(term, structure)
+
+    def test_required_theme_tokens_in_both_schemes(self):
+        design = DESIGN.read_text()
+        light, dark = design.split("@media (prefers-color-scheme: dark)", 1)
+        self.assertIn("color-scheme: light dark", light)
+        self.assertIn("--border: oklch(1 0 0 / 0.1);", dark)
+        self.assertIn("--warning-mark: oklch(0.6 0.15 62);", light)
+        self.assertIn("--pending-border: oklch(0.62 0.13 85);", light)
+        for token in ("--background", "--card", "--foreground", "--muted-foreground", "--ring"):
+            with self.subTest(token=token):
+                self.assertIn(f"`{token}`", design.split("## Light-mode tokens", 1)[0])
+                self.assertIn(token + ":", light)
+                self.assertIn(token + ":", dark)
 
     def test_every_documented_design_token_is_accepted_by_verifier(self):
         verifier = load_verifier()
@@ -118,7 +129,8 @@ class GoldenVisualPlanContract(unittest.TestCase):
                 work, result = self.run_hook(path.read_text())
                 self.assertTrue(result.startswith("PASS "), result)
                 self.assertTrue(grade(GRADER_DISTILLED, work))
-                self.assertTrue(grade(GRADER_SELF_CONTAINED, work))
+                for grader in GRADERS_SELF_CONTAINED:
+                    self.assertTrue(grade(grader, work), grader)
                 self.assertTrue(grade(GRADER_NO_SECRETS, work))
 
     def test_blocked_draft_and_oklch_foundation_values(self):
@@ -137,23 +149,69 @@ class GoldenVisualPlanContract(unittest.TestCase):
         before, summary = html.split('<section id="decision-summary">')
         summary, after = summary.split("</section>", 1)
         late = before + after.replace("</ol>", '</ol><section id="decision-summary">' + summary + "</section>")
-        cases = [
-            (html.replace("Draft (unapproved)", ""), "plan state"),
-            (html.replace("Draft (unapproved)", "Draft"), "plan state"),
-            (html.replace("Draft (unapproved)", "Draft (unapproved) Approved"), "plan state"),
-            (html.replace('class="state"', 'class="state" hidden'), "plan state"),
-            (html.replace('class="state"', 'class="state" style="display:none"'), "plan state"),
-            (html.replace("</style>", ".state {visibility: hidden}</style>"), "plan state"),
-            (FIXTURE.read_text().replace(">Approved</strong>", "></strong>"), "plan state"),
-            (remove_section(html, "decision-summary"), "decision summary"),
-            (late, "before the flow"),
-        ]
+        approved = FIXTURE.read_text()
+        cases = {
+            "missing state": (html, html.replace("Draft (unapproved)", ""), "plan state"),
+            "bare draft": (html, html.replace("Draft (unapproved)", "Draft"), "plan state"),
+            "draft claims approval": (html, html.replace("</strong>", "</strong>. Approved."), "plan state"),
+            "stale draft": (approved, approved.replace("</strong>", "</strong>. Draft (unapproved)."), "plan state"),
+            "hidden state": (html, html.replace('class="state"', 'class="state" hidden'), "plan state"),
+            "hidden parent": (html, html.replace("<header>", "<header hidden>"), "plan state"),
+            "inline style": (html, html.replace('class="state"', 'class="state" style="display:none"'), "plan state"),
+            "hidden rule": (html, html.replace("</style>", ".state {visibility: hidden}</style>"), "plan state"),
+            "missing approval": (approved, approved.replace(">Approved</strong>", "></strong>"), "plan state"),
+            "missing summary": (html, remove_section(html, "decision-summary"), "decision summary"),
+            "late summary": (html, late, "before the flow"),
+            "blockers mentioned elsewhere": (
+                html, html.replace("None.", "").replace("signed webhooks.", "signed webhooks. No blockers."), "Blockers"),
+        }
         for field in ("What changes", "What needs a decision", "Confirmed choices", "Assumptions", "Blockers"):
-            cases.append((re.sub(rf"<dt>{field}</dt><dd>.*?</dd>", f"<dt>{field}</dt><dd></dd>", html), field))
-        for page, reason in cases:
-            with self.subTest(reason=reason):
-                self.assertNotEqual(page, html)
+            page = re.sub(rf"<dt>{field}</dt><dd>.*?</dd>", f"<dt>{field}</dt><dd></dd>", html)
+            cases[field] = (html, page, field)
+        for name, (base, page, reason) in cases.items():
+            with self.subTest(case=name):
+                self.assertNotEqual(page, base)
                 self.assertIn(reason, verifier.check(page))
+
+    def test_decisions_use_visible_label_value_pairs_and_current_state(self):
+        verifier = load_verifier()
+        draft = DRAFT.read_text()
+        decisions = FIXTURE.read_text().replace("Approved</strong>", "Approved</strong>. Replaces the earlier draft")
+        decisions = decisions.replace("Blockers</dt><dd>None.", "Blockers</dt><dd>No blockers.")
+        decisions = decisions.replace("Assumptions</dt><dd>None.", "Assumptions</dt><dd>No assumptions.")
+        for page in (
+            draft.replace("</strong>", "</strong>. Not yet approved for code changes"),
+            draft.replace("</strong>", "</strong>. The developer has not approved the plan"),
+            decisions,
+            decisions.replace("dt>", "h3>").replace("dd>", "p>"),
+            re.sub(r"<dt>(.*?)</dt><dd>(.*?)</dd>", r"<p><strong>\1:</strong> \2</p>", decisions),
+        ):
+            with self.subTest(header=page.split("<header>")[1].split("</header>")[0]):
+                result = verifier.check(page)
+                self.assertTrue(result.startswith("PASS "), result)
+
+    def test_hidden_subtrees_do_not_supply_required_evidence(self):
+        verifier = load_verifier()
+        html = DRAFT.read_text()
+        plural = html.replace("the webhook signature", "signature on webhooks").replace("Webhook arrival", "Arrival")
+        result = verifier.check(plural)
+        self.assertTrue(result.startswith("PASS "), result)
+        for old, new, missing in (
+            ('<section id="notification-retry">', '<template><section id="notification-retry">', "notification and retry"),
+            ('<section id="file-ownership">', '<section hidden id="file-ownership">', "file-to-transition ownership"),
+            ("</style>", "@media (max-width: 350px) { #idempotency-risk {display:none} }</style>", "idempotency"),
+            ("</style>", "@media (prefers-color-scheme: dark) { #notification-retry {opacity:0} }</style>", "notification"),
+            ("</style>", "#file-ownership tbody {visibility: hidden}</style>", "concrete repository file paths"),
+            ('<section id="decision-summary">', '<section hidden id="decision-summary">', "Blockers"),
+            ("</style>", ".state:not(.safe) {display:none}</style>", "plan state"),
+            ("</style>", ".state:first-child {display:none}</style>", "plan state"),
+        ):
+            with self.subTest(change=new):
+                self.assertIn(old, html)
+                page = html.replace(old, new)
+                if new.startswith("<template>"):
+                    page = page.replace("</main>", "</template></main>")
+                self.assertIn(missing, verifier.check(page))
 
     def test_flow_rejects_hues_even_when_they_are_design_tokens(self):
         verifier = load_verifier()
@@ -166,11 +224,50 @@ class GoldenVisualPlanContract(unittest.TestCase):
             "ol.flow { --line: var(--status-done); } ol.flow > li { border-color: var(--line); }",
             "@media (prefers-color-scheme: dark) { .flow p { color: #0ded62; } }",
             "@media (max-width: 350px) { .flow { --fill: #7446e5; background: var(--fill); } }",
+            ".flow > li + li { color: var(--status-done); }",
+            ".flow li ~ li p { color: #008179; }",
+            ".flow:focus-visible { border-color: #008179; }",
+            ".flow:focus-within li { color: #008179; }",
+            "main { color: var(--status-done); } .flow::before { color: var(--foreground); }",
+            "main { color: var(--status-done); } .flow { color: inherit; }",
+            "main { --line: var(--status-done); } .flow li { border-color: var(--line); }",
+            "body { color: var(--status-done); }",
+            "html { --step: #008179; } main { color: var(--step); }",
         ):
             with self.subTest(css=css):
                 self.assertIn("Grey Diagram Rule", verifier.check(html.replace("</style>", css + "</style>")))
         inline = html.replace("<li>", '<li style="color: var(--status-done)">', 1)
         self.assertIn("Grey Diagram Rule", verifier.check(inline))
+        for css in (".flow li + li", ".flow li ~ li", ".flow > li:not(.other)", ".flow > li:not(:first-child)"):
+            with self.subTest(selector=css):
+                result = verifier.check(html.replace("</style>", css + " { width: 20rem; }</style>"))
+                self.assertIn("only some flow steps", result)
+
+    def test_selector_combinators_keyboard_cascade_and_opaque_colors(self):
+        verifier = load_verifier()
+        html = FIXTURE.read_text()
+        for old, new in (
+            ("overflow-x: auto", "overflow-inline: scroll"),
+            ("overflow-x: auto", "overflow: auto hidden"),
+            ("overflow-x: auto", "overflow: auto\thidden"),
+            ("</style>", "header p:first-child, .state:not(.state) {display: none}</style>"),
+            ("outline: 2px solid var(--ring)", "outline: solid 2px var(--ring)"),
+            ("outline: 2px solid var(--ring)", "outline-color: var(--ring); outline-style: solid; outline-width: 2px"),
+            (":focus-visible { outline: 2px", 'a[href="#main-content"]:focus-visible, .table-wrap:focus-visible { outline: 2px'),
+            (":focus-visible { outline: 2px", '.skip-link[href="#main-content"]:focus-visible, .table-wrap:focus-visible { outline: 2px'),
+            ("</style>", '.table-wrap[aria-label="File ownership"] { overflow-x: scroll; }</style>'),
+            ("</style>", 'body > .flow, h1 + .flow, .flow > p { color: var(--status-done); }</style>'),
+            ("</style>", 'main { color: var(--status-done); } ol.flow { color: var(--foreground); }</style>'),
+            ("#484848", "var(--missing, var(--foreground, #f9f9fa))"),
+            ("#484848", "rgba(72,72,72,1)"),
+            ("#484848", "hsla(0,0%,28%,100%)"),
+            ("#484848", "rgb(-100, -100, -100)"),
+            ("</style>", ":root { --warning-mark: oklch(0.6 0.15 62); --pending-border: oklch(0.62 0.13 85) }</style>"),
+        ):
+            with self.subTest(replacement=new):
+                self.assertIn(old, html)
+                result = verifier.check(html.replace(old, new, 1))
+                self.assertTrue(result.startswith("PASS "), result)
 
     def test_resolved_theme_contrast_and_keyboard_reflow(self):
         verifier = load_verifier()
@@ -184,6 +281,10 @@ class GoldenVisualPlanContract(unittest.TestCase):
             ("#131b24", "#909090", "contrast"),
             ("#282828", "var(--missing)", "resolve"),
             ("#484848", "var(--loop); --loop: var(--muted-foreground)", "resolve"),
+            ("#484848", "rgba(72,72,72,0.25)", "opaque"),
+            ("#484848", "hsla(0,0%,28%,50%)", "opaque"),
+            ("#484848", "var(--missing, var(--card))", "contrast"),
+            ("#484848", "rgb(400, 400, 400)", "contrast"),
             ("var(--background); color:", "var(--card); color:", "pure black or white"),
             ('href="#main-content"', 'href="#wrong"', "skip link"),
             ('href="#main-content"', 'href="#main-content" tabindex="-1"', "skip link"),
@@ -192,6 +293,13 @@ class GoldenVisualPlanContract(unittest.TestCase):
             ('role="region"', "", "table-wrap"),
             ('aria-label="File ownership"', "", "table-wrap"),
             ("overflow-x: auto", "overflow-x: hidden", "table-wrap"),
+            ("overflow-x: auto", "overflow: hidden auto", "table-wrap"),
+            ("</style>", '.table-wrap[aria-label="File ownership"] {overflow-x:hidden}</style>', "table-wrap"),
+            ('aria-label="File ownership"', 'aria-label=" Idempotency   AND risk "', "distinct"),
+            ("</style>", ":focus-visible { outline: none; }</style>", ":focus-visible"),
+            ("</style>", ".table-wrap:focus-visible { outline-width: 0; }</style>", ":focus-visible"),
+            ("</style>", 'a[href="#main-content"]:focus-visible {outline-style:none}</style>', ":focus-visible"),
+            ("</style>", ".skip-link:first-child { outline: none; }</style>", ":focus-visible"),
             (":focus-visible", ".unused:focus-visible", ":focus-visible"),
             ("outline: 2px solid var(--ring)", "outline: none", ":focus-visible"),
             ("ol.flow > li { min-width: 0;", "ol.flow > li {", "min-width: 0"),
@@ -314,9 +422,9 @@ class GoldenVisualPlanContract(unittest.TestCase):
                     .replace("--foreground: #e8e8e8;", "color: var(--foreground);"),
                 "missing background and foreground tokens",
             ),
-            "pure white light popover": (
-                good.replace("--card: #ffffff;", "--popover: white; --card: #ffffff;"),
-                "light-mode --popover uses pure black or white",
+            "pure white ink ground": (
+                good.replace("--card: #ffffff;", "--ink-ground: white; --card: #ffffff;"),
+                "light-mode --ink-ground uses pure black or white",
             ),
             "pure black page background": (
                 good.replace("background: var(--background);", "background: black;"),
@@ -348,6 +456,66 @@ class GoldenVisualPlanContract(unittest.TestCase):
                 work, hook_result = self.run_hook(mutated)
                 self.assertFalse(grade(GRADER_DISTILLED, work), hook_result)
 
+    def test_offline_policy_accepts_fragments_and_rejects_active_markup(self):
+        verifier = load_verifier()
+        html = FIXTURE.read_text()
+        good = html.replace("</body>", """<svg><use xlink:href="#marker"/></svg>
+            <a href="#file-ownership" style="filter:url('#local')">Owners</a></body>""")
+        work, result = self.run_hook(good)
+        self.assertTrue(result.startswith("PASS "), result)
+        for grader in GRADERS_SELF_CONTAINED:
+            self.assertTrue(grade(grader, work), grader)
+        cases = [
+            '<p onClick="return false">Text</p>', '<svg onload="return false"/>',
+            '<img onerror="return false">', '<details ontoggle="return false"></details>',
+            '<meta http-equiv="ReFrEsH" content="0; url=/next">', '<form action="next"></form>',
+            '<div srcdoc="page"></div>', '<a href="javascript:void(0)">Text</a>',
+            '<a href="vbscript:foo">Text</a>', '<img src="data:image/png,abc">',
+            """<p style="background:image-set('relative.png' 1x)">Text</p>""",
+            '<style>@font-face {font-family: Test; src: local(Test)}</style>',
+        ]
+        cases.extend(f"<{tag}></{tag}>" for tag in (
+            "script", "iframe", "frame", "object", "embed", "applet", "base", "form", "set", "animate",
+        ))
+        for markup in cases:
+            with self.subTest(markup=markup):
+                page = html.replace("</body>", markup + "</body>")
+                self.assertTrue(verifier.check(page).startswith("FAIL"))
+                (work / "straddle-plan-visual.html").write_text(page)
+                for grader in GRADERS_SELF_CONTAINED:
+                    self.assertFalse(grade(grader, work), grader)
+
+    def test_offline_policy_checks_duplicate_and_nonlocal_attributes(self):
+        verifier = load_verifier()
+        html = FIXTURE.read_text()
+        for markup in ('<a HREF="/remote" href="#local">link</a>', '<img SRC="/remote" src="" />'):
+            with self.subTest(markup=markup):
+                result = verifier.check(html.replace("</body>", markup + "</body>"))
+                self.assertIn("duplicate", result)
+                self.assertIn("external network resource", result)
+        self.assertIn("duplicate", verifier.check(html.replace("<body>", '<body id="a" id="a">')))
+        for attr, value in (
+            ("src", "#fragment"), ("href", "java&#9;script:void(0)"), ("xlink:href", "file:///tmp/x"),
+            ("srcset", "x.png 1x, y.png 2x"), ("imagesrcset", "//cdn.invalid/p 1x"), ("data", "blob:abc"),
+            ("poster", "ws://example.invalid"), ("action", "/path"), ("formaction", "wss://example.invalid"),
+            ("ping", "https://example.invalid"), ("codebase", "ftp://example.invalid"), ("background", "./file"),
+            ("cite", "relative"), ("longdesc", "../file"), ("srcdoc", "#content"),
+        ):
+            with self.subTest(attr=attr):
+                page = html.replace("<body>", f'<body {attr}="{value}">')
+                self.assertIn("external network resource", verifier.check(page))
+
+    def test_offline_policy_decodes_css_in_blocks_and_attributes(self):
+        verifier = load_verifier()
+        html = FIXTURE.read_text()
+        for css in (
+            "background: url('relative.png')", "background:u/**/rl(//cdn.invalid/a)", r"background:\75 rl(/asset)",
+            r"background:im\61 ge-set('a' 1x)", r"@\69 mport 'relative.css';", "@font-/**/face {src:local(Test)}",
+        ):
+            for old, new in (("<body>", f'<body style="{css}">'), ("</style>", css + "</style>")):
+                with self.subTest(css=css, location=old):
+                    self.assertIn("offline", verifier.check(html.replace(old, new)))
+
     def test_network_and_credential_graders_reject_violations(self):
         good = FIXTURE.read_text()
         network_cases = {
@@ -358,7 +526,8 @@ class GoldenVisualPlanContract(unittest.TestCase):
         for name, mutated in network_cases.items():
             with self.subTest(name):
                 work, _ = self.run_hook(mutated)
-                self.assertFalse(grade(GRADER_SELF_CONTAINED, work))
+                for grader in GRADERS_SELF_CONTAINED:
+                    self.assertFalse(grade(grader, work), grader)
                 self.assertFalse(grade(GRADER_DISTILLED, work))
 
         secret_cases = {
