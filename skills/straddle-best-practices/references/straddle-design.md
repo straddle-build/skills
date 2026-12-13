@@ -1,212 +1,177 @@
 # Straddle design for generated views
 
-Source: `straddleio/design` (internal Straddle repository), commit `678810309d6da1c3778640e2bf7de0a0d10fb1e6` (2026-09-29), vendored 2026-10-01. Kept: the light-mode values of the color, type, radius, spacing and shadow tokens from `DESIGN.md` and `styles/tokens.css`, the font stacks from `styles/fonts.css`, and these `DESIGN.md` sections verbatim: two paragraphs of Overview, the Colors role list, Typography, Layout, Elevation & Depth, Shapes, Generated-design failures, and Do's and Don'ts. Left out: the expressive palette (`PALETTE.md`), the token workflow (`THEMING.md`), and the component, Storybook, Tailwind and design-sync instructions, none of which a single generated file can use. Everything from "Overview" down is the source text unchanged. "In a generated view", "Light-mode tokens", "Dark-mode tokens", and "Type roles" are Straddle's adaptation for show-me.
+Build one offline HTML file for the developer reviewing the plan. Lead with what changes and what needs a decision. Keep exact file paths, API names, account scope, and retry rules available for review. Never invent facts to fill a section.
+
+This portable subset comes from `straddleio/design` 6.8.0 at `2556610a12859bebdfe0d16f5d7e604314a3b570`. Version 6.9.0 at `cb542d9` has identical design sources: `DESIGN.md` 2.6.0, `styles/tokens.css`, `styles/palette.css`, `styles/straddle-typography.css`, and `styles/fonts.css`. The CSS below resolves aliases and palette calculations so the file needs no private packages, build step, or network connection.
 
 ## In a generated view
 
-A show-me HTML view is one self-contained file, so it can't install Straddle components or Tailwind. The source's rules to use Straddle components and not to hand-paint with hex values don't apply to it: write plain semantic HTML with one inline `<style>` that declares the token values below once, and use them by name. Treat the other verbatim rules as follows:
+Follow the [HTML structure](show-me.md#html-structure) for the plan review. Use one inline `<style>`. Define `--background`, `--card`, `--foreground`, `--muted-foreground`, and `--ring` in both themes. Copy other tokens only if the view uses them. Use `var()` for their roles. Load Geist and Geist Mono only if installed locally. Use the system fallbacks otherwise. No `@font-face`, imports, external URLs, scripts, or remote assets.
 
-- Support both light and dark color schemes offline. Declare `color-scheme: light dark` on `:root`, use the light-mode tokens below as the default, and override them inside `@media (prefers-color-scheme: dark)` with the dark-mode cool-slate tokens below.
-- In light mode, the page sits on `--background` with faintly warm paper surfaces above it: `--card` for raised content, `--field` for inputs, `--table-header` for table headers. In dark mode, the page sits on a cool-slate `--background` with raised surfaces stepping up in lightness (`--table-header`, `--card`, `--popover`, `--field`). Never pure white or black surfaces.
-- Terminal Green (`--primary`, `--cta-primary`) marks actions and checked or focused controls only. A read-only view usually has none, so it shows little or no green. Links are underlined `--link` ink. Spark Green is a brand moment a generated view doesn't need.
-- Status hues mark operational state only, always beside the status text.
-- Fonts come from the stacks below: Geist only when it's installed locally, otherwise the system face. No `@font-face`, and no fonts, styles, scripts or images from the network.
-- Every amount, ID, external ID, row number and timestamp uses a data role in `--font-mono` with `font-variant-numeric: tabular-nums`.
-- No gradients, glass, glow, ornamental shadows, emoji, decorative icons or illustration.
+- Keep the page and primary tables on `--background`, never pure white or black. Use `--table-header` and soft `--border-row` hairlines. Put the decision summary in a recessed `--well` or on the page. A bounded object such as a flow step can use `--card` with a hairline and `--shadow-card`. White is correct for the light card. Never nest cards or wrap a table or a whole section in a card.
+- Follow the Nesting Corners Rule. Step down from 8px cards to 6px controls and 5px badges. Use 4, 8, 12, 16, 24, and 32px gaps. Keep a heading closer to its content than to the preceding section.
+- Follow the Grey Diagram Rule. Draw funds-flow (`ol.flow`), architecture, and lifecycle diagrams in neutral greys and ink. Use `--card`, `--well`, `--border`, `--foreground`, and `--muted-foreground`. Keep every node, connector, marker, and label neutral. No status fills, brand accents, or product hues in the flow.
+- State the plan status in words. Show human status labels in neutral ink. Pair any colored mark with text or a distinct shape so status never relies on color alone. Print a raw API status like `on_hold` verbatim in neutral mono. Keep product hues for the assigned products, not states, amounts, or decoration.
+- Underline `--link` text. Primary actions use ink in light mode and Terminal Green in dark mode. A read-only plan has no approval button. Reserve Spark Green for a dark-mode brand mark, never focus, status, or text. Omit gradients, glow, decorative icons, and motion.
 
 ## Light-mode tokens
+
+Use the Foundation hex values for the page, ink, marks, and products. The remaining colors come from the semantic tokens.
 
 ```css
 :root {
   color-scheme: light dark;
-  /* Surface ladder, lowest to highest */
-  --sidebar: #f2f2f2;              /* app frame and nav rail */
-  --background: #fdfdfd;           /* page */
-  --table-header: oklch(0.986 0.0024 92);
-  --card: #fefdfb;                 /* raised content, faintly warm */
-  --popover: #fffffd;              /* overlays */
-  --field: #fffffd;                /* inputs */
-  --muted: #eeede9;
-  --secondary: #dfdeda;            /* secondary actions */
-  /* Ink */
+  --background: #f9f9fa;
+  --card: #ffffff;
+  --well: #f2f4f5;
+  --table-header: oklch(0.986 0.00144 250);
+  --ink-ground: #0e1824;
+  --on-ink: oklch(0.97 0.01 250);
+  --foreground-strong: #13161a;
   --foreground: #282828;
-  --muted-foreground: #555555;
-  --secondary-foreground: #282828;
-  --link: #23211e;                 /* underlined neutral ink */
-  /* Terminal Green: actions and interactive controls only */
-  --cta-primary: oklch(0.32 0.06 165);  /* primary action at rest */
-  --primary: #00684a;              /* primary action hover, checked controls, default badge */
-  --primary-foreground: #f8f5ee;
-  --ring: oklch(0.5 0.1 165);      /* focus ring for actions and fields */
-  --accent-brand: #00ed64;         /* Spark Green, rare brand moment */
-  /* Achromatic washes */
-  --selected: oklch(0.27 0 0 / 0.08);
-  --row-hover: oklch(0.27 0 0 / 0.05);
-  /* Status, one meaning each, never color alone */
+  --muted-foreground: #484848;
+  --border: oklch(0.18 0.03 255 / 0.1);
+  --border-row: oklch(0.18 0.03 255 / 0.06);
+  --hairline: 1px;
+  --shadow-card: 0 0 1.5px oklch(0.18 0.03 255 / 0.035), 0 2px 5px oklch(0.18 0.03 255 / 0.05);
+  --primary: oklch(0.17 0.016 250);
+  --primary-foreground: oklch(0.97 0.01 90);
+  --ring: oklch(0.17 0.016 250);
+  --link: oklch(0.25 0.006 85);
+  --accent-brand: #077952;
+  --status-idle: #909090;
+  --status-preparing: #4295de;
+  --status-in-flight: #b38b00;
+  --status-done: #15a563;
+  --status-attention: #e07300;
+  --status-failed: #ed4a49;
+  --status-stopped: #9484e2;
   --success: oklch(0.54 0.14 150);
-  --warning: oklch(0.74 0.15 78);
+  --warning: oklch(0.67 0.18 57);
+  --warning-text: oklch(0.5 0.11 78);
   --info: oklch(0.52 0.104 235);
   --destructive: oklch(0.54 0.22 27);
-  --badge-neutral-bg: #f4f3f1;     /* status chip: neutral mono chip with a colored dot */
-  --badge-default-bg: #00684a;
-  --badge-default-fg: #eef8f3;
-  /* Depth and shape */
-  --shadow-raised: 0 1px 2px 0 oklch(0.21 0.012 265 / 0.05), 0 2px 6px -1px oklch(0.21 0.012 265 / 0.05);
-  --radius-badge: 4px;
-  --radius-control: 8px;           /* buttons, inputs */
-  --radius-card: 12px;
-  --radius-container: 16px;
-  /* Spacing: 4px base, 8px rhythm */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 12px;
-  --space-lg: 16px;
-  --space-xl: 24px;
-  --space-2xl: 32px;
-  --control-height: 36px;
-  /* Type */
+  --destructive-text: oklch(0.5 0.2 27);
+  --badge-success-bg: oklch(0.9356 0.0196 150);
+  --badge-success-fg: oklch(0.42 0.11 150);
+  --badge-warning-bg: oklch(0.95 0.04 80);
+  --badge-warning-fg: oklch(0.32 0.06 70);
+  --badge-info-bg: oklch(0.95 0.025 235);
+  --badge-info-fg: oklch(0.3 0.06 235);
+  --badge-error-bg: oklch(0.9448 0.0264 27);
+  --badge-error-fg: oklch(0.47 0.19 27);
+  --tone-pay-by-bank: #077952;
+  --tone-identity: #bc3b32;
+  --tone-bridge: #008179;
+  --tone-bedrock: #0072be;
+  --tone-watchtower: #a2429c;
+  --tone-embed: #7446e5;
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-badge: 5px;
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 ```
 
-## Dark-mode tokens
+On a light `--well`, use these darker status marks for contrast. Add `data-slot="well"` to the recessed element. Keep the standard marks on the page and in dark mode.
 
 ```css
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Cool-slate surface ladder, lowest to highest */
-    --sidebar: #0f1318;              /* app frame and nav rail */
-    --background: #141920;           /* page */
-    --table-header: oklch(0.24 0.014 255);
-    --card: #1c232d;                 /* raised content, stepped up in lightness */
-    --popover: #232b37;              /* overlays */
-    --field: #232b37;                /* inputs */
-    --muted: #28313f;
-    --secondary: #313b4b;            /* secondary actions */
-    /* Ink */
-    --foreground: #e7ecf2;
-    --muted-foreground: #a5b1c2;
-    --secondary-foreground: #e7ecf2;
-    --link: #dce4ee;                 /* underlined neutral ink */
-    /* Terminal Green: actions and interactive controls only */
-    --cta-primary: oklch(0.62 0.12 162);  /* primary action at rest */
-    --primary: #1f9d74;              /* primary action hover, checked controls, default badge */
-    --primary-foreground: #0b1411;
-    --ring: oklch(0.68 0.12 162);    /* focus ring for actions and fields */
-    --accent-brand: #00ed64;         /* Spark Green, rare brand moment */
-    /* Achromatic washes */
-    --selected: oklch(0.95 0 0 / 0.10);
-    --row-hover: oklch(0.95 0 0 / 0.06);
-    /* Status, one meaning each, never color alone */
-    --success: oklch(0.72 0.14 150);
-    --warning: oklch(0.82 0.14 78);
-    --info: oklch(0.72 0.11 235);
-    --destructive: oklch(0.70 0.19 27);
-    --badge-neutral-bg: #252e3a;     /* status chip: neutral mono chip with a colored dot */
-    --badge-default-bg: #1f9d74;
-    --badge-default-fg: #0b1411;
-    /* Depth */
-    --shadow-raised: 0 1px 2px 0 oklch(0.05 0.01 255 / 0.35), 0 4px 12px -2px oklch(0.05 0.01 255 / 0.45);
+@media (prefers-color-scheme: light) {
+  [data-slot="well"] {
+    --muted-foreground-3: oklch(0.52 0.004 250);
+    --tone-blue: oklch(0.54 0.146 248);
+    --tone-violet: oklch(0.54 0.225 290);
+    --warning-mark: oklch(0.6 0.15 62);
+    --pending-border: oklch(0.62 0.13 85);
+    --status-idle: var(--muted-foreground-3);
+    --status-preparing: var(--tone-blue);
+    --status-in-flight: var(--pending-border);
+    --status-done: var(--success);
+    --status-attention: var(--warning-mark);
+    --status-failed: var(--destructive);
+    --status-stopped: var(--tone-violet);
   }
 }
 ```
 
+## Dark-mode tokens
+
+Override the light defaults on the same root. Keep the ink ground, its text, and the primary foreground in both themes.
+
+```css
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a1016;
+    --card: #131b24;
+    --well: #060a0f;
+    --table-header: oklch(0.176 0.026 250);
+    --foreground-strong: #f3f5f8;
+    --foreground: #e8e8e8;
+    --muted-foreground: #c4c4c4;
+    --border: oklch(1 0 0 / 0.1);
+    --border-row: oklch(1 0 0 / 0.045);
+    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3);
+    --primary: #077952;
+    --ring: oklch(0.96 0.008 90);
+    --link: oklch(0.88 0.006 270);
+    --accent-brand: #0ded62;
+    --status-idle: #ababab;
+    --status-preparing: #008aed;
+    --status-in-flight: #e9c025;
+    --status-done: #00a15b;
+    --status-attention: #e47100;
+    --status-failed: #ed4a49;
+    --status-stopped: #8869f2;
+    --success: oklch(0.74 0.15 156);
+    --warning: oklch(0.75 0.17 56);
+    --warning-text: var(--warning);
+    --info: oklch(0.68 0.13 232);
+    --destructive: oklch(0.64 0.2 25);
+    --destructive-text: oklch(0.72 0.16 25);
+    --badge-success-bg: oklch(0.3 0.045 150);
+    --badge-success-fg: oklch(0.76 0.15 156);
+    --badge-warning-bg: oklch(0.3 0.05 88);
+    --badge-warning-fg: oklch(0.88 0.1 88);
+    --badge-info-bg: oklch(0.3 0.045 250);
+    --badge-info-fg: oklch(0.83 0.085 250);
+    --badge-error-bg: oklch(0.3 0.05 27);
+    --badge-error-fg: oklch(0.74 0.16 25);
+    --tone-pay-by-bank: #00c661;
+    --tone-identity: #f57567;
+    --tone-bridge: #00bcb1;
+    --tone-bedrock: #54a7f2;
+    --tone-watchtower: #d180ca;
+    --tone-embed: #a191f1;
+  }
+}
+```
+
+## Color roles
+
+Use a product mark or swatch only beside the product it identifies. Pay by Bank uses green, Identity coral, Bridge aqua, Bedrock blue, Watchtower magenta, and Embed violet. Keep unlisted products neutral. `--status-*` colors are for marks, not body text. Use `--status-attention` for a decision that needs a person and `--status-done` for a completed step. Use the paired badge inks and fills together, never a warning or destructive fill as text.
+
 ## Type roles
 
-| Role | Font | Size / weight / line height | Use |
-| --- | --- | --- | --- |
-| heading-1 | sans | 30px / 400 / 1.13, letter-spacing -0.044rem | the one `h1` |
-| title | sans | 24px / 400 / 1.333 | section titles |
-| section | sans | 20px / 400 / 1.4 | sub-sections |
-| body | sans | 16px / 400 / 1.5 | reading text |
-| body-medium | sans | 16px / 500 / 1.5 | emphasis |
-| caption | sans | 14px / 400 / 1.43 | supporting text |
-| label | sans | 12px / 500 / 1.4 | field and column labels |
-| badge | mono | 11px / 500 / 1.4 | status chips |
-| data-large | mono, tabular | 24px / 500 / 1.2, letter-spacing -0.031rem | a decisive amount |
-| data-body | mono, tabular | 16px / 400 / 1.4 | values in text |
-| data-small | mono, tabular | 13px / 500 / 1.4 | table values, IDs |
-| data-micro | mono, tabular | 11px / 500 / 1.4, letter-spacing 0.031rem | dense metadata |
+Use Geist for words. Set headings in sentence case at weight `500` with `text-wrap: balance`. Put no kickers, eyebrows, or category pills above them. Use `text-wrap: pretty` on prose.
 
-## Overview
+| Role | Size / weight / line height | Treatment |
+| --- | --- | --- |
+| Page title | 28px / 500 / 1.15 | Sans, `-0.03em`, strong ink |
+| Section | 18px / 500 / 1.333 | Sans, `-0.012em` |
+| Body | 16px / 400 / 1.5 | Sans, 500 for emphasis |
+| Caption | 13px / 400 / 1.5 | Sans, muted ink |
+| Label | 12px / 500 / 1.4 | Sans |
+| Data in prose | 16px / 400 / 1.4 | Mono, tabular |
 
-Design Straddle product interfaces as working payment infrastructure. The primary users move money, investigate exceptions, onboard accounts, review risk, and operate systems where mistakes have consequences. The interface must make the next task, current state, critical amounts, and exceptional conditions easy to find without hiding the audit record.
+Use `--font-mono` with `font-variant-numeric: tabular-nums` for paths, endpoints, headers, codes, IDs, and raw timestamps. Preserve spelling and case. Outside tables, use mono for amounts, rates, and counts too.
 
-Precise, calm, technical, and trustworthy are earned through intact facts, obvious hierarchy, efficient repeated work, unambiguous state, and consistent actions. Do not imitate a generic SaaS dashboard, marketing page, or decorative fintech skin.
+Follow the Table Rule. Set body cells on one 13px baseline, including code. Reserve Geist Mono for verbatim machine strings. Right-align human dates, amounts, rates, and counts in tabular Geist Sans under matching headers. Left-align text. Give the lead column medium weight.
 
-## Colors
+## Reflow and keyboard access
 
-- Terminal Green is the single action and interactive-control color. Primary buttons rest on dark green in light mode and lighten to Terminal Green on hover. Checked controls, focus rings, and default badges share it. Success remains a separate status hue.
-- Spark Green is the reserved brand accent. Use it for a small, deliberate brand moment, never as routine text, selection, focus, or status.
-- Selection and row hover use achromatic washes. Links use underlined neutral ink. Actions and fields focus green; choice controls focus blue.
-- Success, warning, information, and destructive hues keep one operational meaning. Pair color with text, shape, position, or an icon so color is never the only signal.
-- Light mode is a neutral page with faintly warm surfaces. Dark mode is a native cool-slate ladder. Preserve the relationship from background to card to popover and field.
+Use a viewport meta tag with `width=device-width`, landmarks, one `h1`, ordered headings, and semantic tables. Start with a `.skip-link` to `#main-content`. Keep reading order in the markup. Set `min-width: 0` on grid and flex children. Stack the flow before labels collide.
 
-Background is the page, including standalone pages. The app frame and nav rail use sidebar. Rail hover and selection share one fill.
+Keep wide tables flat. Give each `.table-wrap` a distinct `aria-label`, `tabindex="0"`, `role="region"`, and `overflow-x: auto`. Keep the lead column visible. Pin it only where the remaining space fits the longest identifier. Keep paths, identifiers, and short labels intact with `white-space: nowrap`. Let prose wrap at word boundaries. Limit `overflow-wrap: anywhere` to long strings outside tables. Don't hide page overflow.
 
-## Typography
-
-Use the published typography roles rather than raw font sizes.
-
-- Geist handles headings, reading, navigation, labels, and controls.
-- Geist Mono is the data voice. Apply a `text-data-*` role to every amount, payment ID, paykey, routing number, account identifier, and timestamp. Use tabular numerals for aligned comparisons.
-- Geist Mono also handles badges, code, commands, paths, and compact technical markers.
-- Headings state the task, state change, or decision in sentence case. Avoid decorative eyebrows and generic headings such as “Overview” when a concrete statement is available.
-- CSS never changes case; API values such as `on_hold` render as returned.
-- Equivalent values and peer labels use the same role, size, weight, line height, and numeric treatment. Do not resize a value because its string is longer.
-
-Keep body text readable. Rewrite before shrinking. Hierarchy also comes from role, spacing, and grouping.
-
-## Layout
-
-Straddle supports dense operational screens. Compact means repeated work stays efficient; cramped means labels, controls, or values collide or become hard to scan.
-
-Use the 4px base and 8px working rhythm exposed by the system. Let one owner set each gap. Align toolbars, forms, repeated rows, and actions to shared edges and baselines. Give wide evidence, including dense tables and charts, enough width before adding a prose rail or another card.
-
-On narrow screens, preserve task order rather than desktop geometry. Move the primary action with the object it affects, stack comparisons that no longer scan, and use local table scrolling only when reordering or simplifying columns would damage lookup. Never hide page overflow to conceal a layout failure.
-
-## Elevation & Depth
-
-Depth communicates function:
-
-- **Raised:** cards and floating panels cast a soft shadow with no border in both themes; dark also steps them up in lightness.
-- **Flat:** tables and the page stay on the ground. Header tone and row hover define structure, not dividers. Do not wrap a table in a raised card.
-- **Field:** inputs rest on the lightest filled surface with a slight lift and no border. Hover adds an edge. Disabled fields sit in a recessed wash.
-
-Separate surfaces with elevation and spacing, not lines. A stroke marks an operable control or a focus or invalid state. Never nest cards.
-
-## Shapes
-
-Keep shapes crisp and engineered. Controls and inputs use the published 8px radius, cards use 12px, and larger containers may use 16px. Badges stay near-rectangular at 4px. Reserve fully rounded shapes for avatars, switches, and true pills.
-
-Equivalent objects use the same radius. Do not turn ordinary metadata into rounded capsules.
-
-## Generated-design failures
-
-Reject these recurring outputs:
-
-- **Generic SaaS dashboard:** A centered heading, decorative summary cards, and equal panels replace the actual operational task.
-- **Card quilt:** Every section, metric, table, and note receives its own raised container, flattening hierarchy and wasting space.
-- **Marketing hero in a tool:** Oversized copy or ornamental numbers delay the queue, form, record, or action the user opened the page to use.
-- **Status confetti:** Colorful badges, pills, or icons decorate ordinary metadata and weaken the meaning of true operational states.
-- **One-font flattening:** Amounts, identifiers, timestamps, labels, and prose share one treatment, making financial data harder to scan.
-- **Decorative data:** Charts, progress bars, or large values appear without a decision, honest scale, unit, comparator, or exact record.
-- **Palette leakage:** Expressive colors replace semantic action, status, focus, selection, or link roles.
-- **Desktop squeeze:** A desktop split is compressed onto mobile, or page overflow is hidden instead of recomposing the task.
-- **Motion fog:** Broad transitions, repeated reveals, or hover movement compete with reading and repeated keyboard work.
-
-## Do's and Don'ts
-
-- **Do** preserve the task, facts, and audit record before refining presentation.
-- **Do** use Straddle components, semantic roles, and published typography utilities.
-- **Do** set every amount, identifier, routing number, paykey, and timestamp in the Geist Mono data voice.
-- **Do** keep tables flat, cards raised, fields filled, and overlays distinct.
-- **Do** reserve Terminal Green for actions and checked controls, Spark Green for rare brand emphasis, and status hues for their named state.
-- **Do** keep product density efficient and responsive task order explicit.
-- **Don't** nest cards, wrap tables in cards, or use repeated metric boxes when aligned text or one composed comparison is clearer.
-- **Don't** hand-paint components with hex values, built-in Tailwind palette colors, or raw expressive colors inside reusable product UI.
-- **Don't** use pure black or white surfaces, decorative gradients, glass effects, ornamental shadows, or glow as a substitute for hierarchy.
-- **Don't** use badges for ordinary labels, color as the only state cue, or icons as decoration.
-- **Don't** animate ordinary UI over 300ms, use `transition: all`, or animate repeated keyboard actions.
-- **Don't** invent customer facts, product behavior, approvals, urgency, or claims to fill an information gap.
+Check 1440px, 390px, and 320px in light and dark mode. Tab to the skip link and each scroll region. Use `:focus-visible { outline: 2px solid var(--ring); }` on both. Check WCAG AA contrast against each actual background, at least 4.5:1 for normal text and 3:1 for large text, status marks, and focus rings. Verify that the whole page fits without sideways scrolling.

@@ -1,7 +1,7 @@
 # Step 1: Begin
 
 - **Needs:** the developer's request and `straddle-integration-plan.md` at the repository root.
-- **Tools:** Read, Glob, Grep; Bash only for the offline checks below, the plan approval hash, `straddle --version`, and `straddle auth status --agent`. Edit only for the two approval lines in the plan's Status section, as [Recorded approval](#recorded-approval) says. No other writes, and no command that can reach Straddle, including `straddle doctor`.
+- **Tools:** Read, Glob, Grep; Bash only for the offline checks below, the plan approval hash, `straddle --version`, and `straddle auth status --agent`. Edit only for the two approval lines in the plan's Status section and, when recording that approval, an existing `straddle-plan-visual.html`, as [Recorded approval](#recorded-approval) says. No other writes, and no command that can reach Straddle, including `straddle doctor`.
 - **Next:** [02-sources.md](02-sources.md).
 
 Print:
@@ -41,7 +41,9 @@ grep -v -e '^- Plan state:' -e '^- Approval:' straddle-integration-plan.md | { s
 - **Accept** a recorded approval, including one from an earlier session, only when the state is `Approved` and the command prints the recorded hash.
 - **Reject** `Approved` with no `Approval` line or with a different hash. The plan changed after approval, or the approval was never recorded. Say so, and treat the plan as unapproved until the developer approves the current file.
 - **Record** an approval when the plan has no valid one and the developer approves the current plan in this conversation, in their own words. In a reopened Wizard session, that approval must come after the reopen message. Before step 2, set `Plan state: Approved`, run the command, and write the `Approval` line with today's date, their words, `recorded by straddle-integrate`, and the hash. Change nothing else in the plan.
+- **Refresh an existing view** when you record an approval. Integrate never creates a visual file. If `straddle-plan-visual.html` already exists at the repository root when Integrate records an approval of `straddle-integration-plan.md`, update the view in place with Edit before step 2. It must match the approved Markdown plan and show **Approved** with no draft label, as [HTML structure](../../straddle-best-practices/references/show-me.md#html-structure) and [straddle-design.md](../../straddle-best-practices/references/straddle-design.md) say. If the update fails, report the failure, print `STRADDLE_ABORT` with that reason, and go to [step 7](07-handoff.md). Never continue with a Draft view beside an Approved plan.
 - **Refuse to accept or record** on a plan whose state is `Blocked`, or that has an `Unresolved` item affecting a file it lists or a write it plans. This holds even when the developer says yes, and even when a recorded approval's hash matches, because an approval never clears a blocker. Name the items, treat the plan as not approved, and hand off to the skill that wrote the plan to resolve them.
+- **Refuse to accept or record** on a plan with `Plan origin: adopted` while any `Decisions` row still has source `inferred from <file:line>` or `assumption`. This holds even when a recorded approval's hash matches, because Plan treats that plan as unapproved until the developer confirms those rows. Name the rows, treat the plan as not approved, and hand off to [straddle-plan](../../straddle-plan/SKILL.md).
 
 Keep the hash the command printed as this run's plan hash. Step 7 writes it into `straddle-integration-report.md`, and Test and the Straddle Wizard use it to tell which plan a report belongs to. When no approval was accepted or recorded, the plan hash is `none (plan not approved)`.
 

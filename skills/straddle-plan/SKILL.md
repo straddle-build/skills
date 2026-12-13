@@ -1,13 +1,13 @@
 ---
 name: straddle-plan
-description: Write or refresh a source-backed straddle-integration-plan.md before any Straddle code change or sandbox resource creation. Use when a developer wants to plan, scope, or design a Straddle integration (Pay by Bank, charges, payouts, Bridge, paykeys, direct, SaaS, or marketplace platforms), asks which SDK, headers, notification path, or tests they need, or after straddle-setup reports ready. Plan asks one question at a time, explains the tradeoff, recommends an answer, and records each decision in the plan. It only describes future writes.
+description: Write or refresh a source-backed straddle-integration-plan.md before any Straddle code change or Sandbox resource creation. Use when a developer wants to plan, scope, or design a Straddle integration (Pay by Bank, charges, payouts, Bridge, paykeys, direct, SaaS, or marketplace platforms), asks which SDK, headers, notification path, or tests they need, or after straddle-setup reports ready. Use it to review the plan visually in straddle-plan-visual.html before approval, record explicit plan approval, revise or correct a plan, or check an existing plan's approval status. Plan asks one question at a time, explains the tradeoff, recommends an answer, and records each decision in the plan. It only describes future writes.
 metadata:
   version: 0.1.0
 ---
 
 # Straddle Plan
 
-Write or refresh `straddle-integration-plan.md` in the application repository. The plan names the files, SDK methods, account rules, notification path, tests, and every future Sandbox write before anyone changes code.
+Write or revise `straddle-integration-plan.md` in the application repository, asking one question at a time. The plan names the files, SDK methods, account rules, notification path, tests, and every future Sandbox write before anyone changes code. Show `straddle-plan-visual.html` for review before approval. Record explicit approval of the Markdown plan, check an existing approval, or clear it when the developer requests a correction.
 
 Read [straddle-best-practices](../straddle-best-practices/SKILL.md) first. Its rules on credentials, account scope, idempotency, the fourteen excluded operations, notifications, and tools apply to the plan and are cited there rather than copied.
 
@@ -15,7 +15,10 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 
 ## Boundaries
 
-- Plan writes only `straddle-integration-plan.md` and at most one companion view, `straddle-plan-visual.html`, at the repository root. In adopt mode, step 5 writes the view for `wizard adopt`, when the developer requests it, or to replace an earlier view. Mark it Draft and Unapproved. Outside adopt mode, write HTML only after explicit developer approval in step 6. Plan never edits application code, installs packages, or changes configuration.
+- Plan writes only `straddle-integration-plan.md` and its self-contained view, `straddle-plan-visual.html`, at the repository root. Save both before asking for approval, with or without Wizard. Never open a browser or another app without explicit developer permission. Plan never edits application code, installs packages, or changes configuration.
+- Read any existing plan first. If `Plan origin: adopted` and any Decisions row has source `inferred from <file:line>` or `assumption`, treat even an `Approved` plan as unapproved. Return to [step 1](steps/01-decisions.md) before checking the hash or continuing a Wizard program.
+- For an `Approved` plan with no requested changes, check [Recorded approval](../straddle-integrate/steps/01-begin.md#recorded-approval) with only its hash command. If the plan is unblocked and the hash matches, skip the interview. Restore a missing or stale Approved view with [show-me.md](../straddle-best-practices/references/show-me.md#html-structure). Confirm the approval without asking again or rewriting it. Direct Plan stops. A Wizard program continues only to its next eligible listed skill.
+- A correction or invalid approval voids the old approval immediately. Before revising the plan or asking a question, clear the recorded approval and replace any Approved view as [step 1](steps/01-decisions.md#before-asking-anything) directs. Repeat steps 3 to 5 after settling changes. Opening the view or confirming interview answers authorizes nothing.
 - No remote writes. Plan never creates, deletes, unmasks, or reveals anything, and never runs a bootstrap. It may read the Docs MCP and the installed SDK source.
 - Plan finds the facts in the repository, the installed SDK, and the references before asking for decisions. It doesn't pick the integration type, SDK, or notification path for the developer.
 - Never launch Wizard or a second agent. When invoked directly, stop after approval unless the developer asks to continue.
@@ -27,8 +30,8 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 2. [steps/02-sources.md](steps/02-sources.md): read the repository, the installed SDK source, and the current Straddle docs.
 3. [steps/03-write-plan.md](steps/03-write-plan.md): write the plan from [references/plan-template.md](references/plan-template.md).
 4. [steps/04-review.md](steps/04-review.md): check the plan file against the rules and fix it.
-5. [steps/05-handoff.md](steps/05-handoff.md): summarize and show the integration shape and files to change with [show-me.md](../straddle-best-practices/references/show-me.md). In adopt mode, present the draft baseline for confirmation. Print the handoff marker and wait for review.
-6. [steps/06-show-me.md](steps/06-show-me.md): only after a `draft` handoff and the developer's explicit approval of the current plan, record that approval in the plan and show it visually (or refresh an adopted draft `straddle-plan-visual.html` to reflect the approved baseline) with [show-me.md](../straddle-best-practices/references/show-me.md).
+5. [steps/05-handoff.md](steps/05-handoff.md): save the Draft visual before approval, give its local path, and summarize what changes and what needs a decision inline. Print the handoff and wait for review.
+6. [steps/06-show-me.md](steps/06-show-me.md): only after a `draft` handoff and explicit developer approval of the current, unblocked Markdown plan, record its approval hash and refresh `straddle-plan-visual.html` to Approved. Each Sandbox write still needs its own preview and approval.
 
 Each step file lists what it needs, its allowed tools, the next step, and its summary and marker.
 

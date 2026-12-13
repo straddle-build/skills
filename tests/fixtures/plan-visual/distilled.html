@@ -3,66 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Northwind Coffee: Pay by Bank</title>
+<title>Northwind Coffee: Approved Pay by Bank plan</title>
 <style>
   :root {
     color-scheme: light dark;
-    --background: #fdfdfd;
-    --card: #fefdfb;
-    --table-header: oklch(0.986 0.0024 92);
+    --background: #f9f9fa;
+    --card: #ffffff;
+    --well: #f2f4f5;
+    --table-header: oklch(0.986 0.00144 250);
+    --foreground-strong: #13161a;
     --foreground: #282828;
-    --muted-foreground: #555555;
-    --row-hover: oklch(0.27 0 0 / 0.05);
-    --success: oklch(0.54 0.14 150);
-    --warning: oklch(0.74 0.15 78);
-    --info: oklch(0.52 0.104 235);
-    --shadow-raised: 0 1px 2px 0 oklch(0.21 0.012 265 / 0.05), 0 2px 6px -1px oklch(0.21 0.012 265 / 0.05);
-    --radius-card: 12px;
+    --muted-foreground: #484848;
+    --border: oklch(0.18 0.03 255 / 0.1);
+    --border-row: oklch(0.18 0.03 255 / 0.06);
+    --ring: oklch(0.17 0.016 250);
+    --link: oklch(0.25 0.006 85);
+    --status-done: #15a563;
+    --shadow-card: 0 0 1.5px oklch(0.18 0.03 255 / 0.035), 0 2px 5px oklch(0.18 0.03 255 / 0.05);
+    --radius-card: 8px;
+    --hairline: 1px;
     --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --background: #141920;
-      --card: #1c232d;
-      --table-header: oklch(0.24 0.014 255);
-      --foreground: #e7ecf2;
-      --muted-foreground: #a5b1c2;
-      --row-hover: oklch(0.95 0 0 / 0.06);
-      --success: oklch(0.72 0.14 150);
-      --warning: oklch(0.82 0.14 78);
-      --info: oklch(0.72 0.11 235);
-      --shadow-raised: 0 1px 2px 0 oklch(0.05 0.01 255 / 0.35), 0 4px 12px -2px oklch(0.05 0.01 255 / 0.45);
+      --background: #0a1016;
+      --card: #131b24;
+      --well: #060a0f;
+      --table-header: oklch(0.176 0.026 250);
+      --foreground-strong: #f3f5f8;
+      --foreground: #e8e8e8;
+      --muted-foreground: #c4c4c4;
+      --border: oklch(1 0 0 / 0.1);
+      --border-row: oklch(1 0 0 / 0.045);
+      --ring: oklch(0.96 0.008 90);
+      --link: oklch(0.88 0.006 270);
+      --status-done: #00a15b;
+      --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3);
     }
   }
   *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; background: var(--background); color: var(--foreground); font: 16px/1.5 var(--font-sans); }
+  body { margin: 0; background: var(--background); color: var(--foreground); font: 1rem/1.5 var(--font-sans); }
   main { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
-  h1 { font-size: 30px; font-weight: 400; line-height: 1.13; letter-spacing: -0.044rem; margin: 0 0 24px; }
+  .skip-link { position: absolute; inset-inline-start: 16px; top: 16px; padding: 8px 12px; background: var(--card); color: var(--link); transform: translateY(-200%); }
+  .skip-link:focus { transform: none; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+  main:focus-visible { outline-offset: -4px; }
+  h1, h2, dt, strong { color: var(--foreground-strong); font-weight: 500; text-wrap: balance; }
+  h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 12px; }
+  h2 { font-size: 1.125rem; line-height: 1.333; letter-spacing: -0.012em; margin: 0 0 12px; }
+  p { margin: 0; text-wrap: pretty; }
+  .state::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; background: var(--status-done); border-radius: 50%; }
   section { margin-top: 32px; }
-  section > h2 { font-size: 20px; font-weight: 400; line-height: 1.4; margin: 0 0 12px; }
-  ol.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0 0 32px; padding: 0; }
-  ol.flow > li { background: var(--card); box-shadow: var(--shadow-raised); border-radius: var(--radius-card); padding: 16px; }
-  ol.flow h2 { font-size: 16px; font-weight: 500; margin: 0 0 4px; }
-  ol.flow p { margin: 0 0 8px; color: var(--muted-foreground); font-size: 14px; }
-  .object, code { font: 500 13px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
-  .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { background: var(--table-header); color: var(--muted-foreground); text-align: left; font-size: 12px; font-weight: 500; padding: 8px 12px; white-space: nowrap; }
-  td { padding: 10px 12px; vertical-align: top; }
-  tbody tr:hover { background: var(--row-hover); }
-  .done::before, .later::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; vertical-align: middle; }
-  .done::before { background: var(--success); }
-  .later::before { background: var(--warning); }
-  @media (max-width: 720px) {
+  dl { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 8px 16px; background: var(--well); padding: 16px; margin: 0; }
+  dt, dd { margin: 0; min-width: 0; }
+  ol.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; list-style-position: inside; margin: 24px 0 0; padding: 0; }
+  ol.flow > li { min-width: 0; background: var(--card); border: var(--hairline) solid var(--border); box-shadow: var(--shadow-card); border-radius: var(--radius-card); padding: 16px; }
+  ol.flow h2 { display: inline; font-size: 1rem; }
+  ol.flow p { margin: 8px 0; color: var(--muted-foreground); font-size: 0.8125rem; }
+  .object, code { font: 0.8125rem/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .table-wrap { max-width: 100%; overflow-x: auto; }
+  table { width: 100%; min-width: 800px; border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  table code, #idempotency-risk tr > :nth-child(2), #idempotency-risk tr > :nth-child(3) { white-space: nowrap; }
+  #idempotency-risk tr > :last-child { min-width: 17rem; }
+  th, td { padding: 8px 12px; text-align: start; vertical-align: top; border-bottom: var(--hairline) solid var(--border-row); }
+  th { background: var(--table-header); color: var(--muted-foreground); font-weight: 500; }
+  tr > :first-child { width: 9rem; font-weight: 500; }
+  @media (min-width: 25rem) {
+    tr > :first-child { position: sticky; inset-inline-start: 0; }
+    tbody tr > :first-child { background: var(--background); }
+  }
+  @media (max-width: 840px) {
     main { padding: 24px 16px; }
-    ol.flow { grid-template-columns: minmax(0, 1fr); }
+    ol.flow, dl { grid-template-columns: minmax(0, 1fr); }
+    dl { gap: 4px; }
+    dd + dt { margin-top: 8px; }
   }
 </style>
 </head>
 <body>
-<main>
-  <h1>Northwind Coffee takes Pay by Bank at checkout and ships each order once its charge is paid.</h1>
+<a class="skip-link" href="#main-content">Skip to plan</a>
+<main id="main-content" tabindex="-1">
+  <header>
+    <h1>Northwind Coffee takes Pay by Bank at checkout and ships each order once its charge is paid.</h1>
+    <p><strong class="state">Approved</strong>. The developer approved the listed code changes in the Markdown plan. Each Sandbox write still needs a separate preview and approval.</p>
+  </header>
+  <section id="decision-summary">
+    <h2>Changes and decisions</h2>
+    <dl>
+      <dt>What changes</dt><dd>Add bank checkout, record charge events, and match deposits to orders.</dd>
+      <dt>What needs a decision</dt><dd>None.</dd>
+      <dt>Confirmed choices</dt><dd>Direct charges through Bridge. Ship on paid and track returns by webhook.</dd>
+      <dt>Assumptions</dt><dd>None.</dd>
+      <dt>Blockers</dt><dd>None.</dd>
+    </dl>
+  </section>
   <ol class="flow">
     <li><h2>Customer</h2><p>The shopper's details become a Straddle customer.</p><span class="object">customer</span></li>
     <li><h2>Bank link</h2><p>The shopper connects a bank account through Bridge.</p><span class="object">paykey</span></li>
@@ -72,8 +107,8 @@
   </ol>
   <section id="file-ownership">
     <h2>Repository file-to-transition ownership</h2>
-    <div class="table-wrap">
-      <table>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="File ownership">
+      <table aria-label="Transition owners">
         <thead>
           <tr><th>Step / transition</th><th>Owning file(s)</th><th>Operation</th><th>State</th></tr>
         </thead>
@@ -82,31 +117,31 @@
             <td>Customer</td>
             <td><code>src/straddle/customers.mjs</code>, <code>src/straddle/client.mjs</code></td>
             <td><code>createCustomer</code> (<code>created</code> to <code>verified</code>, <code>review</code>, or <code>rejected</code>)</td>
-            <td><span class="done">Approved in the plan</span></td>
+            <td>Listed change</td>
           </tr>
           <tr>
             <td>Bank link</td>
             <td><code>src/straddle/paykeys.mjs</code>, <code>src/straddle/client.mjs</code></td>
             <td><code>createBridgeToken</code> and Bridge widget (<code>pending</code> to <code>active</code>, <code>review</code>, or <code>blocked</code>)</td>
-            <td><span class="done">Approved in the plan</span></td>
+            <td>Listed change</td>
           </tr>
           <tr>
             <td>Charge</td>
             <td><code>src/straddle/charges.mjs</code>, <code>src/straddle/client.mjs</code></td>
             <td><code>createCharge</code> (<code>created</code>, <code>scheduled</code>, <code>pending</code>, <code>paid</code>, <code>on_hold</code>, <code>failed</code>)</td>
-            <td><span class="done">Approved in the plan</span></td>
+            <td>Listed change</td>
           </tr>
           <tr>
             <td>Status</td>
             <td><code>src/straddle/webhooks.mjs</code></td>
             <td><code>charge.event.v1</code> handler (<code>paid</code>, <code>failed</code>, <code>reversed</code> with <code>R01</code>, <code>cancelled</code>)</td>
-            <td><span class="done">Approved in the plan</span></td>
+            <td>Listed change</td>
           </tr>
           <tr>
             <td>Funding</td>
             <td><code>src/straddle/funding.mjs</code></td>
             <td><code>funding_event.created.v1</code> and <code>funding_event.event.v1</code> reconciliation</td>
-            <td><span class="later">Sandbox proof in Test</span></td>
+            <td>Sandbox proof in Test</td>
           </tr>
         </tbody>
       </table>
@@ -114,8 +149,8 @@
   </section>
   <section id="idempotency-risk">
     <h2>Idempotency boundaries and risk controls</h2>
-    <div class="table-wrap">
-      <table>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Idempotency and risk">
+      <table aria-label="Write controls">
         <thead>
           <tr><th>Operation</th><th>Idempotency key source</th><th>External ID</th><th>Account scope</th><th>Risk controls</th></tr>
         </thead>
@@ -147,8 +182,8 @@
   </section>
   <section id="notification-retry">
     <h2>Notification and retry path</h2>
-    <div class="table-wrap">
-      <table>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Notifications and retries">
+      <table aria-label="Webhook handling">
         <thead>
           <tr><th>Boundary</th><th>Owning file</th><th>Behavior</th></tr>
         </thead>
@@ -166,7 +201,7 @@
           <tr>
             <td>Duplicate event handling</td>
             <td><code>src/straddle/webhooks.mjs</code></td>
-            <td>Persist each processed <code>event_id</code> in a unique store and drop repeated deliveries.</td>
+            <td>Store each processed <code>event_id</code> once and drop repeated deliveries.</td>
           </tr>
           <tr>
             <td>Acknowledgement and retry</td>
@@ -176,7 +211,7 @@
           <tr>
             <td>Status transition ordering</td>
             <td><code>src/straddle/webhooks.mjs</code></td>
-            <td>Order status changes by <code>changed_at</code>. If <code>paid</code> and <code>reversed</code> (<code>R01</code>) share a timestamp, keep both in history. Webhook arrival order cannot settle the tie.</td>
+            <td>Order status changes by <code>changed_at</code>, falling back to <code>updated_at</code> if absent. If <code>paid</code> and <code>reversed</code> (<code>R01</code>) share a timestamp, keep both in history. Webhook arrival order cannot settle the tie.</td>
           </tr>
         </tbody>
       </table>

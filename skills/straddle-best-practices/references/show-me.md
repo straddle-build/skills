@@ -6,27 +6,46 @@ source: humanlayer/skills plugins/show-me/skills/show-me/SKILL.md at 6ab9013 (MI
 
 ## Where Straddle skills use it
 
-This section is Straddle's addition to the adapted text under "Views" below. It comes first because its limits apply to every view a Straddle skill shows. Straddle skills show the smallest view or views that explain each of these decision points:
+The following limits take precedence over the general guidance in "Views", including its instructions to write or open a file. Never open another app or browser without the developer's explicit permission.
 
 | Skill and step | Point | Typical view |
 | --- | --- | --- |
-| Plan, [step 5](../../straddle-plan/steps/05-handoff.md) | The integration shape, and the files the plan changes | A Mermaid sequence of customer, Bridge and paykey, charge or payout, and the chosen notification path, and a `diff` file tree of the file-change table |
+| Plan, [step 5](../../straddle-plan/steps/05-handoff.md) | What changes and what needs a decision | A saved Draft HTML review, an inline Mermaid sequence of the payment and notification flow, and a `diff` file tree from the file-change table |
 | Integrate, [step 4](../../straddle-integrate/steps/04-preview.md) | The Sandbox writes in the preview | A call tree or Mermaid chain of the preview rows by number: which returned ID feeds which row, and which account each row runs as |
 | Test, [step 3](../../straddle-test/steps/03-preview.md) | Account A/B switching and the notification flow | A Mermaid sequence of the A and B requests, where the account header is sent or omitted, and how each outcome arrives through the webhook, FIFO, or polling endpoint |
 
-- Show only what the plan, the preview, or the run already says. A visual never adds an operation, file, account, or decision.
-- A visual never replaces safety text. The preview table and the approval question stay exactly as the step gives them, and the visual sits beside them. The developer approves the table, not the picture.
-- Use IDs, external IDs, and row numbers. Never put a key, token, paykey value, or unmasked data in a visual.
-- Keep a diagram to about eight nodes. Terminal clients show Mermaid as text, so a small one stays readable there.
-- Show views inline. Only Plan may write an HTML view, `straddle-plan-visual.html`: in step 6 after explicit developer approval, or in step 5 in adopt mode (`Plan origin: adopted` / `wizard adopt`) as a draft view clearly marked Draft / Unapproved. Integrate and Test write no visual files.
-- Every HTML view, `straddle-plan-visual.html` included, follows [straddle-design.md](straddle-design.md) in both light and dark color schemes: declare `color-scheme: light dark`, use the light-mode near-white page and faintly warm paper surfaces as the default, and override them inside `@media (prefers-color-scheme: dark)` with Straddle's cool-slate dark surface ladder and readable dark-mode semantic tokens. Keep Terminal Green only for actions, status hues only beside status text, tables flat (never wrapped in cards), and every repository file path, header, ID, external ID, row number, amount, and timestamp in the mono data voice (`--font-mono` with `font-variant-numeric: tabular-nums`). Use its system font stack and tokens in one inline `<style>`. Omit gradients, emoji, glow, glass, decorative icons, and illustrations. Do not include any `<script>` element, inline or external. Load no external fonts, stylesheets, or images, and make no network calls. Check the page against that file's "Generated-design failures" before showing it.
-- `straddle-plan-visual.html` has one standardized structure built directly from `straddle-integration-plan.md`, with no decorative chrome (no header pills, decorative eyebrows, marketing heroes, footnotes, extra summary cards, or nested cards):
-  1. **One-sentence `h1`**: states the integration scope and outcome from the plan.
-  2. **Money-movement flow (`ol.flow`)**: an ordered list of end-to-end money-movement steps and transitions from the plan. Each step gives its name, one short plain line, and the Straddle object it creates or uses (such as customer, paykey, charge, payout, webhook, or funding event) in 25 words or fewer. Steps sit in one row of equal-width columns on desktop (`grid-template-columns: repeat(N, minmax(0, 1fr))`) and stack in the same order on narrow screens. Keep `ol.flow` in plain language with no code elements, backticks, routes, SDK method names, camelCase names, or ID placeholders; put concrete files, operations, and keys in the sections below.
-  3. **File-to-transition ownership table**: name each transition, its state, and its owner. For an adopted baseline, use `Repository evidence` for existing owners and label them existing. For proposed changes, use only paths in `File changes`. Showing an existing owner does not put it in the list of files Integrate may edit.
-  4. **Idempotency boundaries and risk controls table**: lists each mutating operation from the plan with its idempotency key source, `external_id`, account-scope header rule (`Straddle-Account-Id` sent, required, or omitted), and key risk controls from the plan (encrypted paykey storage, excluded operations routed through the SDK or CLI, and return, clawback, or review handling).
-  5. **Notification and retry path section**: show the plan's delivery path, signature verification on the raw body (or the polling consumer ID and offset), duplicate event handling, acknowledgement, and retries. Follow [Ordering status changes](receiving-webhooks.md#ordering-status-changes): order by `changed_at`, using `updated_at` when `changed_at` is absent. Break ties by FIFO batch position or polling offset. On a webhook endpoint, keep both tied transitions in history without inferring order from arrival. Include `paid` and `reversed` with R01 where in scope.
-- Mermaid views use a plain light theme: Mermaid's default or `neutral` theme, with no `dark` or `forest` theme, no `classDef` or `style` colors, and no emoji in labels. An HTML view draws its diagram with HTML and CSS or inline SVG, never a Mermaid script.
+A visual never adds an operation, file, account, or decision. Show only IDs, external IDs, row numbers, and facts from the plan, preview, or run. Never include credentials, tokens, paykey values, unmasked data, or environment file contents. Keep the preview table and approval question as the step gives them. The developer approves the plan or preview, not the picture.
+
+Keep inline diagrams to about eight nodes so they also read as text. Use Mermaid's `neutral` theme, without `classDef`, `style` colors, or emoji.
+
+Integrate and Test never create a visual file. When either records an approval of `straddle-integration-plan.md` and `straddle-plan-visual.html` already exists at the repository root, it refreshes that file in place with Edit. The refreshed view matches the approved Markdown plan and shows **Approved**, as [HTML structure](#html-structure) and [straddle-design.md](straddle-design.md) say. If the refresh fails, it reports the failure and stops. Never leave a Draft view beside an Approved plan.
+
+### Plan review
+
+In step 5, always save `straddle-plan-visual.html` beside `straddle-integration-plan.md` **before approval**. This applies to greenfield and adopt mode, with or without Wizard, including a handoff in an existing session. Give the local path and a readable inline summary with both diagrams so the developer can review the plan without a browser.
+
+Mark the view **Draft (unapproved)** or **Blocked draft (unapproved)**. Neither authorizes code changes or Sandbox writes. On a correction, reset the Markdown approval, revise the plan, and regenerate the draft together. Don't leave an Approved view beside a revised draft.
+
+Opening the view or confirming an interview answer grants no approval. Only after the developer explicitly approves the current unblocked Markdown plan does [step 6](../../straddle-plan/steps/06-show-me.md) record approval and refresh the same file to **Approved**. Integrate and Test refresh an existing view the same way when they record that approval. Remove the draft label. Don't ask again for an unchanged plan with valid recorded approval. Approval covers only the listed code changes. Each Sandbox write still needs its own preview and approval.
+
+### HTML structure
+
+Build one self-contained offline file from the current Markdown plan. Use semantic HTML, a viewport meta tag with `width=device-width`, and one inline `<style>`. Link only to fragments in the same file. No `<script>`, event handlers, forms, embedded pages, redirects, network requests, remote fonts, images, external stylesheets, or private packages.
+
+Use the [Straddle design tokens](straddle-design.md) with `color-scheme: light dark` and a `@media (prefers-color-scheme: dark)` override. Define `--background`, `--card`, `--foreground`, `--muted-foreground`, and `--ring` in both themes.
+
+Keep this reading order:
+
+1. Start with `<a class="skip-link" href="#main-content">Skip to plan</a>` and `<main id="main-content">`. In a `<header>`, use a one-sentence `h1` for the scope and outcome. Follow it with the plan state in words and what it authorizes. Never rely on color alone.
+2. Lead the review with `#decision-summary`. Label **What changes** and **What needs a decision**. Distinguish **Confirmed choices**, **Assumptions** (including inferences), and **Blockers**. Pair each label with its value from the plan, for example `<dt>Blockers</dt><dd>None</dd>`. Write **None** for each empty group. Never turn an assumption into a decision.
+3. Show money movement in `ol.flow`. Give each step a name, one short plain line, and the Straddle object it creates or uses, in 25 words or fewer. No code, backticks, routes, SDK methods, camelCase, or ID placeholders. Follow the Grey Diagram Rule. Keep steps and connectors neutral, with no status fills or product accents. Reserve product hues for their assigned products outside the flow. Use equal-width desktop columns (`grid-template-columns: repeat(N, minmax(0, 1fr))`), `min-width: 0` on children, and one column on narrow screens.
+4. In the file-to-transition ownership table (`#file-ownership`), name each transition, its state, and its owner. For proposed edits, use only paths in `File changes`. In adopt mode, label owners from `Repository evidence` as existing. Showing them doesn't authorize Integrate to edit them.
+5. In the idempotency boundaries and risk controls table (`#idempotency-risk`), give each write's idempotency key source, `external_id`, and `Straddle-Account-Id` rule. Include the plan's controls for encrypted paykey storage, excluded operations through the SDK or CLI, and returns, clawbacks, or review.
+6. In the notification and retry path section (`#notification-retry`), give the delivery path, signature verification on the raw body or polling consumer ID and offset, duplicate `event_id` handling, acknowledgement, and retries. Follow [Ordering status changes](receiving-webhooks.md#ordering-status-changes). Order by `changed_at`, falling back to `updated_at` if absent. Break ties by FIFO batch position or polling offset. Keep tied webhook transitions in history without inferring order from arrival. Include `paid` and `reversed` with R01 where in scope.
+
+Keep tables flat on the page. Wrap each table in a `.table-wrap` with `overflow-x: auto`, `tabindex="0"`, `role="region"`, and a distinct `aria-label`. Give the skip link and scroll regions a visible keyboard focus ring with `:focus-visible { outline: 2px solid var(--ring); }`.
+
+Check keyboard navigation, WCAG AA contrast, and reflow without sideways page overflow at 1440px, 390px, and 320px in light and dark mode. If no permitted viewer is available, give the path and say what you couldn't verify.
 
 ## Views
 

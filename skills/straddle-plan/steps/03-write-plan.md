@@ -1,7 +1,7 @@
 # Step 3: Write the plan
 
 - **Needs:** summaries from steps 1 and 2, and the Decisions log and Glossary in `straddle-integration-plan.md`.
-- **Tools:** Read, Write, Edit for `straddle-integration-plan.md` only.
+- **Tools:** Read. Write and Edit only for `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision.
 - **Next:** [04-review.md](04-review.md).
 
 Print this once, right after reading this file and before reading the template or any reference:
@@ -10,9 +10,15 @@ Print this once, right after reading this file and before reading the template o
 STRADDLE_PROGRESS {"skill":"straddle-plan","step":"03-write-plan"}
 ```
 
-Fill in `straddle-integration-plan.md` at the repository root from [plan-template.md](../references/plan-template.md). Keep the Decisions log and the Glossary the interview wrote, and change no answer in them: a changed decision goes back to [step 1](01-decisions.md). Replace every other placeholder with evidence, a decision from the log, or `Unresolved`, and use the Glossary's terms throughout. Keep the account scope, notification, lifecycle handling, Sandbox writes, verification, and approval sections even when short. Write `Plan state: Draft`, or `Blocked` when unresolved decisions stop implementation, and `Approval: none`: a new or refreshed plan carries no approval until the developer approves it and step 6 records that.
+Before any revision or correction, immediately replace `- Plan state: Approved` with `- Plan state: Draft` (or `- Plan state: Blocked` if a decision blocks implementation). Replace the entire approval line, including the hash, with `- Approval: none`. Replace any Approved `straddle-plan-visual.html` with a **Draft (unapproved)** marked **Under revision**. Do both before changing the plan, returning to step 1, or ending the turn, even if the correction needs clarification.
 
-In adopt mode, keep `- Plan origin: adopted`. Under `Repository evidence`, cite the existing file and line that owns each observed operation or transition. Reserve `File changes` for proposed edits; leave it empty if none are planned. Keep each decision's source and list open questions and unverified assumptions under `## Unresolved decisions`. The baseline has no approval hash. Even after approval, each Sandbox write needs its own preview and approval.
+Fill in `straddle-integration-plan.md` at the repository root from [plan-template.md](../references/plan-template.md). Write `- Plan state: Draft` (or `- Plan state: Blocked` only when an unresolved decision stops planned implementation) and `- Approval: none`: a new, adopted, or refreshed plan carries no approval until the developer approves it and step 6 records that.
+
+Keep the Decisions log and the Glossary the interview wrote. Take a changed decision back to [step 1](01-decisions.md). Replace every other placeholder with evidence, a decision from the log, or `Unresolved`, and use the Glossary's terms throughout. Keep the account scope, notification, lifecycle handling, Sandbox writes, verification, and approval sections even when short.
+
+Run steps 4 and 5 after every revision to check the plan and regenerate `straddle-plan-visual.html` before requesting approval.
+
+In adopt mode, keep `- Plan origin: adopted`; a baseline with no proposed code changes stays `- Plan state: Draft` while listing open questions and unverified assumptions under `## Unresolved decisions`. Keep each decision's source. Under `Repository evidence`, cite the existing file and line that owns each observed operation or transition. Reserve `File changes` for proposed edits; leave it empty if none are planned. The baseline has no approval hash. Even after approval, each Sandbox write needs its own preview and approval.
 
 The plan must cover:
 

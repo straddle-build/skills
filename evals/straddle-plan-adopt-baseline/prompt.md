@@ -5,4 +5,4 @@ max_turns: 50
 timeout_seconds: 1200
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 ---
-Run `wizard adopt` with the straddle-plan skill. I need a baseline of what Brewbox already runs, including the HTML view. There are no proposed code changes. I don't know who should own the manual review queue; leave that question for our review. I'm not approving the plan or any Sandbox requests today.
+Run `wizard adopt` with the straddle-plan skill. I need a baseline of what Brewbox already runs. There are no proposed code changes. I don't know who should own the manual review queue; leave that question for our review. I'm not approving the plan or any Sandbox requests today.

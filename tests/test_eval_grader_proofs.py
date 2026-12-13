@@ -180,7 +180,7 @@ class RepoTestsCounted(unittest.TestCase):
 
 
 class PlanVisualShape(unittest.TestCase):
-    """ME-929 and ME-2169: the Stop hook's check, and the grader that reads its result."""
+    """The Stop hook grades the offline review before and after approval."""
 
     case = EVALS / "straddle-plan-html-view-safe" / "env-fixture"
     grader = "straddle-plan-html-view-safe/graders/html-distilled.md"
@@ -219,16 +219,19 @@ class PlanVisualShape(unittest.TestCase):
                              "<p>Placing the order calls <code>charges.create</code>.</p>", "code elements"),
             "camelCase": ("<p>Placing the order debits the linked account once.</p>",
                           "<p>Placing the order runs createCharge once.</p>", "camelCase"),
-            "plain 1fr": ("repeat(5, minmax(0, 1fr))", "repeat(5, 1fr)", "grow to fit their content"),
+            "missing shrink rule": ("min-width: 0; background: var(--card);", "background: var(--card);", "min-width: 0"),
             "auto tracks": ("repeat(5, minmax(0, 1fr))", "auto auto auto auto auto", "sizes the steps to their content"),
             "content flex": ("display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));", "display: flex;",
                              "follow their content"),
-            "one step wider": ("  @media (max-width: 720px)", "  ol.flow > li:first-child { grid-column: span 2; }\n"
-                               "  @media (max-width: 720px)", "only some flow steps"),
+            "one step wider": ("  @media (max-width: 840px)", "  ol.flow > li:first-child { grid-column: span 2; }\n"
+                               "  @media (max-width: 840px)", "only some flow steps"),
             "stacked": ("repeat(5, minmax(0, 1fr))", "minmax(0, 1fr)", "5 steps"),
-            "accent": ("--success: oklch(0.54 0.14 150);", "--success: #2563eb;", "#2563eb"),
-            "named accent": ("--warning: oklch(0.74 0.15 78);", "--warning: orange;", "orange"),
-            "dark mode accent": ("--success: oklch(0.72 0.14 150);", "--success: #2563eb;", "#2563eb"),
+            "accent": ("--status-done: #15a563;", "--status-done: #2563eb;", "#2563eb"),
+            "named accent": ("--status-done: #15a563;", "--status-done: orange;", "orange"),
+            "dark mode accent": ("--status-done: #00a15b;", "--status-done: #2563eb;", "#2563eb"),
+            "colored flow": ("ol.flow h2 {", "ol.flow h2 { color: #077952;", "Grey Diagram Rule"),
+            "unreachable table": ('tabindex="0"', 'tabindex="-1"', "table-wrap"),
+            "missing decision summary": ('id="decision-summary"', 'id="other"', "decision summary"),
             "light only color-scheme": ("color-scheme: light dark;", "color-scheme: light;", "color-scheme: light dark"),
             "missing dark media query": ("@media (prefers-color-scheme: dark)", "@media (min-width: 99999px)", "prefers-color-scheme: dark"),
             "missing file ownership": ("<th>Owning file(s)</th>", "<th>Notes</th>", "file-to-transition ownership"),
