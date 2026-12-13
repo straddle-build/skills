@@ -43,7 +43,7 @@
     }
   }
   *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; background: var(--background); color: var(--foreground); font: 1rem/1.5 var(--font-sans); overflow-wrap: anywhere; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font: 1rem/1.5 var(--font-sans); }
   main { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
   .skip-link { position: absolute; inset-inline-start: 16px; top: 16px; padding: 8px 12px; background: var(--card); color: var(--link); transform: translateY(-200%); }
   .skip-link:focus { transform: none; }
@@ -64,10 +64,15 @@
   .object, code { font: 0.8125rem/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
   .table-wrap { max-width: 100%; overflow-x: auto; }
   table { width: 100%; min-width: 800px; border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  table code, #idempotency-risk tr > :nth-child(2), #idempotency-risk tr > :nth-child(3) { white-space: nowrap; }
+  #idempotency-risk tr > :last-child { min-width: 17rem; }
   th, td { padding: 8px 12px; text-align: start; vertical-align: top; border-bottom: var(--hairline) solid var(--border-row); }
   th { background: var(--table-header); color: var(--muted-foreground); font-weight: 500; }
-  tr > :first-child { position: sticky; inset-inline-start: 0; width: 9rem; font-weight: 500; }
-  tbody tr > :first-child { background: var(--background); }
+  tr > :first-child { width: 9rem; font-weight: 500; }
+  @media (min-width: 25rem) {
+    tr > :first-child { position: sticky; inset-inline-start: 0; }
+    tbody tr > :first-child { background: var(--background); }
+  }
   @media (max-width: 840px) {
     main { padding: 24px 16px; }
     ol.flow, dl { grid-template-columns: minmax(0, 1fr); }
