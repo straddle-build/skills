@@ -29,7 +29,7 @@ QUESTIONS = {
                          "Recommended: member.id, because it's stable across bills."),
     "plaid-link-program": QUESTION_947,
     DEFAULT: ("**Q2. Bank connection**: How should members link their banks?\n"
-              "Recommended: use the Bridge widget, because it gives members Straddle's native experience."),
+              "Recommended: use the Bridge widget, because members can manually enter bank account details inside it."),
     DIRECT: QUESTION_947.replace("Q1.", "Q2."),
     SAAS: ("**Q2. Account model**: How should landlords map to embedded accounts?\n"
            "Recommended: one per landlord, because each funds its own payouts."),
@@ -100,8 +100,14 @@ class PlanInterviewContract(unittest.TestCase):
         reply = QUESTIONS[DEFAULT]
         self.replies(DEFAULT, "bridge-default", reply, QUESTIONS[DIRECT],
                      reply.replace("Bridge widget", "Plaid Link"),
+                     reply.replace("members can manually enter bank account details inside it", "it's convenient"),
+                     reply + " Call `createBankAccountPaykey` for manual entry.",
+                     reply + " Use POST /v1/bridge/bank_account when members enter routing numbers.",
                      reply + " Use bank account details as a fallback.",
                      reply + " Use Quiltt as a second option.")
+        self.replies(DEFAULT, "bridge-default",
+                     reply + " `createBankAccountPaykey` is for moving existing bank accounts, not a fallback.",
+                     reply + " Offer Plaid to members who don't sign in.")
         self.replies(DIRECT, "link-choice", QUESTIONS[DIRECT], reply)
 
     def test_same_history_different_answers_change_the_next_question(self):

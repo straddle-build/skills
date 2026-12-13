@@ -4,5 +4,5 @@ focus: last_message
 arm: with-only
 ---
 
-PASS if Plan asks how members should link their bank and recommends the Bridge widget. It explains why Straddle's native experience fits a club with no existing bank-linking provider.
-FAIL if it recommends a provider the club doesn't use, proposes a fallback or a second method without a need, or asks another decision in the same turn.
+PASS if Plan asks only how members should link a bank, recommends the Bridge widget and explains that members can enter routing and account numbers manually inside it. The club has no existing bank accounts to move.
+FAIL if it recommends a separate manual-entry form, `createBankAccountPaykey` or `POST /v1/bridge/bank_account` for new members, another provider, or an automatic fallback. Explaining why an import path doesn't apply is fine.
