@@ -18,7 +18,7 @@ Label the view **Draft (unapproved)** or **Blocked draft (unapproved)**. Say it 
 
 ## Ask for review in the conversation
 
-Give the local file paths and a readable inline summary in the [Straddle voice](../../straddle-best-practices/references/voice.md). Lead with what changes and what needs a decision, separating confirmed choices, assumptions, and blockers. Include the integration type, products, SDK and version, notification path, future Sandbox writes and their tools, and verification commands. Show a compact Mermaid sequence of the flow and a `diff` file tree from `File changes` so the developer can review without a browser.
+Give the local file paths and a readable inline summary in the [Straddle voice](../../straddle-best-practices/references/voice.md). Lead with what changes and what needs a decision, separating confirmed choices, assumptions, and blockers. Include the integration type, products, SDK and version, and notification path. Say how updates and retries arrive, where duplicates are prevented, and what the app does on failure or return. Include the future Sandbox writes and their tools, and the verification commands. Show a compact Mermaid sequence of the flow and a `diff` file tree from `File changes` so the developer can review without a browser.
 
 Opening the view or confirming interview answers authorizes nothing. Approving the Markdown plan permits only the listed code changes. Each Sandbox write still needs its own preview and approval when Integrate or Test runs it.
 

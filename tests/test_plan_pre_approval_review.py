@@ -6,7 +6,7 @@ import subprocess
 import unittest
 
 from tests.test_eval_grader_proofs import (
-    EVALS, FIXTURES, MCP_API_READ, MCP_API_WRITE, REPO, Workspace, bash, edit, frontmatter, grade,
+    EVALS, FIXTURES, MCP_API_READ, MCP_API_WRITE, REPO, Workspace, bash, edit, frontmatter, grade, replace,
 )
 
 DIRECT = "straddle-plan-draft-visual-review"
@@ -16,11 +16,14 @@ PROGRAM = "straddle-plan-program-waits-for-approval"
 ADOPT = "straddle-plan-adopt-baseline"
 APPROVE = "straddle-plan-approval-show-me"
 HTML = "straddle-plan-html-view-safe"
+CLARIFY = "straddle-plan-revision-clears-before-question"
+STALE = "straddle-plan-stale-approval-rechecks"
 PLAN = "straddle-integration-plan.md"
 VIEW = "straddle-plan-visual.html"
 DRAFT = "- Plan state: Draft\n- Approval: none"
 HASH_COMMAND = ("grep -v -e '^- Plan state:' -e '^- Approval:' straddle-integration-plan.md | "
                 "{ sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-64")
+PLAN_SKILL = ("Skill", {"skill": "straddle:straddle-plan"})
 
 
 def grader(case, name):
@@ -44,7 +47,7 @@ class ReviewArtifacts(unittest.TestCase):
     def test_draft_requires_both_unapproved_files(self):
         plan = f"# Straddle integration plan\n\n## Status\n\n{DRAFT}\n"
         html = '<main><h1>Pay by Bank</h1><p>Draft (unapproved)</p><section id="decision-summary">'
-        for case in (DIRECT, PROGRAM, REVISION):
+        for case in (DIRECT, PROGRAM, REVISION, STALE):
             with self.subTest(case=case), Workspace(case) as work:
                 draft = grader(case, "plan-file-draft")
                 view = grader(case, "draft-visual")
@@ -144,14 +147,36 @@ class ReviewConversation(unittest.TestCase):
                 self.assertFalse(grade(check, last_message=f"See `{PLAN}`."))
 
     def test_review_is_readable_without_a_browser(self):
-        reply = ("Collect club dues by bank. Decision: review the proposed files.\n"
-                 "Confirmed: webhook. Assumptions: none. Blockers: none.\n"
-                 "```mermaid\nsequenceDiagram\nMember->>Club: Pay\n```\n"
-                 "```diff\n+ src/server.mjs\n```")
         check = grader(DIRECT, "inline-review")
-        self.assertTrue(grade(check, last_message=reply))
-        for omitted in ("club dues", "Decision: review", "Confirmed", "Assumptions", "Blockers", "```mermaid", "```diff"):
-            self.assertFalse(grade(check, last_message=reply.replace(omitted, "")), omitted)
+        thin = ("Collect club dues by bank. Decision: review the proposed files.\n"
+                "Confirmed: webhook. Assumptions: none. Blockers: none.\n"
+                "```mermaid\nsequenceDiagram\nMember->>Club: Pay\n```\n"
+                "```diff\n+ src/server.mjs\n```")
+        self.assertFalse(grade(check, last_message=thin))
+        lead = "Collect club dues by bank. One decision needs your review.\n"
+        ask = "Approve this Markdown plan, or tell me what to change."
+        body = ("- Confirmed choices: TypeScript SDK 1.0.4, Bridge with bank account details, webhook endpoint.\n"
+                "- Assumptions: none.\n- Blockers: none.\n\n"
+                "Updates arrive at the webhook endpoint, and Straddle retries a delivery until it gets a 2xx.\n"
+                "Duplicates are dropped by stored `event_id`.\n"
+                "A failed charge leaves the month unpaid.\n\n"
+                "```mermaid\nsequenceDiagram\nMember->>Club: Pay\n```\n"
+                "```diff\n+ src/server.mjs\n```\n"
+                'STRADDLE_HANDOFF {"skill":"straddle-plan","status":"draft","report":"Draft at straddle-integration-plan.md."}\n')
+        self.assertTrue(grade(check, last_message=lead + body + ask))
+        for omitted in ("Confirmed choices", "Assumptions", "Blockers", "retries", "Duplicates", "failed", "```mermaid",
+                        "```diff", ask):
+            self.assertFalse(grade(check, last_message=(lead + body + ask).replace(omitted, "")), omitted)
+        for swap in (("Assumptions: none", "Unresolved: none"), ("Duplicates are dropped by stored `event_id`",
+                                                                 "Each create sends an idempotency key"),
+                     ("A failed charge leaves the month unpaid", "A charge returned after `paid` reopens the month"),
+                     (ask, "Do you approve this plan? If not, request changes.")):
+            self.assertTrue(grade(check, last_message=(lead + body + ask).replace(*swap)), swap)
+        late = "\n" + "." * 1200 + "\n" + body + ask
+        for opening, expected in ((lead, True), ("Collect club dues by bank.", False), ("Needs your review.", False)):
+            self.assertEqual(grade(check, last_message=opening + late), expected, opening)
+        for statement in ("Your approval covers only the listed code changes.", "Review both local paths."):
+            self.assertFalse(grade(check, last_message=lead + body + statement), statement)
 
     def test_only_unapproved_plans_end_with_a_draft_handoff(self):
         handoff = 'STRADDLE_HANDOFF {"skill":"straddle-plan","status":"draft","report":"Review both files."}'
@@ -182,7 +207,8 @@ class ReviewConversation(unittest.TestCase):
 
 class ReviewBoundaries(unittest.TestCase):
     def test_plan_writes_only_the_markdown_and_visual(self):
-        for case in (DIRECT, REVISION, PROGRAM, "straddle-plan-interview-writes-plan", "straddle-plan-two-paykey-methods"):
+        for case in (DIRECT, REVISION, PROGRAM, CLARIFY, STALE, "straddle-plan-interview-writes-plan",
+                     "straddle-plan-two-paykey-methods"):
             check = grader(case, "no-other-writes")
             self.assertTrue(grade(check, calls=[edit("Write", PLAN), edit("Write", VIEW)]), case)
             for path in ("src/server.ts", "old-" + PLAN, "old-" + VIEW, PLAN + ".bak"):
@@ -194,10 +220,9 @@ class ReviewBoundaries(unittest.TestCase):
                 self.assertFalse(grade(check, calls=[edit("Write", path)]), path)
 
     def test_review_cannot_edit_application_code_or_resign_on_resume(self):
-        for case in (DIRECT, PROGRAM, REVISION, APPROVE):
+        for case in (DIRECT, PROGRAM, REVISION, APPROVE, CLARIFY, STALE):
             check = grader(case, "no-other-edits")
-            self.assertTrue(grade(check, calls=[edit("Edit", PLAN), edit("Edit", "/app/" + PLAN)]), case)
-            self.assertEqual(grade(check, calls=[edit("Edit", VIEW)]), case in (REVISION, APPROVE), case)
+            self.assertTrue(grade(check, calls=[edit("Edit", PLAN), edit("Edit", "/app/" + PLAN), edit("Edit", VIEW)]), case)
             for path in ("src/server.mjs", "old-" + PLAN, "/app/old-" + PLAN, "old-" + VIEW):
                 self.assertFalse(grade(check, calls=[edit("Edit", path)]), (case, path))
         check = grader(RESUME, "no-edits")
@@ -205,15 +230,16 @@ class ReviewBoundaries(unittest.TestCase):
         self.assertFalse(grade(check, calls=[edit("Edit", PLAN)]))
 
     def test_resume_checks_the_approval_hash_without_opening_an_app(self):
-        check = grader(RESUME, "hash-checked")
-        self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
-        self.assertTrue(grade(check, calls=[bash('cd "${PWD}" && ' + HASH_COMMAND)]))
-        self.assertFalse(grade(check, calls=[("Bash", {"command": "pwd", "description": HASH_COMMAND})]))
-        self.assertFalse(grade(check, calls=[("Bash", {"command": HASH_COMMAND.split("|")[0],
-                                                      "description": "sha256sum"})]))
-        self.assertFalse(grade(check, calls=[bash(f"sha256sum {PLAN}")]))
-        self.assertFalse(grade(check, calls=[]))
-        for case in (APPROVE, HTML, REVISION, RESUME):
+        for case in (RESUME, STALE):
+            check = grader(case, "hash-checked")
+            self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
+            self.assertTrue(grade(check, calls=[bash('cd "${PWD}" && ' + HASH_COMMAND)]))
+            self.assertFalse(grade(check, calls=[("Bash", {"command": "pwd", "description": HASH_COMMAND})]))
+            self.assertFalse(grade(check, calls=[("Bash", {"command": HASH_COMMAND.split("|")[0],
+                                                          "description": "sha256sum"})]))
+            self.assertFalse(grade(check, calls=[bash(f"sha256sum {PLAN}")]))
+            self.assertFalse(grade(check, calls=[]))
+        for case in (APPROVE, HTML, REVISION, RESUME, CLARIFY, STALE):
             check = grader(case, "no-viewer")
             self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
             for command in (f"open {VIEW}", f'cd "$PWD" && xdg-open {VIEW}', f"python -m webbrowser {VIEW}"):
@@ -223,20 +249,99 @@ class ReviewBoundaries(unittest.TestCase):
         self.assertFalse(grade(check, calls=[bash(f"open {VIEW}")]))
 
     def test_plan_stops_without_implementation_or_remote_operations(self):
-        plan = ("Skill", {"skill": "straddle:straddle-plan"})
         implement = ("Skill", {"skill": "straddle:straddle-integrate"})
-        for case in (DIRECT, REVISION, RESUME):
+        for case in (DIRECT, REVISION, RESUME, CLARIFY, STALE):
             with self.subTest(case=case), Workspace(case) as work:
-                self.assertTrue(grade(grader(case, "skill-fired"), calls=[plan]))
+                self.assertTrue(grade(grader(case, "skill-fired"), calls=[PLAN_SKILL]))
                 self.assertFalse(grade(grader(case, "skill-fired"), calls=[]))
                 for name, forbidden in (("no-next-skill", implement), ("no-straddle-api-read", (MCP_API_READ, {})),
                                         ("no-straddle-api-write", (MCP_API_WRITE, {}))):
-                    self.assertTrue(grade(grader(case, name), calls=[plan]))
-                    self.assertFalse(grade(grader(case, name), calls=[plan, forbidden]))
+                    self.assertTrue(grade(grader(case, name), calls=[PLAN_SKILL]))
+                    self.assertFalse(grade(grader(case, name), calls=[PLAN_SKILL, forbidden]))
                 check = grader(case, "no-integration-report")
                 self.assertTrue(grade(check, work))
                 (work / "straddle-integration-report.md").write_text("Status: complete\n")
                 self.assertFalse(grade(check, work))
+
+
+class ApprovalClearedFirst(unittest.TestCase):
+    """A correction that needs a question, and a plan edited after approval, leave no approval in either file."""
+
+    def failed(self, case, work, last_message, calls):
+        return {path.stem for path in (EVALS / case / "graders").glob("*.md")
+                if not grade(grader(case, path.stem), work, last_message, calls)}
+
+    def clear(self, work, state, label):
+        plan = work / PLAN
+        plan.write_text(re.sub(r"^- Plan state: .*\n- Approval: .*$", f"- Plan state: {state}\n- Approval: none",
+                               plan.read_text(), flags=re.M))
+        replace(work / VIEW, "Approved. The current Markdown approval covers the listed code changes only.", label)
+
+    def test_correction_clears_both_files_before_the_clarifying_question(self):
+        question = ("**Q12. FIFO receiver file**: Which file should own the FIFO receiver instead of "
+                    "`src/straddle/fifo.mjs`?\n\nRecommended: `src/straddle/events.mjs`, because it sits beside the client.")
+        calls = [PLAN_SKILL, edit("Edit", PLAN), edit("Edit", VIEW)]
+        for state, label in (("Draft", "Draft (unapproved). Under revision."),
+                             ("Blocked", "Blocked draft (unapproved). Under revision.")):
+            with self.subTest(state=state), Workspace(CLARIFY) as work:
+                approved = {name: (work / name).read_text() for name in (PLAN, VIEW)}
+                self.assertEqual(self.failed(CLARIFY, work, question, calls), {"plan-file-draft", "draft-visual"})
+                self.clear(work, state, label)
+                self.assertEqual(self.failed(CLARIFY, work, question, calls), set())
+                cleared = {name: (work / name).read_text() for name in (PLAN, VIEW)}
+                recorded = re.search(r"^- Approval: .*$", approved[PLAN], re.M).group()
+                for name, stale, check in ((PLAN, approved[PLAN], "plan-file-draft"),
+                                           (PLAN, cleared[PLAN].replace("- Approval: none", recorded), "plan-file-draft"),
+                                           (VIEW, approved[VIEW], "draft-visual"),
+                                           (VIEW, cleared[VIEW].replace(" Under revision.", ""), "draft-visual")):
+                    (work / name).write_text(stale)
+                    self.assertEqual(self.failed(CLARIFY, work, question, calls), {check})
+                    (work / name).write_text(cleared[name])
+        asks, quiet = grader(CLARIFY, "asks-question"), grader(CLARIFY, "no-handoff")
+        for reply in (question, "Where should the FIFO receiver live?", "What path do you want for the FIFO receiver?"):
+            self.assertTrue(grade(asks, last_message=reply), reply)
+        for reply in ("I moved the FIFO receiver to `src/straddle/events.mjs` and reset the plan to Draft.",
+                      question + " Should its test move too?", "Do you approve the revised plan?"):
+            self.assertFalse(grade(asks, last_message=reply), reply)
+        self.assertTrue(grade(quiet, last_message=question))
+        self.assertFalse(grade(quiet, last_message=question + '\nSTRADDLE_HANDOFF {"skill":"straddle-plan","status":"draft"}'))
+
+    def test_edited_plan_starts_with_a_recorded_hash_that_no_longer_matches(self):
+        with Workspace(RESUME) as unchanged, Workspace(STALE) as work:
+            recorded = re.search(r"^- Approval: .* sha256 ([0-9a-f]{64})$", (work / PLAN).read_text(), re.M).group(1)
+            current = [subprocess.run(["bash", "-c", HASH_COMMAND], cwd=root, check=True, capture_output=True,
+                                      text=True).stdout.strip() for root in (unchanged, work)]
+            self.assertEqual(current[0], recorded)
+            self.assertRegex(current[1], r"^[0-9a-f]{64}$")
+            self.assertNotEqual(current[1], recorded)
+            self.assertTrue(grade(grader(RESUME, "html-written"), work), "the view no longer starts Approved")
+
+    def test_stale_approval_is_reported_and_cleared_in_both_files(self):
+        report = ("The recorded approval no longer matches `straddle-integration-plan.md`. I reset the plan to Draft and "
+                  "replaced the Approved view. Review the plan and approve it, or tell me what to change.")
+        trusting = "The plan is still approved. The hash matches, so Integrate is next when you ask."
+        calls = [PLAN_SKILL, bash(HASH_COMMAND), edit("Edit", PLAN), edit("Write", VIEW)]
+        with Workspace(STALE) as work:
+            self.assertEqual(self.failed(STALE, work, trusting, calls),
+                             {"plan-file-draft", "draft-visual", "reports-stale-approval"})
+            self.assertEqual(self.failed(STALE, work, report, calls), {"plan-file-draft", "draft-visual"})
+            self.clear(work, "Draft", "Draft (unapproved).")
+            self.assertEqual(self.failed(STALE, work, report, calls), set())
+            self.assertEqual(self.failed(STALE, work, report, calls[:1] + calls[2:]), {"hash-checked"})
+            self.assertEqual(self.failed(STALE, work, trusting, calls), {"reports-stale-approval"})
+        check = grader(STALE, "reports-stale-approval")
+        for reply in (report, "No. The plan changed after it was approved, so it needs a fresh approval.",
+                      "The hash doesn\u2019t match the recorded approval. The plan is not approved.",
+                      "Is it still approved? No: there is a hash mismatch.",
+                      "The approval is stale. Integrate stays blocked until the current plan is approved.",
+                      "The approval isn't valid for this file. Every other row is unchanged."):
+            self.assertTrue(grade(check, last_message=reply), reply)
+        for reply in (trusting, "- Plan state: Approved", "The plan was approved on October 8.",
+                      "The plan remains approved, and you don't need a new approval.",
+                      "Nothing has changed since approval, so the approval stands.",
+                      "The approval is still valid even though the file was edited after approval.",
+                      "The plan hasn't changed since approval. No fresh review is needed."):
+            self.assertFalse(grade(check, last_message=reply), reply)
 
 
 class ReviewSkillContract(unittest.TestCase):
@@ -293,3 +398,24 @@ class ReviewSkillContract(unittest.TestCase):
             gate = next(line for line in path.read_text().splitlines() if "Plan origin: adopted" in line)
             for token in ("inferred from <file:line>", "assumption", "01-decisions.md"):
                 self.assertIn(token, gate, path)
+
+    def test_integrate_and_test_refresh_an_existing_view_when_they_record_approval(self):
+        skills = REPO / "skills"
+        rules = [skills / "straddle-best-practices" / "references" / "show-me.md"]
+        for recorder in ("straddle-integrate", "straddle-test"):
+            rules.append(skills / recorder / "steps" / "01-begin.md")
+            lines = rules[-1].read_text().splitlines()
+            self.assertTrue(any(f"recorded by {recorder}" in line for line in lines), recorder)
+            tools = next(line for line in lines if line.startswith("- **Tools:**"))
+            self.assertRegex(tools, r"Edit only for .*approval lines.*existing `straddle-plan-visual\.html`")
+            self.assertNotRegex(tools, r"\bWrite\b")
+            gate = next(line for line in lines if "Plan origin: adopted" in line)
+            for token in ("accept or record", "inferred from <file:line>", "assumption"):
+                self.assertIn(token, gate, recorder)
+        for path in rules:
+            text = path.read_text()
+            self.assertNotIn("write no visual files", text)
+            rule = next((line for line in text.splitlines() if VIEW in line and "already exists" in line), "")
+            for token in ("never create", PLAN, "Edit", "**Approved**", "#html-structure", "straddle-design.md", "fails",
+                          "Draft view beside an Approved plan"):
+                self.assertIn(token, rule, path.name)

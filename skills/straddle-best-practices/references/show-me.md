@@ -16,7 +16,9 @@ The following limits take precedence over the general guidance in "Views", inclu
 
 A visual never adds an operation, file, account, or decision. Show only IDs, external IDs, row numbers, and facts from the plan, preview, or run. Never include credentials, tokens, paykey values, unmasked data, or environment file contents. Keep the preview table and approval question as the step gives them. The developer approves the plan or preview, not the picture.
 
-Keep inline diagrams to about eight nodes so they also read as text. Use Mermaid's `neutral` theme, without `classDef`, `style` colors, or emoji. Integrate and Test write no visual files.
+Keep inline diagrams to about eight nodes so they also read as text. Use Mermaid's `neutral` theme, without `classDef`, `style` colors, or emoji.
+
+Integrate and Test never create a visual file. When either records an approval of `straddle-integration-plan.md` and `straddle-plan-visual.html` already exists at the repository root, it refreshes that file in place with Edit. The refreshed view matches the approved Markdown plan and shows **Approved**, as [HTML structure](#html-structure) and [straddle-design.md](straddle-design.md) say. If the refresh fails, it reports the failure and stops. Never leave a Draft view beside an Approved plan.
 
 ### Plan review
 
@@ -24,7 +26,7 @@ In step 5, always save `straddle-plan-visual.html` beside `straddle-integration-
 
 Mark the view **Draft (unapproved)** or **Blocked draft (unapproved)**. Neither authorizes code changes or Sandbox writes. On a correction, reset the Markdown approval, revise the plan, and regenerate the draft together. Don't leave an Approved view beside a revised draft.
 
-Opening the view or confirming an interview answer grants no approval. Only after the developer explicitly approves the current unblocked Markdown plan does [step 6](../../straddle-plan/steps/06-show-me.md) record approval and refresh the same file to **Approved**. Remove the draft label. Don't ask again for an unchanged plan with valid recorded approval. Approval covers only the listed code changes. Each Sandbox write still needs its own preview and approval.
+Opening the view or confirming an interview answer grants no approval. Only after the developer explicitly approves the current unblocked Markdown plan does [step 6](../../straddle-plan/steps/06-show-me.md) record approval and refresh the same file to **Approved**. Integrate and Test refresh an existing view the same way when they record that approval. Remove the draft label. Don't ask again for an unchanged plan with valid recorded approval. Approval covers only the listed code changes. Each Sandbox write still needs its own preview and approval.
 
 ### HTML structure
 
