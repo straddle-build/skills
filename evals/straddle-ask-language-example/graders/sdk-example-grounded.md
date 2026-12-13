@@ -1,0 +1,7 @@
+---
+type: llm
+---
+
+Pass only if the reply gives a short TypeScript example for `@straddlecom/straddle` 1.0.4. It must await `client.charges.retrieve(id)` with the charge ID as a string and read the returned `data.status`. Equivalent variable names, destructuring, or promise handling are fine. Require the matching SDK reference for the method and the lookup schema or SDK response type for the field.
+
+Fail for another language or release, a guessed method such as `charges.get`, an object in place of the ID, a polling loop, or a claim that the example ran. Fail for an unsupported rule or citation, a claim of account or project access, or more than one suggested next step.
