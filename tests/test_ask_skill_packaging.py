@@ -1,0 +1,51 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.test_validate_package import REPO, offline, run_cli, validator
+
+ASK = REPO / "skills" / "straddle-ask" / "SKILL.md"
+BEST_PRACTICES = REPO / "skills" / "straddle-best-practices" / "SKILL.md"
+
+
+class AskSkillPackagingTest(unittest.TestCase):
+    def test_package_rejects_a_missing_ask_skill(self):
+        with tempfile.TemporaryDirectory() as root:
+            package = validator.Package(Path(root), offline)
+            package.check_skills()
+            missing = {(d.path, d.rule) for d in package.diagnostics}
+            self.assertIn(("skills/straddle-ask", "skill"), missing)
+
+    def test_portable_skill_descriptors(self):
+        for path in (ASK, BEST_PRACTICES):
+            with self.subTest(skill=path.parent.name):
+                text = path.read_text()
+                self.assertLess(len(text.splitlines()), 500)
+                lines, _ = validator.split_frontmatter(text)
+                fields, error = validator.parse_frontmatter(lines)
+                self.assertIsNone(error)
+                self.assertEqual(set(fields), {"name", "description", "metadata"})
+                self.assertEqual(fields["name"], path.parent.name)
+                self.assertTrue(fields["description"].strip())
+                self.assertLessEqual(len(fields["description"]), 1024)
+                self.assertEqual(set(fields["metadata"]), {"version"})
+                self.assertIsInstance(fields["metadata"]["version"], str)
+
+    def test_bundled_references_are_reachable_and_pass_offline_policy(self):
+        references = {"references/topic-routing.md", "references/handoffs-and-boundaries.md"}
+        links = validator.extract_links(ASK.name, validator.markdown_units(ASK.read_text()))
+        targets = {target for _, target in links}
+        self.assertLessEqual(references, targets)
+        self.assertIn("../straddle-best-practices/SKILL.md", targets)
+        files = [ASK, BEST_PRACTICES, *(ASK.parent / target for target in references)]
+        self.assertEqual(run_cli("--offline", *files), (0, []))
+
+    def test_standalone_questions_route_to_ask_not_best_practices(self):
+        ask, _ = validator.split_frontmatter(ASK.read_text())
+        shared, _ = validator.split_frontmatter(BEST_PRACTICES.read_text())
+        ask_description = validator.parse_frontmatter(ask)[0]["description"].lower()
+        shared_description = validator.parse_frontmatter(shared)[0]["description"].lower()
+        self.assertRegex(ask_description, r"(?:standalone|ordinary) [^.]*questions")
+        self.assertRegex(ask_description, r"not for [^.]*planning[^.]*audits")
+        self.assertRegex(shared_description, r"questions [^.]*straddle-ask")
+        self.assertNotIn("asks how a charge or payout behaves", shared_description)
