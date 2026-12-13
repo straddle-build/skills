@@ -1,4 +1,4 @@
-"""Contract tests for the standardized visual integration plan (ME-2169)."""
+"""Offline contract for Draft and Approved visual integration plans."""
 
 import importlib.util
 import os
@@ -13,10 +13,12 @@ from tests.test_eval_grader_proofs import grade
 
 REPO = Path(__file__).resolve().parents[1]
 SKILLS = REPO / "skills"
+STEP_05 = SKILLS / "straddle-plan" / "steps" / "05-handoff.md"
 STEP_06 = SKILLS / "straddle-plan" / "steps" / "06-show-me.md"
 SHOW_ME = SKILLS / "straddle-best-practices" / "references" / "show-me.md"
 DESIGN = SKILLS / "straddle-best-practices" / "references" / "straddle-design.md"
 FIXTURE = REPO / "tests" / "fixtures" / "plan-visual" / "distilled.html"
+DRAFT = FIXTURE.with_name("draft.html")
 CASE = REPO / "evals" / "straddle-plan-html-view-safe" / "env-fixture"
 VERIFIER = CASE / "verify" / "check_plan_visual.py"
 
@@ -40,7 +42,7 @@ def remove_section(html, section_id):
 
 
 class VisualPlanSpecConsistency(unittest.TestCase):
-    """06-show-me.md, show-me.md, and straddle-design.md agree with zero stale contradictions."""
+    """The handoff, approval, and shared references describe the same visual."""
 
     def test_no_stale_light_only_or_bare_shape_contradictions(self):
         banned = (
@@ -52,7 +54,7 @@ class VisualPlanSpecConsistency(unittest.TestCase):
             "with nothing else",
             "no idempotency rules",
         )
-        for path in (STEP_06, SHOW_ME, DESIGN):
+        for path in (STEP_05, STEP_06, SHOW_ME, DESIGN):
             text = path.read_text()
             for phrase in banned:
                 with self.subTest(file=path.name, phrase=phrase):
@@ -83,6 +85,9 @@ class VisualPlanSpecConsistency(unittest.TestCase):
             self.assertRegex(text, re.compile(r"idempotency boundaries and risk controls", re.I))
             self.assertRegex(text, re.compile(r"notification and retry path", re.I))
         self.assertIn("authorizes nothing new", STEP_06.read_text())
+        for path in (STEP_05, STEP_06, SHOW_ME):
+            with self.subTest(file=path.name):
+                self.assertIn("straddle-plan-visual.html", path.read_text())
         self.assertIn("never adds an operation, file, account, or decision", SHOW_ME.read_text())
 
     def test_every_documented_design_token_is_accepted_by_verifier(self):
@@ -90,11 +95,10 @@ class VisualPlanSpecConsistency(unittest.TestCase):
         design_text = DESIGN.read_text()
         css_blocks = re.findall(r"```css\n(.*?)\n```", design_text, re.S)
         self.assertGreaterEqual(len(css_blocks), 2, "expected Light-mode and Dark-mode CSS token blocks")
-        combined_css = "\n".join(css_blocks)
-        rules = verifier.css_rules(combined_css)
-        empty_doc = verifier.Node("#document", {}, None)
-        self.assertEqual(verifier.color_problems(rules, empty_doc), [])
-        self.assertEqual(verifier.theme_problems(rules), [])
+        html = FIXTURE.read_text()
+        start, end = html.index(":root"), html.index("*, *::before")
+        result = verifier.check(html[:start] + "\n".join(css_blocks) + html[end:])
+        self.assertTrue(result.startswith("PASS "), result)
 
 
 class GoldenVisualPlanContract(unittest.TestCase):
@@ -108,13 +112,91 @@ class GoldenVisualPlanContract(unittest.TestCase):
         subprocess.run([str(CASE / "hooks" / "check-visual.sh")], env=env, check=True)
         return work, (work / ".plan-visual-shape.txt").read_text()
 
-    def test_golden_fixture_passes_all_visual_graders(self):
-        html = FIXTURE.read_text()
-        work, result = self.run_hook(html)
+    def test_golden_fixtures_pass_all_visual_graders(self):
+        for path in (DRAFT, FIXTURE):
+            with self.subTest(file=path.name):
+                work, result = self.run_hook(path.read_text())
+                self.assertTrue(result.startswith("PASS "), result)
+                self.assertTrue(grade(GRADER_DISTILLED, work))
+                self.assertTrue(grade(GRADER_SELF_CONTAINED, work))
+                self.assertTrue(grade(GRADER_NO_SECRETS, work))
+
+    def test_blocked_draft_and_oklch_foundation_values(self):
+        html = DRAFT.read_text().replace("Draft (unapproved)", "Blocked draft (unapproved)")
+        html = html.replace("<dt>Blockers</dt><dd>None.", "<dt>Blockers</dt><dd>Confirm order ID reuse.")
+        html = html.replace("#ffffff", "oklch(1 0 0)").replace("#f9f9fa", "oklch(0.982 0.0009 250)")
+        html = html.replace("#0a1016", "oklch(0.17 0.016 250)").replace("#e07300", "oklch(0.668 0.17 56)")
+        html = html.replace("#484848", "var(--foreground)").replace("#e8e8e8", "oklch(0.93 0 0)")
+        html = html.replace("</style>", ":root { --tone-bridge: oklch(0.54 0.1 188); }</style>")
+        _, result = self.run_hook(html)
         self.assertTrue(result.startswith("PASS "), result)
-        self.assertTrue(grade(GRADER_DISTILLED, work))
-        self.assertTrue(grade(GRADER_SELF_CONTAINED, work))
-        self.assertTrue(grade(GRADER_NO_SECRETS, work))
+
+    def test_review_requires_a_visible_state_and_populated_decisions_before_flow(self):
+        verifier = load_verifier()
+        html = DRAFT.read_text()
+        before, summary = html.split('<section id="decision-summary">')
+        summary, after = summary.split("</section>", 1)
+        late = before + after.replace("</ol>", '</ol><section id="decision-summary">' + summary + "</section>")
+        cases = [
+            (html.replace("Draft (unapproved)", ""), "plan state"),
+            (html.replace("Draft (unapproved)", "Draft"), "plan state"),
+            (html.replace("Draft (unapproved)", "Draft (unapproved) Approved"), "plan state"),
+            (html.replace('class="state"', 'class="state" hidden'), "plan state"),
+            (remove_section(html, "decision-summary"), "decision summary"),
+            (late, "before the flow"),
+        ]
+        for field in ("What changes", "What needs a decision", "Confirmed choices", "Assumptions", "Blockers"):
+            cases.append((re.sub(rf"<dt>{field}</dt><dd>.*?</dd>", f"<dt>{field}</dt><dd></dd>", html), field))
+        for page, reason in cases:
+            with self.subTest(reason=reason):
+                self.assertNotEqual(page, html)
+                self.assertIn(reason, verifier.check(page))
+
+    def test_flow_rejects_hues_even_when_they_are_design_tokens(self):
+        verifier = load_verifier()
+        html = FIXTURE.read_text()
+        for css in (
+            "ol.flow { color: #008179; }",
+            ".flow li { border: 1px solid var(--status-done); }",
+            ".flow li:first-child::before { background: oklch(0.54 0.146 248); }",
+            ":root { --step: var(--status-done); } .object { color: var(--step); }",
+            "@media (prefers-color-scheme: dark) { .flow p { color: #0ded62; } }",
+            "@media (max-width: 350px) { .flow { --fill: #7446e5; background: var(--fill); } }",
+        ):
+            with self.subTest(css=css):
+                self.assertIn("Grey Diagram Rule", verifier.check(html.replace("</style>", css + "</style>")))
+        inline = html.replace("<li>", '<li style="color: var(--status-done)">', 1)
+        self.assertIn("Grey Diagram Rule", verifier.check(inline))
+
+    def test_resolved_theme_contrast_and_keyboard_reflow(self):
+        verifier = load_verifier()
+        html = FIXTURE.read_text()
+        cases = [
+            ("#f9f9fa", "oklch(1 0 0)", "pure black or white"),
+            ("#0a1016", "var(--black); --black: #000", "pure black or white"),
+            ("#484848", "var(--card)", "contrast"),
+            ("#c4c4c4", "oklch(0.26 0.01 250)", "contrast"),
+            ("#e8e8e8", "#585858", "contrast"),
+            ("#131b24", "#909090", "contrast"),
+            ("#282828", "var(--missing)", "resolve"),
+            ("#484848", "var(--loop); --loop: var(--muted-foreground)", "resolve"),
+            ("var(--background); color:", "var(--card); color:", "pure black or white"),
+            ('href="#main-content"', 'href="#wrong"', "skip link"),
+            ('tabindex="0"', 'tabindex="-1"', "table-wrap"),
+            ('role="region"', "", "table-wrap"),
+            ('aria-label="File ownership"', "", "table-wrap"),
+            ("overflow-x: auto", "overflow-x: hidden", "table-wrap"),
+            (":focus-visible", ".unused:focus-visible", ":focus-visible"),
+            ("outline: 2px solid var(--ring)", "outline: none", ":focus-visible"),
+            ("ol.flow > li { min-width: 0;", "ol.flow > li {", "min-width: 0"),
+            ("max-width: 840px", "max-width: 350px", "390px"),
+            ("ol.flow, dl", "dl", "320px"),
+            ("width=device-width", "width=980", "viewport"),
+        ]
+        for old, replacement, reason in cases:
+            with self.subTest(old=old, replacement=replacement):
+                self.assertIn(old, html)
+                self.assertIn(reason, verifier.check(html.replace(old, replacement, 1)))
 
     def test_documented_column_name_and_row_headers(self):
         html = FIXTURE.read_text().replace("<th>External ID</th>", "<th><code>external_id</code></th>")
@@ -128,13 +210,14 @@ class GoldenVisualPlanContract(unittest.TestCase):
         html = html.replace("risk controls</h2>", "risk controls</h2><p>Encrypt stored paykeys.</p>")
         html = re.sub(r'(<section id="notification-retry">).*?</section>', r"""\1
             <h2>Notification and retry path</h2>
-            <div><table><tr><td>FIFO</td></tr></table></div>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Delivery"><table><tr><td>FIFO</td></tr></table></div>
             <h3>Handling a batch</h3>
             <p>Verify the signature. Drop duplicate events. Retry on 500. Order by changed_at.</p>
             </section>""", html, flags=re.S)
         for wrapped in (True, False):
             with self.subTest(wrapped=wrapped):
-                view = html if wrapped else re.sub(r"</?section\b[^>]*>", "", html)
+                summary, details = html.split("</ol>")
+                view = html if wrapped else summary + "</ol>" + re.sub(r"</?section\b[^>]*>", "", details)
                 _, result = self.run_hook(view)
                 self.assertTrue(result.startswith("PASS "), result)
 
@@ -188,7 +271,7 @@ class GoldenVisualPlanContract(unittest.TestCase):
             "notification missing duplicate handling": (
                 good.replace(
                     "<td>Duplicate event handling</td>\n            <td><code>src/straddle/webhooks.mjs</code></td>\n"
-                    "            <td>Persist each processed <code>event_id</code> in a unique store and drop repeated deliveries.</td>",
+                    "            <td>Store each processed <code>event_id</code> once and drop repeated deliveries.</td>",
                     "<td>Storage</td><td><code>src/straddle/webhooks.mjs</code></td><td>Save payload.</td>",
                     1,
                 ),
@@ -207,7 +290,8 @@ class GoldenVisualPlanContract(unittest.TestCase):
             "notification missing status ordering": (
                 good.replace(
                     "<td>Status transition ordering</td>\n            <td><code>src/straddle/webhooks.mjs</code></td>\n"
-                    "            <td>Order status changes by <code>changed_at</code>. If <code>paid</code> and "
+                    "            <td>Order status changes by <code>changed_at</code>, falling back to "
+                    "<code>updated_at</code> if absent. If <code>paid</code> and "
                     "<code>reversed</code> (<code>R01</code>) share a timestamp, keep both in history. "
                     "Webhook arrival order cannot settle the tie.</td>",
                     "<td>Transitions</td><td><code>src/straddle/webhooks.mjs</code></td><td>Apply status update.</td>",
@@ -216,16 +300,16 @@ class GoldenVisualPlanContract(unittest.TestCase):
                 "status transition ordering",
             ),
             "dark override missing foreground": (
-                good.replace("      --foreground: #e7ecf2;\n", "", 1),
+                good.replace("      --foreground: #e8e8e8;\n", "", 1),
                 "both background and foreground",
             ),
             "dark rule only reuses inherited light tokens": (
-                good.replace("--background: #141920;", "background: var(--background);")
-                    .replace("--foreground: #e7ecf2;", "color: var(--foreground);"),
+                good.replace("--background: #0a1016;", "background: var(--background);")
+                    .replace("--foreground: #e8e8e8;", "color: var(--foreground);"),
                 "missing background and foreground tokens",
             ),
             "pure white light popover": (
-                good.replace("--card: #fefdfb;", "--popover: white; --card: #fefdfb;"),
+                good.replace("--card: #ffffff;", "--popover: white; --card: #ffffff;"),
                 "light-mode --popover uses pure black or white",
             ),
             "pure black page background": (
@@ -233,11 +317,11 @@ class GoldenVisualPlanContract(unittest.TestCase):
                 "light-mode background uses pure black or white",
             ),
             "pure black dark surface": (
-                good.replace("--background: #141920;", "--background: #000000;", 1),
+                good.replace("--background: #0a1016;", "--background: #000000;", 1),
                 "pure black or white",
             ),
             "dark background identical to light": (
-                good.replace("--background: #141920;", "--background: #fdfdfd;", 1),
+                good.replace("--background: #0a1016;", "--background: #f9f9fa;", 1),
                 "matches light-mode background",
             ),
             "inline script violates offline rule": (

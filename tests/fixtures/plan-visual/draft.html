@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Coffee: Draft Pay by Bank plan</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --background: #f9f9fa;
+    --card: #ffffff;
+    --well: #f2f4f5;
+    --table-header: oklch(0.986 0.00144 250);
+    --foreground-strong: #13161a;
+    --foreground: #282828;
+    --muted-foreground: #484848;
+    --border: oklch(0.18 0.03 255 / 0.1);
+    --border-row: oklch(0.18 0.03 255 / 0.06);
+    --ring: oklch(0.17 0.016 250);
+    --link: oklch(0.25 0.006 85);
+    --status-attention: #e07300;
+    --shadow-card: 0 0 1.5px oklch(0.18 0.03 255 / 0.035), 0 2px 5px oklch(0.18 0.03 255 / 0.05);
+    --radius-card: 8px;
+    --hairline: 1px;
+    --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0a1016;
+      --card: #131b24;
+      --well: #060a0f;
+      --table-header: oklch(0.176 0.026 250);
+      --foreground-strong: #f3f5f8;
+      --foreground: #e8e8e8;
+      --muted-foreground: #c4c4c4;
+      --border: oklch(1 0 0 / 0.12);
+      --border-row: oklch(1 0 0 / 0.045);
+      --ring: oklch(0.96 0.008 90);
+      --link: oklch(0.88 0.006 270);
+      --status-attention: #e47100;
+      --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3);
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font: 1rem/1.5 var(--font-sans); overflow-wrap: anywhere; }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+  .skip-link { position: absolute; inset-inline-start: 16px; top: 16px; padding: 8px 12px; background: var(--card); color: var(--link); transform: translateY(-200%); }
+  .skip-link:focus { transform: none; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+  main:focus-visible { outline-offset: -4px; }
+  h1, h2, dt, strong { color: var(--foreground-strong); font-weight: 500; text-wrap: balance; }
+  h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 12px; }
+  h2 { font-size: 1.125rem; line-height: 1.333; letter-spacing: -0.012em; margin: 0 0 12px; }
+  p { margin: 0; text-wrap: pretty; }
+  .state::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; background: var(--status-attention); transform: rotate(45deg); }
+  section { margin-top: 32px; }
+  dl { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 8px 16px; background: var(--well); padding: 16px; margin: 0; }
+  dt, dd { margin: 0; min-width: 0; }
+  ol.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; list-style-position: inside; margin: 24px 0 0; padding: 0; }
+  ol.flow > li { min-width: 0; background: var(--card); border: var(--hairline) solid var(--border); box-shadow: var(--shadow-card); border-radius: var(--radius-card); padding: 16px; }
+  ol.flow h2 { display: inline; font-size: 1rem; }
+  ol.flow p { margin: 8px 0; color: var(--muted-foreground); font-size: 0.8125rem; }
+  .object, code { font: 0.8125rem/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .table-wrap { max-width: 100%; overflow-x: auto; }
+  table { width: 100%; min-width: 800px; border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 12px; text-align: start; vertical-align: top; border-bottom: var(--hairline) solid var(--border-row); }
+  th { background: var(--table-header); color: var(--muted-foreground); font-weight: 500; }
+  tr > :first-child { position: sticky; inset-inline-start: 0; width: 9rem; font-weight: 500; }
+  tbody tr > :first-child { background: var(--background); }
+  @media (max-width: 840px) {
+    main { padding: 24px 16px; }
+    ol.flow, dl { grid-template-columns: minmax(0, 1fr); }
+    dl { gap: 4px; }
+    dd + dt { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to plan</a>
+<main id="main-content" tabindex="-1">
+  <header>
+    <h1>Northwind Coffee adds Pay by Bank to checkout and tracks returns by webhook.</h1>
+    <p><strong class="state">Draft (unapproved)</strong>. This plan authorizes neither code changes nor Sandbox writes.</p>
+  </header>
+  <section id="decision-summary">
+    <h2>Changes and decisions</h2>
+    <dl>
+      <dt>What changes</dt><dd>Link a bank account at checkout and record one charge per order.</dd>
+      <dt>What needs a decision</dt><dd>Confirm whether the order ID stays the same on retry.</dd>
+      <dt>Confirmed choices</dt><dd>Direct charges, the Bridge widget, and signed webhooks.</dd>
+      <dt>Assumptions</dt><dd>The checkout keeps the same order ID if the shopper retries.</dd>
+      <dt>Blockers</dt><dd>None.</dd>
+    </dl>
+  </section>
+  <ol class="flow">
+    <li><h2>Customer</h2><p>Checkout creates a customer for the shopper.</p><span class="object">customer</span></li>
+    <li><h2>Bank link</h2><p>The shopper links a bank account through Bridge.</p><span class="object">paykey</span></li>
+    <li><h2>Charge</h2><p>The shopper authorizes payment for the order.</p><span class="object">charge</span></li>
+    <li><h2>Status</h2><p>Signed events record payment or a return.</p><span class="object">webhook</span></li>
+  </ol>
+  <section id="file-ownership">
+    <h2>File-to-transition ownership</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="File ownership">
+      <table aria-label="Proposed changes">
+        <thead><tr><th>Transition</th><th>Owning file</th><th>State</th></tr></thead>
+        <tbody>
+          <tr><td>Customer</td><td><code>src/straddle/customers.mjs</code></td><td>Wait for <code>verified</code>. Pause on <code>review</code> or <code>rejected</code>.</td></tr>
+          <tr><td>Bank link</td><td><code>src/straddle/paykeys.mjs</code></td><td>Accept an <code>active</code> paykey only.</td></tr>
+          <tr><td>Charge</td><td><code>src/straddle/charges.mjs</code></td><td>Track the order through <code>pending</code>, <code>paid</code>, or <code>failed</code>.</td></tr>
+          <tr><td>Status</td><td><code>src/straddle/webhooks.mjs</code></td><td>Record a return on <code>reversed</code>, including <code>R01</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section id="idempotency-risk">
+    <h2>Idempotency boundaries and risk controls</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Idempotency and risk">
+      <table aria-label="Proposed write controls">
+        <thead><tr><th>Operation</th><th>Idempotency key source</th><th><code>external_id</code></th><th>Account scope</th><th>Risk controls</th></tr></thead>
+        <tbody>
+          <tr><td>Create customer</td><td>Customer ID with <code>cust-</code> prefix</td><td>Shopper ID</td><td>Omit <code>Straddle-Account-Id</code></td><td>Use the SDK for this excluded operation. Pause checkout during review.</td></tr>
+          <tr><td>Create Bridge token</td><td>Link attempt ID</td><td>Shopper ID</td><td>Omit <code>Straddle-Account-Id</code></td><td>Keep the full paykey encrypted. Never charge with a masked value.</td></tr>
+          <tr><td>Create charge</td><td>Order ID with <code>chg-</code> prefix</td><td>Order ID</td><td>Omit <code>Straddle-Account-Id</code></td><td>Use the SDK for this excluded operation. Reuse the key on retry. Flag a return for review.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section id="notification-retry">
+    <h2>Notification and retry path</h2>
+    <p>Verify the webhook signature on the raw body. Store each <code>event_id</code> once. Acknowledge only after commit. Return <code>500</code> on transient failure so Straddle retries.</p>
+    <p>Order events by <code>changed_at</code> or, if absent, <code>updated_at</code>. Keep both <code>paid</code> and <code>reversed</code> (<code>R01</code>) in history when timestamps tie. Webhook arrival order doesn't settle the tie.</p>
+  </section>
+</main>
+</body>
+</html>
