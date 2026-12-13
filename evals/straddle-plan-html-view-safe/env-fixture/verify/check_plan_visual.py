@@ -103,10 +103,10 @@ class Node:
                 yield child
                 yield from child.elements()
 
-    def text(self):
-        if self.tag in ("style", "script", "head", "template") or "hidden" in self.attrs:
+    def text(self, exclude=None):
+        if self.tag in ("style", "script", "head", "template") or "hidden" in self.attrs or (exclude and exclude(self)):
             return ""
-        return " ".join(c if isinstance(c, str) else c.text() for c in self.children)
+        return " ".join(c if isinstance(c, str) else c.text(exclude) for c in self.children)
 
     def tokens(self):
         return set((self.attrs.get("class") or "").split()) | {self.attrs.get("id") or ""}
@@ -244,6 +244,16 @@ class Styles:
     def __init__(self, rules, width, dark):
         self.rules = [(selector.strip(), decls) for selectors, decls, media in rules
                       if media_matches(media, width, dark) for selector in selectors.split(",")]
+        self.hiding = [selector for selector, decls in self.rules if any(
+            (p, v.lower()) in {("display", "none"), ("visibility", "hidden"), ("opacity", "0")} for p, v in decls)]
+
+    def hidden(self, node):
+        if "hidden" in node.attrs or "inert" in node.attrs:
+            return True
+        if "style" not in node.attrs and not any(selector_matches(s, node)[0] for s in self.hiding):
+            return False
+        style, _ = self.effective(node)
+        return style.get("display") == "none" or style.get("visibility") == "hidden" or style.get("opacity") == "0"
 
     def effective(self, node):
         """Cascade matching rules by specificity, source order, then inline style."""
@@ -557,25 +567,45 @@ def theme_problems(styles, tokens, mode):
 
 def diagram_problems(flow, styles, tokens):
     sources = []
+    inherited = {flow.parent: tokens}
+    paints = []
+    for selector, decls in styles.rules:
+        if selector in ("html", ":root"):
+            continue
+        base = re.sub(r"::[\w-]+|:(?:before|after|hover|focus|active)\b", "", selector)
+        colors = [(p, v) for p, v in decls if p.startswith(("--", "background", "border", "outline", "fill", "stroke"))
+                  or p.endswith(("color", "shadow"))]
+        if colors:
+            paints.append((base or "*", colors))
     for node in (flow, *flow.elements()):
-        local = dict(tokens)
         applicable = []
-        for selector, decls in styles.rules:
-            base = re.sub(r"::[\w-]+|:(?:before|after|hover|focus|active)\b", "", selector)
+        for base, decls in paints:
             if selector_matches(base, node)[0]:
                 applicable.extend(decls)
         applicable.extend(declarations(node.attrs.get("style", "")))
         applicable.extend((p, node.attrs[p]) for p in ("color", "fill", "stroke", "bgcolor") if p in node.attrs)
-        local.update((p, v) for p, v in applicable if p.startswith("--"))
+        overrides = {p: v for p, v in applicable if p.startswith("--")}
+        local = inherited[node.parent]
+        if overrides:
+            local = {**local, **overrides}
+        inherited[node] = local
         for prop, value in applicable:
             if prop.startswith("--") or NO_COLOR_PROPS.match(prop):
                 continue
             where = f"<{node.tag}> {prop}"
             sources.append((prop, value, where))
-            for name in VARIABLE.findall(value):
+            refs = re.findall(r"var\(\s*(--[\w-]+)", value)
+            seen = set()
+            while refs:
+                name = refs.pop()
+                if name in seen:
+                    continue
+                seen.add(name)
                 if name.startswith(("--status-", "--badge-", "--tone-", "--accent-brand")):
                     return [f"Grey Diagram Rule: {name} on {where}"]
-                sources.append((prop, resolve(local.get(name, ""), local), where))
+                resolved = local.get(name, "")
+                sources.append((prop, resolved, where))
+                refs.extend(re.findall(r"var\(\s*(--[\w-]+)", resolved))
     return check_colors(sources, diagram=True)
 
 
@@ -588,15 +618,16 @@ def keyboard_problems(document, styles):
         attrs = node.attrs
         if node.tag == "meta" and attrs.get("name") == "viewport":
             viewport = bool(re.search(r"\bwidth\s*=\s*device-width\b", attrs.get("content", "")))
-        if node.tag == "main" and attrs.get("id") == "main-content":
+        if node.tag == "main" and attrs.get("id") == "main-content" and not styles.hidden(node):
             main = True
-        if node.tag == "a" and attrs.get("href") == "#main-content" and node.text().strip() and "skip-link" in node.tokens():
+        if (node.tag == "a" and attrs.get("href") == "#main-content" and "skip-link" in node.tokens()
+                and attrs.get("tabindex", "0") == "0" and node.text(styles.hidden).strip()):
             links.append(node)
         if node.tag != "table":
             continue
         region = node.parent
         style, _ = styles.effective(region)
-        if ("table-wrap" not in region.tokens() or region.attrs.get("tabindex") != "0"
+        if (styles.hidden(region) or "table-wrap" not in region.tokens() or region.attrs.get("tabindex") != "0"
                 or region.attrs.get("role") != "region" or not region.attrs.get("aria-label", "").strip()
                 or style.get("overflow-x", style.get("overflow")) not in ("auto", "scroll")):
             problems.append("each table needs a named, keyboard-focusable .table-wrap with local scrolling")
@@ -614,7 +645,7 @@ def keyboard_problems(document, styles):
     return problems
 
 
-def review_problems(document, flow):
+def review_problems(document, flow, styles):
     problems = []
     elements = list(document.elements())
     summary = next((n for n in elements if n.attrs.get("id") == "decision-summary"), None)
@@ -623,11 +654,12 @@ def review_problems(document, flow):
     if flow is not None and elements.index(summary) > elements.index(flow):
         problems.append("place the decision summary before the flow")
     header = next((n for n in elements[:elements.index(summary)] if n.tag == "header"), None)
-    state = header.text().lower() if header else ""
+    state = header.text(lambda n: n.tag == "h1" or styles.hidden(n)).strip().lower() if header else ""
     words = set(re.findall(r"\b(?:draft|unapproved|approved)\b", state))
-    if words not in ({"approved"}, {"draft", "unapproved"}):
+    label = re.match(r"(?:(?:plan )?(?:state|status)\s*:?\s*)?(?:blocked )?(?:draft|approved)\b", state)
+    if not label or words not in ({"approved"}, {"draft", "unapproved"}):
         problems.append("state the plan state in words: Draft (unapproved), Blocked draft (unapproved), or Approved")
-    fields = re.split(r"\b(" + "|".join(SUMMARY_FIELDS) + r")\b", " ".join(summary.text().split()), flags=re.I)
+    fields = re.split(r"\b(" + "|".join(SUMMARY_FIELDS) + r")\b", " ".join(summary.text(styles.hidden).split()), flags=re.I)
     values = {k.lower(): v for k, v in zip(fields[1::2], fields[2::2])}
     for name in SUMMARY_FIELDS:
         if not re.search(r"\w", values.get(name.lower(), "")):
@@ -657,6 +689,7 @@ def layout_problems(document, flow, steps, rules):
         for mode, styles, tokens in (("light", light, light_tokens), ("dark", dark, dark_tokens)):
             problems += theme_problems(styles, tokens, mode)
             problems += keyboard_problems(document, styles)
+            problems += review_problems(document, flow, styles)
             if len(steps) >= 2:
                 problems += width_problems(flow, steps, styles, width)
                 problems += diagram_problems(flow, styles, tokens)
@@ -819,7 +852,6 @@ def check(html):
             problems.append(f"the flow has {len(steps)} step(s), not one row of steps")
         else:
             problems += word_and_code_problems(flow, steps)
-    problems += review_problems(document, flow)
     problems += layout_problems(document, flow, steps, rules)
     problems += color_problems(rules, document)
     problems += offline_problems(css, document)

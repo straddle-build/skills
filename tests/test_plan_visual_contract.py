@@ -142,6 +142,9 @@ class GoldenVisualPlanContract(unittest.TestCase):
             (html.replace("Draft (unapproved)", "Draft"), "plan state"),
             (html.replace("Draft (unapproved)", "Draft (unapproved) Approved"), "plan state"),
             (html.replace('class="state"', 'class="state" hidden'), "plan state"),
+            (html.replace('class="state"', 'class="state" style="display:none"'), "plan state"),
+            (html.replace("</style>", ".state {visibility: hidden}</style>"), "plan state"),
+            (FIXTURE.read_text().replace(">Approved</strong>", "></strong>"), "plan state"),
             (remove_section(html, "decision-summary"), "decision summary"),
             (late, "before the flow"),
         ]
@@ -160,6 +163,7 @@ class GoldenVisualPlanContract(unittest.TestCase):
             ".flow li { border: 1px solid var(--status-done); }",
             ".flow li:first-child::before { background: oklch(0.54 0.146 248); }",
             ":root { --step: var(--status-done); } .object { color: var(--step); }",
+            "ol.flow { --line: var(--status-done); } ol.flow > li { border-color: var(--line); }",
             "@media (prefers-color-scheme: dark) { .flow p { color: #0ded62; } }",
             "@media (max-width: 350px) { .flow { --fill: #7446e5; background: var(--fill); } }",
         ):
@@ -182,6 +186,8 @@ class GoldenVisualPlanContract(unittest.TestCase):
             ("#484848", "var(--loop); --loop: var(--muted-foreground)", "resolve"),
             ("var(--background); color:", "var(--card); color:", "pure black or white"),
             ('href="#main-content"', 'href="#wrong"', "skip link"),
+            ('href="#main-content"', 'href="#main-content" tabindex="-1"', "skip link"),
+            ('role="region"', 'hidden role="region"', "table-wrap"),
             ('tabindex="0"', 'tabindex="-1"', "table-wrap"),
             ('role="region"', "", "table-wrap"),
             ('aria-label="File ownership"', "", "table-wrap"),

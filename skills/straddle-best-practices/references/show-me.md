@@ -32,7 +32,7 @@ Build one self-contained offline file from the current Markdown plan. Use one in
 
 Keep this reading order:
 
-1. Start with `<a class="skip-link" href="#main-content">Skip to plan</a>` and `<main id="main-content">`. Use a one-sentence `h1` for the scope and outcome. Follow it with the plan state in words and what it authorizes. Never rely on color alone.
+1. Start with `<a class="skip-link" href="#main-content">Skip to plan</a>` and `<main id="main-content">`. In a `<header>`, use a one-sentence `h1` for the scope and outcome. Follow it with the plan state in words and what it authorizes. Never rely on color alone.
 2. Lead the review with `#decision-summary`. Label **What changes** and **What needs a decision**. Distinguish **Confirmed choices**, **Assumptions** (including inferences), and **Blockers**. Give each a value from the plan or an explicit **None** when there are none. Never turn an assumption into a decision.
 3. Show money movement in `ol.flow`. Give each step a name, one short plain line, and the Straddle object it creates or uses, in 25 words or fewer. No code, backticks, routes, SDK methods, camelCase, or ID placeholders. Follow the Grey Diagram Rule. Keep steps and connectors neutral, with no status fills or product accents. Reserve product hues for their assigned products outside the flow. Use equal-width desktop columns (`grid-template-columns: repeat(N, minmax(0, 1fr))`), `min-width: 0` on children, and one column on narrow screens.
 4. In the file-to-transition ownership table (`#file-ownership`), name each transition, its state, and its owner. For proposed edits, use only paths in `File changes`. In adopt mode, label owners from `Repository evidence` as existing. Showing them doesn't authorize Integrate to edit them.
