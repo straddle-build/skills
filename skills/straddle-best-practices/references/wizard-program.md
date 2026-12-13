@@ -33,7 +33,7 @@ When a skill finishes its handoff in a program session:
 Follow that rule for the rest of the session, and apply it even if the sentence is missing: an approval counts only when it came after the latest message that carries the `Straddle Wizard program:` line.
 
 - **Sandbox writes.** Show every write's preview again, even one the developer approved before, and ask again. Run nothing on an earlier yes, including a write that was approved and interrupted before it finished. Its recovery still uses the same idempotency key and external ID, after the new yes.
-- **Plan approval.** Accept only an approval recorded in the plan file whose hash matches, as Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval) says. A "yes" to the plan earlier in the conversation doesn't count and isn't recorded now. Ask the developer to approve the current plan again in a new message.
+- **Plan approval.** Accept an unchanged, unblocked plan with a matching recorded approval hash without asking again, as Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval) says. An earlier conversational "yes" alone doesn't count. If the record is missing or the hash doesn't match, present the current plan for review and ask for approval in a new message once it's unblocked.
 - **Other answers.** Decisions the developer gave before, such as the integration type or an SDK, may be reused when a step file records them. Anything a step asks the developer to approve is asked again.
 
 ## When the program includes Migrate

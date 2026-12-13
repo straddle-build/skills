@@ -27,5 +27,6 @@ Read `straddle-integration-plan.md` from disk with the Read tool now, even if yo
 - [ ] Missing key or environment is planned as a configuration error before any request.
 - [ ] SDK method names cite the installed source or are marked `verify after install`.
 - [ ] The SDK is one of the five published ones at the version in the best-practices table.
+- [ ] After all corrections, the Status section has one `- Plan state: Draft` (or `- Plan state: Blocked` if any decision blocks implementation) and one `- Approval: none`. No prior approval or hash remains.
 
 **Summary for step 5:** the checklist result and any items left unresolved.

@@ -15,7 +15,9 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 
 ## Boundaries
 
-- Plan writes only `straddle-integration-plan.md` and at most one companion view, `straddle-plan-visual.html`, at the repository root. In adopt mode, step 5 writes the view for `wizard adopt`, when the developer requests it, or to replace an earlier view. Mark it Draft and Unapproved. Outside adopt mode, write HTML only after explicit developer approval in step 6. Plan never edits application code, installs packages, or changes configuration.
+- Plan writes only `straddle-integration-plan.md` and its self-contained view, `straddle-plan-visual.html`, at the repository root. Save both before asking for approval, with or without Wizard. Never open a browser or another app without explicit developer permission. Plan never edits application code, installs packages, or changes configuration.
+- Before starting a new interview, read any existing plan. If it says `Approved`, check [Recorded approval](../straddle-integrate/steps/01-begin.md#recorded-approval) with only its hash command. For an unchanged, unblocked plan with a matching recorded hash and no requested changes, don't restart the steps. Restore a missing or stale Approved view with [show-me.md](../straddle-best-practices/references/show-me.md). Confirm the existing approval without asking again or rewriting it. Direct Plan stops. A Wizard program continues only to its next eligible listed skill.
+- A correction or invalid approval voids the old approval. Before revising the plan, replace any Approved view with an unapproved Draft marked under revision. Reset the plan to `Draft` or `Blocked` and `Approval: none` with the first edit, even if a decision needs another turn. Repeat steps 3 to 5 after settling changes. Opening the view or confirming interview answers authorizes nothing.
 - No remote writes. Plan never creates, deletes, unmasks, or reveals anything, and never runs a bootstrap. It may read the Docs MCP and the installed SDK source.
 - Plan finds the facts in the repository, the installed SDK, and the references itself, and asks the developer only for decisions, each with a recommended answer. It does not pick the integration type, SDK, or notification path for the developer.
 - Do not read `.env*`, credential stores, or private keys.
@@ -26,8 +28,8 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 2. [steps/02-sources.md](steps/02-sources.md): read the repository, the installed SDK source, and the current Straddle docs.
 3. [steps/03-write-plan.md](steps/03-write-plan.md): write the plan from [references/plan-template.md](references/plan-template.md).
 4. [steps/04-review.md](steps/04-review.md): check the plan file against the rules and fix it.
-5. [steps/05-handoff.md](steps/05-handoff.md): summarize and show the integration shape and files to change with [show-me.md](../straddle-best-practices/references/show-me.md). In adopt mode, present the draft baseline for confirmation. Print the handoff marker and wait for review.
-6. [steps/06-show-me.md](steps/06-show-me.md): only after a `draft` handoff and the developer's explicit approval of the current plan, record that approval in the plan and show it visually (or refresh an adopted draft `straddle-plan-visual.html` to reflect the approved baseline) with [show-me.md](../straddle-best-practices/references/show-me.md).
+5. [steps/05-handoff.md](steps/05-handoff.md): save the Draft visual before approval, give its local path, and summarize what changes and what needs a decision inline. Print the handoff and wait for review.
+6. [steps/06-show-me.md](steps/06-show-me.md): only after a `draft` handoff and explicit developer approval of the current, unblocked Markdown plan, record its approval hash and refresh `straddle-plan-visual.html` to Approved. Each Sandbox write still needs its own preview and approval.
 
 Each step file lists what it needs, its allowed tools, the next step, and its summary and marker.
 
