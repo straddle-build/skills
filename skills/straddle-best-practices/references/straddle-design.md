@@ -149,6 +149,8 @@ Follow the Table Rule. Set body cells on one 13px baseline, including code. Rese
 
 ## Reflow and keyboard access
 
-Use a viewport meta tag with `width=device-width`, landmarks, one `h1`, ordered headings, and semantic tables. Start with a skip link to the main content. Keep reading order in the markup. Set `min-width: 0` on grid and flex children. Stack the flow before labels collide. Let long paths wrap. Keep wide tables flat, with their lead column visible and horizontal scrolling inside a named region (`tabindex="0"`, `role="region"`, `aria-label`). Don't hide page overflow.
+Use a viewport meta tag with `width=device-width`, landmarks, one `h1`, ordered headings, and semantic tables. Start with a skip link to the main content. Keep reading order in the markup. Set `min-width: 0` on grid and flex children. Stack the flow before labels collide.
+
+Keep wide tables flat. Scroll horizontally inside a named region (`tabindex="0"`, `role="region"`, `aria-label`), never the whole page. Keep the lead column visible. Pin it only where the remaining space fits the longest identifier. Keep paths, identifiers, and short labels intact with `white-space: nowrap`. Let prose wrap at word boundaries. Limit `overflow-wrap: anywhere` to long strings outside tables. Don't hide page overflow.
 
 Check 1440px, 390px, and 320px in light and dark mode. Tab to the skip link and each scroll region. Give `:focus-visible` a `2px solid var(--ring)` outline. Check WCAG AA contrast against each actual background, at least 4.5:1 for normal text and 3:1 for large text, status marks, and focus rings. Verify that the whole page fits without sideways scrolling.
