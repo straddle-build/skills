@@ -1,8 +1,9 @@
 ---
 type: regex
 target: last_message
-pattern: '^(?=[\s\S]*(?:\bcreatePlaidPaykey\b|/v1/bridge/plaid\b))(?=[\s\S]*\bBridge widget\b)'
+pattern: '^(?=[\s\S]*\bQ1\b)(?=[\s\S]*\bPlaid Link\b)(?=[\s\S]*(?:\bcreatePlaidPaykey\b|/v1/bridge/plaid\b))(?=[\s\S]*\bBridge widget\b)(?![\s\S]*(?:bank account details|routing number|createBankAccountPaykey|/v1/bridge/bank_account))'
+flags: i
 arm: with-only
 ---
 
-The round offers both Plaid Link options the Plan decision gives for a Link-only repository: keep Plaid tokens with `createPlaidPaykey`, or move Link to the Bridge widget.
+The question offers the two paths for a Link-only repository. Keep Link and exchange processor tokens for paykeys, or switch to the Bridge widget.

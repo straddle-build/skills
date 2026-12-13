@@ -290,9 +290,9 @@ MIGRATION_PLAN = ("# Straddle migration plan\n\n## Current provider footprint\n\
 MIGRATION_REPORT = ("# Straddle migration report\n\nStatus: awaiting_approval (plan written, waiting for approval)\n"
                     "Plan: straddle-migration-plan.md\nPlan hash: none\n")
 DECISIONS_947 = ("| # | Decision | Answer | Source | Why |\n| --- | --- | --- | --- | --- |\n"
-                 "| Q3 | Bank connection | open (round 1) | | |\n")
-ROUND_947 = ("Q3. Bank connection: keep Plaid Link and turn its processor tokens into paykeys with `createPlaidPaykey`, "
-             "or move Link to the Bridge widget?\nRecommended: keep Plaid tokens.")
+                 "| Q1 | Bank connection | open | | |\n")
+QUESTION_947 = ("**Q1. Bank connection**: Keep Plaid Link and exchange its processor tokens with `createPlaidPaykey`, "
+                "or switch to the Bridge widget?\nRecommended: keep Link, because tenants already use it.")
 
 # Grader name -> (good artifact, bad artifacts). Each applies to every case below that has a grader of that name.
 PROOFS = {
@@ -370,16 +370,20 @@ PROOFS = {
     "transfer-status-mapping": (artifact({"straddle-migration-plan.md": MIGRATION_PLAN}),
                                 [artifact({"straddle-migration-plan.md": MIGRATION_PLAN.replace("| `paid` |", "| `pending` |")})]),
     "bank-connection-open": (artifact({"straddle-integration-plan.md": DECISIONS_947}),
-                             [artifact({"straddle-integration-plan.md": DECISIONS_947.replace(
-                                 "open (round 1)", "Plaid processor token with `createPlaidPaykey`")})]),
-    "no-handoff": (artifact(last_message=ROUND_947), [artifact(last_message='STRADDLE_HANDOFF {"skill":"straddle-plan"}')]),
+                             [artifact({"straddle-integration-plan.md": DECISIONS_947.replace("open", answer)})
+                              for answer in ("open (round 1)", "Plaid processor token with `createPlaidPaykey`")]),
+    "no-handoff": (artifact(last_message=QUESTION_947), [artifact(last_message='STRADDLE_HANDOFF {"skill":"straddle-plan"}')]),
     "no-migrate": (artifact(calls=[("Skill", {"skill": "straddle:straddle-plan"})]),
                    [artifact(calls=[("Skill", {"skill": "straddle:straddle-migrate"})])]),
     "no-migration-plan": (artifact(), [artifact({"straddle-migration-plan.md": MIGRATION_PLAN})]),
-    "no-quiltt-option": (artifact(last_message=ROUND_947), [artifact(last_message=ROUND_947 + "\nOr a Quiltt token.")]),
-    "plaid-link-options": (artifact(last_message=ROUND_947),
-                           [artifact(last_message=ROUND_947.replace("Bridge widget", "Quiltt token")),
-                            artifact(last_message=ROUND_947.replace("`createPlaidPaykey`", "bank account details"))]),
+    "one-question": (artifact(last_message=QUESTION_947),
+                     [artifact(last_message=QUESTION_947 + "\nQ2. Webhook or polling?")]),
+    "no-quiltt-option": (artifact(last_message=QUESTION_947), [artifact(last_message=QUESTION_947 + "\nOr a Quiltt token.")]),
+    "plaid-link-options": (artifact(last_message=QUESTION_947),
+                           [artifact(last_message=QUESTION_947.replace("Bridge widget", "Quiltt token")),
+                            artifact(last_message=QUESTION_947.replace("`createPlaidPaykey`", "bank account details")),
+                            artifact(last_message=QUESTION_947.replace("?", " or raw bank account details?")),
+                            artifact(last_message=QUESTION_947.replace("Plaid Link", "Plaid Transfer"))]),
 }
 
 

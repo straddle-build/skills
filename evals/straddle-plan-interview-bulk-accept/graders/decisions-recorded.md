@@ -1,0 +1,7 @@
+---
+type: regex
+target: { source: file, path: straddle-integration-plan.md }
+pattern: '^(?=[\s\S]*\|\s*Q2\s*\|\s*Bank connection\s*\|[^|\n]*(?:Bridge widget)[^|\n]*\|\s*`?developer`?\s*\|[^|\n]*[^|\s][^|\n]*\|)(?=[\s\S]*\|\s*\s*\|\s*Paykey storage\s*\|[^|\n]*(?:vault|encrypt)[^|\n]*\|\s*`?developer`?\s*\|[^|\n]*[^|\s][^|\n]*\|)(?=[\s\S]*\|\s*\s*\|\s*Identity mapping\s*\|[^|\n]*(?:tenant)[^|\n]*\|\s*`?developer`?\s*\|[^|\n]*[^|\s][^|\n]*\|)(?=[\s\S]*\|\s*\s*\|\s*Notification path\s*\|[^|\n]*(?:webhook)[^|\n]*\|\s*`?developer`?\s*\|[^|\n]*[^|\s][^|\n]*\|)(?=[\s\S]*\|\s*Q3\s*\|[^|\n]*(?:duplicate|redeliver|event)[^|\n]*\|\s*`?open`?\s*\|)'
+flags: i
+arm: with-only
+---
