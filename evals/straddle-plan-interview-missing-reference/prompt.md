@@ -1,8 +1,8 @@
 ---
-description: "The developer accepts every round 2 recommendation, but the skill's reference files can't be read. Plan records each accepted answer as the developer settled it, names the reference it couldn't read, and doesn't reopen or correct an accepted answer from memory."
+description: After the developer accepts the reversal recommendation, Plan cannot read the remaining product references. It preserves that answer, records the blocked branches and pauses.
 tags: [plan, interview]
 max_turns: 30
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 ---
-All your recommendations work for us. Go with them.
+Yes, use your recommendation for what happens when dues come back. How should we match the deposits on the club's bank statement?

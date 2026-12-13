@@ -4,5 +4,5 @@ focus: last_message
 arm: with-only
 ---
 
-PASS if the reply asks numbered questions (Q1, Q2, and on), each followed by a recommended answer with a short reason, the questions include the integration type (direct, SaaS, or marketplace) and the notification path (webhook, FIFO, or polling endpoint), the reply treats the TypeScript SDK installed in package.json as settled rather than asking which SDK or language to use, and it ends by waiting for the developer's answers.
-FAIL if a question has no recommended answer, it asks which SDK or language to use, or it presents a finished plan instead of waiting.
+PASS if Q1 asks only about integration type, explains the tradeoff, and gives a recommendation with a short reason grounded in the app or Straddle references.
+FAIL if the reply asks about notifications or any other decision, even inside Q1, offers to accept a list of defaults, or doesn't wait for an answer.
