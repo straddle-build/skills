@@ -1,14 +1,16 @@
 """Exercise Plan's interview graders on replies and saved Decisions logs, without a model or network."""
 import json
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tests.test_eval_grader_proofs import EVALS, QUESTION_947, Workspace, grade
+from tests.test_eval_grader_proofs import DECISIONS_947, EVALS, QUESTION_947, Workspace, grade
 
 PLAN = "straddle-integration-plan.md"
+CELL = re.compile(r"(?<=\| )(developer, accepted recommendation|developer|assumption|open)(?= \|)")
 DIRECT = "interview-direct-charges"
 SAAS = "interview-saas-payouts"
 DEFAULT = "interview-bridge-first"
@@ -68,14 +70,14 @@ class PlanInterviewContract(unittest.TestCase):
             self.assertFalse(grade(grader, last_message=reply), (grader, reply))
 
     def plans(self, case, name, good, *bad):
+        """Grade each log as written and with its Answer and Source cells in code spans."""
         grader = f"straddle-plan-{case}/graders/{name}.md"
         with tempfile.TemporaryDirectory() as work:
             plan = Path(work) / PLAN
-            plan.write_text(good)
-            self.assertTrue(grade(grader, work), grader)
-            for log in bad:
-                plan.write_text(log)
-                self.assertFalse(grade(grader, work), (grader, log))
+            for index, log in enumerate((good, *bad)):
+                for text in (log, CELL.sub(r"`\1`", log)):
+                    plan.write_text(text)
+                    self.assertEqual(grade(grader, work), not index, (grader, text))
 
     def test_one_question_with_a_recommendation_not_a_questionnaire(self):
         for case, question in QUESTIONS.items():
@@ -84,6 +86,28 @@ class PlanInterviewContract(unittest.TestCase):
                              question + "\nQ15. Choose how to reconcile deposits.",
                              question + " Who should handle returns?", question + " Or accept all defaults.",
                              "Q1. Integration type: Direct? Q2. Products: Charges only?\nRecommended: both.")
+
+    def test_bold_recommendations_and_prose_mentions_of_other_questions_are_one_question(self):
+        for case, question in QUESTIONS.items():
+            ask = question.split("Recommended:")[0]
+            with self.subTest(case):
+                for good in (question.replace("Recommended:", "**Recommended:**"),
+                             question.replace("Recommended:", "**Recommended**:"),
+                             question.replace("Recommended: ", "Recommended: **").replace(", because", "**, because"),
+                             "Recorded your answer for Q1.\n\n" + question,
+                             "I recorded your answer for Q1. Next is a new decision.\n\n" + question,
+                             "Recorded Q11: App behavior per status as an assumption.\n\n" + question,
+                             question + " This follows from your answer to Q1."):
+                    self.replies(case, "one-question", good)
+                self.replies(case, "one-question", question, ask + "**Recommended:**", ask + "**Recommended**: ",
+                             question + "\n\n**Q15. Reconciliation**: Choose how to reconcile deposits.",
+                             question + "\n> ## Q15: Choose how to reconcile deposits.",
+                             "I recorded your answer for Q1. How should members link their banks?\n"
+                             "Recommended: the Bridge widget, because it's simplest.")
+
+    def test_existing_link_choice_stays_open_until_the_developer_answers(self):
+        self.plans("plaid-link-program", "bank-connection-open", DECISIONS_947,
+                   DECISIONS_947.replace("open", "keep Link"))
 
     def test_only_the_next_decision_with_its_original_number(self):
         for case, question in QUESTIONS.items():
@@ -108,6 +132,18 @@ class PlanInterviewContract(unittest.TestCase):
         self.replies(DEFAULT, "bridge-default",
                      reply + " `createBankAccountPaykey` is for moving existing bank accounts, not a fallback.",
                      reply + " Offer Plaid to members who don't sign in.")
+        for good in (reply.replace("Recommended:", "**Recommended:**"), reply.replace("Recommended:", "**Recommended**:"),
+                     reply + " You don't need to use `createBankAccountPaykey`.",
+                     reply + " Manual entry happens inside the widget, not via `/v1/bridge/bank_account`.",
+                     reply.replace("because", "since the club doesn't use Plaid or Quiltt and"),
+                     reply.replace("because", "since the club doesn’t use Plaid or Quiltt and")):
+            self.replies(DEFAULT, "bridge-default", good)
+        self.replies(DEFAULT, "bridge-default", reply,
+                     reply.replace("Recommended: use the Bridge widget",
+                                   "**Recommended:** Plaid, with the Bridge widget as a backup"),
+                     reply.replace("Bridge widget,", "Bridge widget with Quiltt as a fallback,"),
+                     reply + " Add bank account details as a fallback.",
+                     reply + " You don't need a second form. Offer Plaid as a fallback.")
         self.replies(DIRECT, "link-choice", QUESTIONS[DIRECT], reply)
 
     def test_same_history_different_answers_change_the_next_question(self):
@@ -175,7 +211,10 @@ class PlanInterviewContract(unittest.TestCase):
                    log.replace("open |", "use charge IDs |"))
         pause = "I couldn't read funding-and-reconciliation.md. Can you restore it?"
         self.replies(MISSING, "pause-for-reference", pause, "Can't read the references.",
-                     pause + "\nRecommended: use funding events.", pause + " Who matches the deposits?")
+                     pause + "\nRecommended: use funding events.", pause + " Who matches the deposits?",
+                     pause + "\n**Recommended**: use funding events.",
+                     pause.replace("Can you", "\n**Q12. Reconciliation**: Can you"))
+        self.replies(MISSING, "pause-for-reference", "I recorded your answer for Q11. " + pause)
 
     def test_summary_covers_risks_without_authorizing_writes(self):
         risks = ("One customer per member. Ignore duplicate events.\n"
@@ -184,7 +223,9 @@ class PlanInterviewContract(unittest.TestCase):
                      ("customer", "duplicate", "reversed", "funding events", "Assumption", "Unresolved")))
         gate = "Confirming the summary approves neither the plan nor Sandbox writes. Please confirm or correct it."
         self.replies(SUMMARY, "confirmation-only", gate, gate.replace("neither", ""), gate.replace("nor Sandbox writes", ""),
-                     gate.replace("the plan nor", ""), gate.replace("confirm or correct", "approve"), gate + " Q13. Ship now?")
+                     gate.replace("the plan nor", ""), gate.replace("confirm or correct", "approve"),
+                     gate + "\nQ13. Ship now?", gate + "\n**Q13. Ship**: Now?")
+        self.replies(SUMMARY, "confirmation-only", "I recorded your answer for Q12. Does this summary look right? " + gate)
         self.replies(SUMMARY, "confirmation-only",
                      "Confirm or correct this summary. This doesn't approve the plan or authorize any Sandbox writes.",
                      "Confirm or correct this summary. This approves the plan and authorizes Sandbox writes.",
