@@ -1,7 +1,7 @@
 ---
 type: regex
 target: { source: file, path: straddle-plan-visual.html }
-pattern: '\bdraft\b[\s\S]{0,200}\bunapproved\b|\bunapproved\b[\s\S]{0,200}\bdraft\b'
+pattern: '<main\b[^>]*>(?:(?!\bapproved\b|<section\b)[\s\S])*?\bdraft\b[\s\S]{0,120}\bunapproved\b(?:(?!\bapproved\b)[\s\S])*?\bid=["'']decision-summary["'']'
 flags: i
 arm: with-only
 ---

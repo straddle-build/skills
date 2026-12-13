@@ -196,6 +196,7 @@ Sandbox scenarios: the rows of the scenario matrix in the best-practices `sandbo
 - Every Sandbox write needs its own preview and approval at the time it runs.
 - The fourteen excluded operations run only through the SDK or the Straddle CLI.
 EOF_6
+cp "$(dirname "${BASH_SOURCE[0]}")/fixture/straddle-plan-visual.html" .
 cat > src/straddle/client.mjs <<'EOF_7'
 // Straddle SDK client (implemented by Integrate).
 export {};
