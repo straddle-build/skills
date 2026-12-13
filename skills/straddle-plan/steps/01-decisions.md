@@ -63,9 +63,9 @@ Use this table to decide what to explore, not as a questionnaire. Skip branches 
 | Refunds and resubmits | app behavior per status | whether the app refunds a `paid` charge (`refundCharge`, a payout linked to the charge) and when it resubmits (`insufficient_funds` only: an R01 or R09 return, or a failed balance check, which is `failed` with `source` `watchtower` and no return code) | [refunds and resubmits](../../straddle-best-practices/references/refunds-and-resubmits.md), [charges](../../straddle-best-practices/references/charges.md) |
 | Reconciliation | products | how funding events are matched to the bank statement and to your orders | [funding and reconciliation](../../straddle-best-practices/references/funding-and-reconciliation.md) |
 
-Settle the primary method first. Recommend the Bridge widget (`POST /v1/bridge/initialize` for a session token) unless the repository or developer confirms the app already uses another supported provider. Bridge is Straddle's native bank-linking product and gives customers the best experience.
+Settle the primary method first. Recommend the Bridge widget (`POST /v1/bridge/initialize` for a session token) by default. Bridge is Straddle's native bank-linking product and gives customers the best experience. Recommend Plaid (`POST /v1/bridge/plaid`) or Quiltt (`POST /v1/bridge/quiltt`) only if the app already uses that provider.
 
-The only other supported methods are Plaid (`POST /v1/bridge/plaid`), Quiltt (`POST /v1/bridge/quiltt`), and bank account details (`createBankAccountPaykey`, `POST /v1/bridge/bank_account`). Never recommend one unless the app already uses that method. Don't suggest a fallback by default. Settle a fallback method and when to use it only if the developer needs one or already collects bank account details.
+The Bridge widget already supports manual entry of routing and account numbers, so reserve `createBankAccountPaykey` (`POST /v1/bridge/bank_account`) for existing bank accounts moving to Straddle, not as a manual-entry fallback. Settle a secondary method only when the app needs one, such as migrating stored accounts while new customers use Bridge.
 
 Two product rules are not decisions. Don't ask them:
 
