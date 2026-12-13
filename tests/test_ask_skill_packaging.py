@@ -45,7 +45,12 @@ class AskSkillPackagingTest(unittest.TestCase):
         shared, _ = validator.split_frontmatter(BEST_PRACTICES.read_text())
         ask_description = validator.parse_frontmatter(ask)[0]["description"].lower()
         shared_description = validator.parse_frontmatter(shared)[0]["description"].lower()
-        self.assertRegex(ask_description, r"(?:standalone|ordinary) [^.]*questions")
-        self.assertRegex(ask_description, r"not for [^.]*planning[^.]*audits")
+        triggers, _, exclusions = ask_description.partition("not for ")
+        self.assertRegex(triggers, r"(?:standalone|ordinary) [^.]*questions")
+        for payment in ("payment", "charge", "payout"):
+            self.assertIn(f"{payment} id", triggers)
+        self.assertNotIn("accounts", exclusions)
+        for task in ("setup", "planning", "implementation", "migration", "testing", "go-live", "audits", "payment reviews"):
+            self.assertIn(task, exclusions)
         self.assertRegex(shared_description, r"questions [^.]*straddle-ask")
         self.assertNotIn("asks how a charge or payout behaves", shared_description)

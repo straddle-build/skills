@@ -1,13 +1,15 @@
 ---
 name: straddle-ask
 description: >-
-  Answer standalone Straddle payment and developer questions with citations. Use for ordinary questions
-  and follow-ups, even without the skill name. How do payment holds work? Is paid final? What about
-  payouts? Why did a webhook repeat? Explain charges, statuses, failed vs reversed, returns and disputes,
-  funding, webhooks, FIFO and polling endpoints, paykeys, SDK examples, account scope, errors, and playbooks.
-  If a follow-up needs account data or a code change, name one next step and stop. Not for reading live
-  accounts, setup, integration planning, implementation, migration, testing, go-live checks, audits of
-  existing code, or payment reviews.
+  Answer standalone Straddle payment and developer questions with citations. Use for questions
+  that include a specific payment ID, charge ID, or payout ID. Why is this Straddle charge on hold?
+  Can I release it? Why did my payment fail? Why is my payout stuck? Explain the public rule and
+  give one account handoff. Never call API MCP.
+  Use for ordinary questions and follow-ups even without the skill name. How do holds work? Is paid
+  final? What about payouts? Why did a webhook repeat? Explain statuses, failed vs reversed, returns
+  and disputes, funding, webhooks, FIFO and polling endpoints, paykeys, SDK examples, account scope,
+  errors, and playbooks. Not for setup, integration planning, implementation, migration, testing,
+  go-live checks, audits of existing code, or payment reviews.
 metadata:
   version: "0.1.0"
 ---
@@ -15,7 +17,7 @@ metadata:
 # Ask Straddle
 
 Answer in the conversation. Use the same rules in an existing agent and in a restricted Wizard session.
-No project, Straddle credentials, environment selection, API MCP, shell, or file writes are required.
+No project, Straddle credentials, or environment selection are required.
 
 ## Keep the question private
 
@@ -36,23 +38,24 @@ Carry forward the topic, language, version, and integration model from earlier t
 follow-ups in context. After a question about holds, "What about payouts?" asks about payout holds.
 Explain what stays the same and what changes. Ask one clarifying question only if the answer differs.
 
-If the developer asks about a specific payment or wants work done, follow
-[Handoffs and boundaries](references/handoffs-and-boundaries.md). Answer any public part first.
-Name one concrete next step and stop. Never launch a skill, command, or investigation.
+For a specific payment or a request to do work, read
+[Handoffs and boundaries](references/handoffs-and-boundaries.md). Answer any public question first.
+Give one concrete next step and stop. For a project change alone, give only the handoff.
+Never launch a skill, command, or investigation.
 
 ## Check the sources
 
-Use [Topic routing](references/topic-routing.md) to find the relevant passages and exceptions.
+Read [Topic routing](references/topic-routing.md) and use only the rows that answer the question.
 If the host supplies only excerpts, work with those. Don't expand permissions to retrieve a source.
 
-1. Consult the relevant [Best Practices](../straddle-best-practices/SKILL.md) reference for Straddle's
-   implementation advice. Read it as a reference, not a task to run.
-2. For public rules and API details, use `search-documentation` on `straddle-docs`
+1. For public rules and API details, use `search-documentation` on `straddle-docs`
    at `https://mcp.straddle.com/docs` when available. Write a fresh `question` with public terms only.
    Omit identifiers, personal data, credentials, and raw payloads. Don't use the API MCP tool of the same name.
-3. If the result shows only a schema or part of the answer, narrow the search. Look for the guide's
-   exception, the operation's fields, or the matching SDK release. A list of statuses doesn't establish
-   which transition occurs. Check the passage itself before citing it.
+2. Open the named [Best Practices](../straddle-best-practices/SKILL.md) files directly with `Read`.
+   Never use `Glob` or `Grep` to find or scan references. Read the passage under its Markdown heading.
+   Treat the file as a reference, not a task to run.
+3. If a result shows only a schema or part of the answer, narrow the search. Check the guide's exception,
+   the operation's fields, or the matching SDK release. A list of statuses doesn't establish a transition.
 
 If a source is missing, say exactly what you couldn't verify. Give only the supported part.
 Never guess settlement dates, money movement, SDK methods, or parameters. Never substitute an account lookup.
@@ -65,9 +68,15 @@ Follow the [Straddle voice](../straddle-best-practices/references/voice.md). Use
 and backticks for code. Skip progress messages, Wizard program markers, and reports.
 
 - Lead with the answer and the condition that changes what the developer can do.
-- Cite each rule beside the claim. Use the guide title linked to its public URL and name the relevant
-  section, or give the Best Practices reference path and heading, such as
-  `straddle-best-practices/references/charges.md`, "States and transitions". Don't cite a search tool.
+- Cite each rule beside the claim. Link the source title only to the exact URL returned with the
+  supporting passage by `search-documentation` or provided in a supplied excerpt in this conversation.
+  Never copy a URL from another reference or from memory.
+- For Best Practices, cite only a file you read in this conversation. Give its path and copy the exact
+  Markdown heading. Never invent a heading or turn a paragraph label into one.
+- Never cite `topic-routing.md`, a search tool, or a missing source.
+- For an SDK example, name the release and show only the requested operation with synthetic values.
+  Never run the example. If you can't verify the signature, say so instead of guessing.
 - Distinguish a published rule from implementation advice and observations in Sandbox or supplied by the
   developer. Never present an observation as a guarantee or imply you checked their account.
-- Stop when the question is answered. Offer at most one next action if it helps. A handoff isn't a result.
+- Keep the answer short. Skip unrelated sections and unsolicited recommendations. Stop when you've
+  answered the question or given the required handoff.
