@@ -12,19 +12,19 @@ Money moves the other way from a charge. Straddle withdraws the payout's funds f
 
 ## States and transitions
 
-Payouts use the same statuses as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. The table in [charges.md](charges.md#states-and-transitions) applies, with the payout operations:
+Payouts use the same status values as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. For holds, cancels, edits, and resubmits, the table in [charges.md](charges.md#states-and-transitions) applies, with the payout operations:
 
 - `updatePayout` changes `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`.
 - `holdPayout` needs `created` or `scheduled`. `releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
 - `resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
 - After `pending`, nothing stops it.
 
-A payout is `failed` or `reversed` when the receiving bank returns it. The common credit returns are R02 (`closed_bank_account`), R03 and R04 (`invalid_bank_account`), and R23 (`payout_refused`: the receiver refused the credit). `status_details` and `status_history` work as they do for charges.
+Returns work differently from charges. A payout that the receiving bank returns moves to `failed`, with the return code in `status_details`, even after it reached `paid`. For a payout, `paid` means it reached its effective date, not that the receiving bank accepted the funds. Straddle's payment statuses guide applies the `failed` and `reversed` split to charges only, although the contract's payout status list also has `reversed`. The common credit returns are R02 (`closed_bank_account`), R03 and R04 (`invalid_bank_account`), and R23 (`payout_refused`: the receiver refused the credit). `status_details` and `status_history` work as they do for charges.
 
 ## What your app must handle
 
-- Mark the disbursement sent on `paid`, not on create. Until then it can still fail.
-- On `failed` or `reversed`, restore the customer's balance in your app and ask for another bank account when the reason is `closed_bank_account`, `invalid_bank_account`, or `payout_refused`.
+- Mark the disbursement sent on `paid`, not on create, and keep handling the payout afterward. A return can still move it to `failed`.
+- On `failed`, including after `paid`, restore the customer's balance in your app and ask for another bank account when the reason is `closed_bank_account`, `invalid_bank_account`, or `payout_refused`. Handle `reversed` the same way if it arrives, because the contract lists it for payouts.
 - Expect your linked bank account to be debited before the payout is sent. Keep enough funds there, or the payout can't be funded.
 - Treat refund payouts as payouts: the same events and statuses, identified by `is_refund` and `related_payments`.
 - Offer hold, cancel, and edit only in the windows in [States and transitions](#states-and-transitions).

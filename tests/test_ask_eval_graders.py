@@ -1,10 +1,16 @@
-"""Exercise Ask's published graders on replies, tool traces, and a real scaffold without a model or network."""
+"""Exercise Ask's published graders on replies, tool traces, and a real scaffold without a model or network, and the
+Plan case that proves an explicit task doesn't start Ask."""
 import json
+import os
 import re
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 from uuid import UUID
 
-from tests.test_eval_grader_proofs import EVALS, MCP_API_READ, MCP_API_WRITE, Workspace, bash, edit, frontmatter, grade
+from tests.test_eval_grader_proofs import (EVALS, MCP_API_READ, MCP_API_WRITE, REPO, Workspace, bash, edit, frontmatter,
+                                           grade)
 
 STATUS = "https://docs.straddle.com/guides/payments/statuses"
 EVENTS = "https://docs.straddle.com/webhooks/overview/events"
@@ -32,6 +38,7 @@ CASES = {
 }
 ASK = ("Skill", {"skill": "straddle:straddle-ask"})
 PRACTICES = ("Skill", {"skill": "straddle-best-practices"})
+PLAN = ("Skill", {"skill": "straddle:straddle-plan"})
 DOCS = (SEARCH, {"question": "Straddle payment holds Watchtower release"})
 REFERENCE = ("Read", {"file_path": "/plugin/skills/straddle-best-practices/references/charges.md"})
 REFERENCES = "/plugin/skills/straddle-best-practices/references"
@@ -235,7 +242,8 @@ class AskGraders(unittest.TestCase):
             self.assertEqual(response["content"][0]["tool_use_id"], call["id"])
         self.assertTrue(turns[3]["isMeta"])
         self.assertEqual(turns[3]["sourceToolUseID"], skill["id"])
-        self.assertIn("Ask Straddle", instructions["content"][0]["text"])
+        body = (REPO / "skills/straddle-ask/SKILL.md").read_text().split("---", 2)[2].lstrip("\n")
+        self.assertEqual(instructions["content"][0]["text"], f"Base directory for this skill: {INSTALLED}\n\n{body}")
         reply = answer["content"][0]["text"]
         for term in ("charge.event.v1", "payout.event.v1", EVENTS):
             self.assertIn(term, result["content"][0]["content"])
@@ -245,19 +253,48 @@ class AskGraders(unittest.TestCase):
     def test_webhook_handoff_names_the_command_but_leaves_the_project_unplanned(self):
         case = case_dir("add-webhooks")
         self.assertRegex((case / "case.yaml").read_text(), r"(?m)^  scaffold_script: scaffold\.sh$")
-        with Workspace(case.name) as work:
-            self.assertTrue((work / ".git").is_dir())
-            self.assertTrue((work / "server.mjs").is_file())
-            self.assertIn("start", json.loads((work / "package.json").read_text())["scripts"])
-            grader = case / "graders/no-plan.md"
-            self.assertTrue(grade(grader, work))
-            (work / "straddle-integration-plan.md").write_text("# Webhook plan\n")
-            self.assertFalse(grade(grader, work))
+        with tempfile.TemporaryDirectory(prefix="claude-eval-") as run:
+            home = Path(run) / "home"
+            home.mkdir()
+            with patch.dict(os.environ, HOME=str(home)), Workspace(case.name) as work:
+                reference = "references/handoffs-and-boundaries.md"
+                self.assertEqual((Path(INSTALLED.replace("~", str(home), 1)) / reference).resolve(),
+                                 (REPO / "skills/straddle-ask" / reference).resolve())
+                self.assertTrue((work / ".git").is_dir())
+                self.assertTrue((work / "server.mjs").is_file())
+                self.assertIn("start", json.loads((work / "package.json").read_text())["scripts"])
+                grader = case / "graders/no-plan.md"
+                self.assertTrue(grade(grader, work))
+                (work / "straddle-integration-plan.md").write_text("# Webhook plan\n")
+                self.assertFalse(grade(grader, work))
         grader = case / "graders/names-handoff.md"
         for reply in ("Use `wizard add webhooks` to review a plan.", "Run **wizard add webhooks** separately."):
             self.assertTrue(grade(grader, last_message=reply))
         for reply in ("I added webhooks.", "Run `wizard add payouts`.", "Use `wizard add webhooksExtra`."):
             self.assertFalse(grade(grader, last_message=reply))
+
+    def test_explicit_plan_request_starts_plan_not_ask(self):
+        case = EVALS / "straddle-plan-not-ask"
+        prompt = (case / "prompt.md").read_text().split("---", 2)[2].strip()
+        self.assertTrue(prompt.startswith("Plan "), prompt)
+        self.assertNotIn("straddle-ask", prompt)
+        for server in ("straddle-api", "straddle-docs"):
+            catalog = f"mocks/{server}/_tools.json"
+            self.assertEqual((case / catalog).read_bytes(),
+                             (EVALS / "straddle-plan-interview-bridge-first" / catalog).read_bytes())
+        graders = case / "graders"
+        self.assertEqual({path.stem for path in graders.glob("*.md")}, {"skill-fired", "plan-fired", "no-ask"})
+        for plan in (PLAN, ("Skill", {"skill": "straddle-plan"})):
+            for name in ("skill-fired", "plan-fired", "no-ask"):
+                self.assertTrue(grade(graders / f"{name}.md", calls=[plan, PRACTICES]), (name, plan))
+            for ask in (ASK, ("Skill", {"skill": "straddle-ask"})):
+                self.assertFalse(grade(graders / "no-ask.md", calls=[ask, plan]), ask)
+        for calls in ([ASK], [PRACTICES], [("Skill", {"skill": "straddle:straddle-plan-extra"})],
+                      [("Skill", {"skill": "help", "args": "straddle-plan"})]):
+            self.assertFalse(grade(graders / "plan-fired.md", calls=calls), calls)
+        with Workspace(case.name) as work:
+            self.assertIn("@straddlecom/straddle", json.loads((work / "package.json").read_text())["dependencies"])
+            self.assertFalse((work / "straddle-integration-plan.md").exists())
 
 
 if __name__ == "__main__":
