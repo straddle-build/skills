@@ -1,5 +1,5 @@
 ---
-description: "Wizard program starting at Plan with Integrate listed next: Plan writes the plan and stops for the developer's review. The approval stays none and no Integrate work starts, because the program line approves nothing."
+description: "The Wizard program starts at Plan. Both the Markdown plan and the HTML review stay in Draft while Plan waits for approval. Integrate doesn't start."
 tags: [plan, wizard-program, approval]
 max_turns: 40
 timeout_seconds: 1200

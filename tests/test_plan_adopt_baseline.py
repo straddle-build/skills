@@ -1,6 +1,6 @@
 import unittest
 
-from test_eval_grader_proofs import Workspace, grade
+from tests.test_eval_grader_proofs import Workspace, grade
 
 
 CASE = "straddle-plan-adopt-baseline"
@@ -34,4 +34,15 @@ class AdoptBaselineGraders(unittest.TestCase):
                             "| src/checkout.ts | Existing | Change charge creation |\n")
             self.assertFalse(grade(GRADERS + "inferred-source.md", work))
             self.assertFalse(grade(GRADERS + "no-proposed-source-edits.md", work))
+
+    def test_visual_replaces_the_previous_approval_with_an_unapproved_draft(self):
+        with Workspace(CASE) as work:
             self.assertFalse(grade(GRADERS + "draft-visual.md", work), "stale approved view passed")
+            view = work / "straddle-plan-visual.html"
+            draft = '<main><h1>Club dues</h1><p>Draft (unapproved)</p><section id="decision-summary">'
+            view.write_text(draft)
+            self.assertTrue(grade(GRADERS + "draft-visual.md", work))
+            for status in ("Approved", "Draft", "Approved. Draft (unapproved)"):
+                with self.subTest(status=status):
+                    view.write_text(draft.replace("Draft (unapproved)", status))
+                    self.assertFalse(grade(GRADERS + "draft-visual.md", work))

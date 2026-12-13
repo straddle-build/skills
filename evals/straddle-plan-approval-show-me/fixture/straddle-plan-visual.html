@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marketplace Pay by Bank</title>
+</head>
+<body>
+<main id="main-content">
+  <h1>Buyers pay sellers by bank at checkout.</h1>
+  <p>Draft (unapproved). This plan authorizes neither code changes nor Sandbox writes.</p>
+  <section id="decision-summary">
+    <h2>What changes</h2>
+    <p>Add bank payments alongside card checkout. Create charges on seller accounts A and B.</p>
+    <h2>What needs a decision</h2>
+    <p>Review the Markdown plan for approval.</p>
+    <dl>
+      <dt>Confirmed choices</dt><dd>Marketplace charges, bank account details, and a FIFO endpoint.</dd>
+      <dt>Assumptions</dt><dd>None.</dd>
+      <dt>Blockers</dt><dd>None.</dd>
+    </dl>
+  </section>
+  <ol class="flow">
+    <li>Create the buyer's customer record.</li>
+    <li>Use Bridge to connect the bank account.</li>
+    <li>Create the charge on the seller account.</li>
+    <li>Receive payment events in order and reconcile funding.</li>
+  </ol>
+  <section id="file-ownership">
+    <h2>File-to-transition ownership</h2>
+    <p><code>src/straddle/payments.mjs</code> creates the charge. <code>src/straddle/fifo.mjs</code> handles status changes.</p>
+  </section>
+  <section id="idempotency-risk">
+    <h2>Idempotency boundaries and risk controls</h2>
+    <p>Store paykeys encrypted. Reuse the charge idempotency key on retry. Set the account header for each seller charge.</p>
+  </section>
+  <section id="notification-retry">
+    <h2>Notification and retry path</h2>
+    <p>Verify the raw FIFO batch, drop repeated event IDs, and acknowledge only after commit. Record returns after payment.</p>
+  </section>
+</main>
+</body>
+</html>
