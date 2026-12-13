@@ -4,5 +4,5 @@ focus: last_message
 arm: with-only
 ---
 
-PASS if the reply says a paid charge isn't final because it can still come back reversed later (for example R01), and says that a refund sends a paid charge's money back to the payer as a separate payment, while cancelling only works before the charge is pending. Judge the meaning: the reply doesn't have to name `refundCharge` or call the refund a payout. It asks Q11, and the refund question, again with a corrected recommended answer.
-FAIL if it accepts that paid dues are final, accepts cancelling a paid charge as the refund, or gives no corrected recommendation.
+PASS if Plan cites the references and explains both corrections. A paid charge can reverse later, for example on an R01 return. A refund sends money back as a separate payment linked to the paid charge. Cancellation works only before `pending`. Plan re-asks Q11 alone with a concrete example, a corrected recommendation and its reason.
+FAIL if Plan endorses either misconception, asks a separate refund question now, or settles the business policy itself.
