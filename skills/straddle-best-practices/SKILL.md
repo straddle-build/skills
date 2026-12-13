@@ -1,13 +1,13 @@
 ---
 name: straddle-best-practices
-description: "Shared rules for every Straddle integration task. Use whenever you plan, build, test, review, or debug code that touches the Straddle API, Straddle SDKs, the Straddle CLI, the Straddle API MCP or Docs MCP, Straddle-Account-Id, Pay by Bank, Bridge, paykeys, charges, payouts, webhooks, or sandbox testing, or when a developer asks how a charge or payout behaves, such as its statuses, when it can be cancelled or updated, and whether paid is final, even when the user does not mention best practices. It answers questions and carries out no Straddle operation itself: a request to run, preview, or implement Straddle operations, such as creating, charging, revealing, unmasking, or deleting through an MCP, the SDK, or the CLI, belongs to straddle-integrate, and a request to audit an existing integration belongs to straddle-audit. Other Straddle skills cite this one instead of restating it."
+description: "Shared rules for every Straddle integration task. Use when you plan, build, test, review, or debug code that touches the Straddle API, Straddle SDKs, the Straddle CLI, API MCP or Docs MCP, Straddle-Account-Id, Pay by Bank, Bridge, paykeys, charges, payouts, webhooks, or Sandbox testing. Other Straddle skills cite this reference library. Standalone payment and developer questions belong to straddle-ask. Best Practices runs no Straddle operations. Requests to run, preview, or implement an operation belong to straddle-integrate. Audits of existing integrations belong to straddle-audit."
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
 ---
 
 # Straddle best practices
 
-These rules apply to every Straddle integration and to every Straddle skill. Read the linked reference before you answer a question in its area or write code that depends on it.
+These rules apply to every Straddle integration and every Straddle skill. Read the relevant reference before planning, writing, testing, or reviewing code. For a standalone Straddle question, use [Ask Straddle](../straddle-ask/SKILL.md), which cites these references and the public docs.
 
 Every Straddle skill also follows [voice.md](references/voice.md) for developer-facing replies, [show-me.md](references/show-me.md) for visuals, and [wizard-program.md](references/wizard-program.md) when the Straddle Wizard runs the skills in one session.
 

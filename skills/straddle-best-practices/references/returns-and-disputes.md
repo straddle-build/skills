@@ -6,7 +6,7 @@ Every status, field, and operation in backticks is checked against API contract 
 
 An ACH return is the customer's bank sending a payment back. It can arrive before the payment is funded or days after it's `paid`. A dispute is a return the customer starts by telling their bank the payment wasn't authorized. Straddle reports both on the payment itself:
 
-- `status` is `failed` when the return arrives before funding, and `reversed` when it arrives after `paid`.
+- `status` is `failed` when the return arrives before funding, and `reversed` when it arrives after `paid`. That split applies to charges. A returned payout is `failed` even after `paid` ([payouts.md](payouts.md#states-and-transitions)).
 - `status_details.code` is the ACH return code, such as R01.
 - `status_details.source` is `bank_decline` for a bank return and `customer_dispute` for an unauthorized one.
 - `status_details.reason` maps the code to a Straddle reason.
@@ -15,7 +15,7 @@ Straddle also blocks some payments before they reach the network, using what it 
 
 ## States and transitions
 
-A return moves a `pending` payment to `failed`, or a `paid` payment to `reversed`. Both are terminal. `paid` → `reversed` can happen days later, so `paid` never means "done".
+A return moves a `pending` charge to `failed`, or a `paid` charge to `reversed`. A returned payout moves to `failed` from either status. `failed` and `reversed` are terminal. A return can arrive days after `paid`, so `paid` never means "done".
 
 The codes that matter most, with the `reason` Straddle's docs map them to:
 
@@ -51,7 +51,7 @@ Proof of authorization answers a dispute or a Straddle review. Upload it with `u
 
 ## Events and Sandbox outcomes
 
-- `charge.event.v1` and `payout.event.v1` carry `failed` and `reversed`, with `status_details.code`.
+- `charge.event.v1` carries a return as `failed` or `reversed`, and `payout.event.v1` as `failed`, each with `status_details.code`.
 - `paykey.event.v1` carries the R29 block, one event for each paykey on the blocked bank account, and the unblock.
 - `funding_event.created.v1` and `funding_event.event.v1` carry the `charge_reversal`, or, observed in Sandbox, the later `charge_deposit` the reversal was netted into ([funding-and-reconciliation.md](funding-and-reconciliation.md)).
 

@@ -1,8 +1,8 @@
 # Choose a Straddle skill
 
-Use a skill for the stage your application needs: check readiness, make a plan, build the integration, or verify the result. Start from your application directory so the agent reads the code and SDK you use.
+Use Ask Straddle for a question about payments or the API. For work on an integration, start from your application directory so the agent reads the code and SDK you use.
 
-[Install the skills or plugin](../README.md#install) before starting. The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.2) includes the nine skills in the following catalog. [Payment Review](#review-changes-from-a-wizard-session) is also available on the default branch.
+[Install the skills or plugin](../README.md#install) before starting. The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.2) includes nine skills. The default branch also includes [Ask Straddle](#ask-a-straddle-question) and [Payment Review](#review-changes-from-a-wizard-session).
 
 ## Choose a skill
 
@@ -10,6 +10,7 @@ Each skill has a defined task and an output you can inspect.
 
 | Your task | Skill | Result |
 | --- | --- | --- |
+| Ask how a payment, webhook, or SDK works | [Ask Straddle](../skills/straddle-ask/SKILL.md) | An answer with sources, or a statement of what the agent couldn't verify |
 | Check your tools, SDK, environment, and MCP connections | [Setup](../skills/straddle-setup/SKILL.md) | `straddle-setup.md` with readiness and next actions |
 | Choose products, integration model, SDK, and documentation | [Get Started](../skills/straddle-get-started/SKILL.md) | An orientation report and the next skill to run |
 | Decide how Straddle fits your application | [Plan](../skills/straddle-plan/SKILL.md) | `straddle-integration-plan.md` with decisions, files, and tests |
@@ -18,9 +19,21 @@ Each skill has a defined task and an output you can inspect.
 | Review production readiness | [Go Live](../skills/straddle-go-live/SKILL.md) | `straddle-go-live-report.md` with evidence and remaining work |
 | Add Straddle beside an existing provider | [Migrate](../skills/straddle-migrate/SKILL.md) | A migration plan, approved code changes, and `straddle-migration-report.md` |
 | Investigate a failure or review existing code | [Audit](../skills/straddle-audit/SKILL.md) | `straddle-audit-report.md` with confirmed findings and recovery steps |
-| Answer a Straddle integration or payment-lifecycle question | [Best Practices](../skills/straddle-best-practices/SKILL.md) | Shared product, SDK, account-scope, and notification guidance |
+| Consult shared rules while planning, building, or reviewing code | [Best Practices](../skills/straddle-best-practices/SKILL.md) | Product, SDK, account-scope, and notification guidance for integration work |
 
 Setup records missing prerequisites. Get Started and Migrate require an API key and an explicitly selected Sandbox environment before they inspect the application. Set those values in your client environment as described in [Check your application](../README.md#check-your-application).
+
+## Ask a Straddle question
+
+Confirm that your agent lists `straddle-ask`. Ask "How do Straddle payment holds work?" or name the skill:
+
+```text
+Use the straddle-ask skill to explain the difference between failed and reversed charges.
+```
+
+Follow up in the same conversation with "What about payouts?" Ask uses Best Practices and [Docs MCP](https://docs.straddle.com/developer-tools/mcp/docs-search) to cite the rule and explain exceptions. It tells you what it couldn't verify if sources are missing or disagree.
+
+Ask needs no project, Straddle API key, or API MCP connection. If a question needs account data or code changes, Ask suggests one next step without starting it. The skill doesn't change your agent's permissions.
 
 ## Run a skill
 

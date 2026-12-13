@@ -1,8 +1,8 @@
 ---
 name: straddle-audit
-description: Review or troubleshoot an existing Straddle integration. Use when a developer asks to audit, review, check, or debug Straddle code, reports a failing Straddle request, 401/403/422 error, wrong account, missing or duplicate webhook, stuck charge status, or asks "is our Straddle integration right". Finds contract, account-scope, SDK, notification, and safety drift, triages every hypothesis against the installed SDK source and the API contract, and reports a findings table with severity, file:line, and confidence plus concrete recovery steps. Changes code only after the developer approves a specific finding.
+description: Review or troubleshoot the code of an existing Straddle integration. Use when a developer asks to audit, review, check, or debug their Straddle code, asks "is our Straddle integration right", or reports a failing Straddle request, 401/403/422 error, wrong account, missing or duplicate webhook, or stuck charge status in their app and wants the code checked. Finds contract, account-scope, SDK, notification, and safety drift, triages every hypothesis against the installed SDK source and the API contract, and reports a findings table with severity, file:line, and confidence plus concrete recovery steps. Changes code only after the developer approves a specific finding. Standalone questions about how Straddle payments, statuses, or webhooks behave belong to straddle-ask.
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
   audit-area: full
 ---
 
