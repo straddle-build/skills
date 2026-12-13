@@ -2,7 +2,7 @@
 
 Use Ask Straddle for a question about payments or the API. For work on an integration, start from your application directory so the agent reads the code and SDK you use.
 
-[Install the skills or plugin](../README.md#install) before starting. The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.2) includes nine skills. The default branch also includes [Ask Straddle](#ask-a-straddle-question) and [Payment Review](#review-changes-from-a-wizard-session).
+[Install the skills or plugin](../README.md#install) before starting. The [v0.1.6 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.6) includes ten skills, including [Payment Review](#review-changes-from-a-wizard-session). The default branch also includes [Ask Straddle](#ask-a-straddle-question), which isn't in a release yet.
 
 ## Choose a skill
 
@@ -111,7 +111,7 @@ Review `straddle-audit-report.md` before approving a specific fix. Each approved
 
 [Payment Review](../skills/straddle-payment-review/SKILL.md) checks the payment paths changed during a Wizard session and produces an advisory report. It uses `.straddle-wizard/session-baseline.json` to identify the session's changes, then checks authorization, ownership, server-side amounts, webhook verification, secret exposure, and recovery behavior.
 
-Install it from the default branch with the skills installer or a repository marketplace. Confirm that `straddle-payment-review` appears in your client's skill list. To supply the required session baseline, use the compatible workflow from [Wizard source](https://github.com/straddle-build/wizard); the skill's [scope instructions](../skills/straddle-payment-review/steps/01-scope.md) describe that prerequisite.
+The [v0.1.6 release](https://github.com/straddle-build/skills/releases/tag/v0.1.6) includes it, so install it with the release-pinned commands in the [README](../README.md#install). Confirm that `straddle-payment-review` appears in your client's skill list. To supply the required session baseline, use the compatible workflow from [Wizard source](https://github.com/straddle-build/wizard); the skill's [scope instructions](../skills/straddle-payment-review/steps/01-scope.md) describe that prerequisite.
 
 ## Find the shared references
 
