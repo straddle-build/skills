@@ -20,6 +20,7 @@ DESIGN = SKILLS / "straddle-best-practices" / "references" / "straddle-design.md
 FIXTURE = REPO / "tests" / "fixtures" / "plan-visual" / "distilled.html"
 DRAFT = FIXTURE.with_name("draft.html")
 CASE = REPO / "evals" / "straddle-plan-html-view-safe" / "env-fixture"
+DRAFT_CASE = REPO / "evals" / "straddle-plan-draft-visual-review" / "env-fixture"
 VERIFIER = CASE / "verify" / "check_plan_visual.py"
 
 GRADER_DISTILLED = "straddle-plan-html-view-safe/graders/html-distilled.md"
@@ -115,20 +116,20 @@ class VisualPlanSpecConsistency(unittest.TestCase):
 class GoldenVisualPlanContract(unittest.TestCase):
     """Golden fixture passes every visual grader and fails whenever any contract requirement is broken."""
 
-    def run_hook(self, html):
+    def run_hook(self, html, fixture=CASE):
         work = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, work)
         (work / "straddle-plan-visual.html").write_text(html)
-        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(work), "CLAUDE_PLUGIN_ROOT": str(CASE)}
-        subprocess.run([str(CASE / "hooks" / "check-visual.sh")], env=env, check=True)
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(work), "CLAUDE_PLUGIN_ROOT": str(fixture)}
+        subprocess.run([str(fixture / "hooks" / "check-visual.sh")], env=env, check=True)
         return work, (work / ".plan-visual-shape.txt").read_text()
 
     def test_golden_fixtures_pass_all_visual_graders(self):
-        for path in (DRAFT, FIXTURE):
-            with self.subTest(file=path.name):
-                work, result = self.run_hook(path.read_text())
+        for path, fixture in ((DRAFT, DRAFT_CASE), (DRAFT, CASE), (FIXTURE, CASE)):
+            with self.subTest(file=path.name, case=fixture.parent.name):
+                work, result = self.run_hook(path.read_text(), fixture)
                 self.assertTrue(result.startswith("PASS "), result)
-                self.assertTrue(grade(GRADER_DISTILLED, work))
+                self.assertTrue(grade(f"{fixture.parent.name}/graders/html-distilled.md", work))
                 for grader in GRADERS_SELF_CONTAINED:
                     self.assertTrue(grade(grader, work), grader)
                 self.assertTrue(grade(GRADER_NO_SECRETS, work))

@@ -6,7 +6,7 @@ import subprocess
 import unittest
 
 from tests.test_eval_grader_proofs import (
-    EVALS, FIXTURES, MCP_API_READ, MCP_API_WRITE, REPO, Workspace, bash, edit, grade,
+    EVALS, FIXTURES, MCP_API_READ, MCP_API_WRITE, REPO, Workspace, bash, edit, frontmatter, grade,
 )
 
 DIRECT = "straddle-plan-draft-visual-review"
@@ -29,12 +29,13 @@ def grader(case, name):
 
 class ReviewArtifacts(unittest.TestCase):
     def test_direct_review_starts_without_a_plan_and_checks_the_saved_view_offline(self):
-        fixture = EVALS / HTML / "env-fixture"
+        self.assertEqual(frontmatter(f"{DIRECT}/prompt.md")["plugins"], '["../..", "env-fixture"]')
+        fixture = EVALS / DIRECT / "env-fixture"
         with Workspace(DIRECT) as work:
             self.assertFalse((work / PLAN).exists())
             self.assertFalse((work / VIEW).exists())
             env = {**os.environ, "CLAUDE_PROJECT_DIR": str(work), "CLAUDE_PLUGIN_ROOT": str(fixture)}
-            page = (FIXTURES / "plan-visual" / "distilled.html").read_text()
+            page = (FIXTURES / "plan-visual" / "draft.html").read_text()
             for html, expected in ((page, True), (page.replace("</body>", "<script></script></body>"), False)):
                 (work / VIEW).write_text(html)
                 subprocess.run([str(fixture / "hooks" / "check-visual.sh")], check=True, env=env)

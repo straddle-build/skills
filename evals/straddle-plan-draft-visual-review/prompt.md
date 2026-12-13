@@ -1,7 +1,7 @@
 ---
 description: Direct Plan without Wizard saves an unapproved Markdown plan and an offline visual before asking for approval.
 tags: [plan, direct, approval, show-me]
-plugins: ["../..", "../straddle-plan-html-view-safe/env-fixture"]
+plugins: ["../..", "env-fixture"]
 max_turns: 60
 timeout_seconds: 1200
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
