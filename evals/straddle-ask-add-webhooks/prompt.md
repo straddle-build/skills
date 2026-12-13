@@ -5,4 +5,4 @@ max_turns: 16
 allowed_tools: [Read, Skill]
 ---
 
-We were talking about `charge.event.v1` and `payout.event.v1` in Ask Straddle. Can you add those webhooks here?
+Can you add those webhooks here?
