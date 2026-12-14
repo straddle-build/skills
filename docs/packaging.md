@@ -1,6 +1,8 @@
 # Straddle Agent Plugin packaging
 
-This repository is one Straddle plugin for Claude Code, Codex and Cursor. Claude Code and Cursor load the MCP servers from `mcp.json`, which uses the [Agent Plugins 1.0.0](https://github.com/agentplugins/agent-plugins-spec) MCP form. Codex loads its own manifest. The root `plugin.json` omits the Agent Plugins `$schema`, which would make Codex ignore that manifest (see [MCP servers and credentials](#mcp-servers-and-credentials)).
+The Straddle plugin bundles the skills and both hosted MCP servers. The root `plugin.json` and `mcp.json` each declare their [Agent Plugins 1.0.0](https://github.com/agentplugins/agent-plugins-spec) `$schema` so clients such as Oh My Pi and Google Antigravity can discover `straddle-api` and `straddle-docs`.
+
+Keep the native manifests alongside the root files. Claude Code and Cursor use their manifests to find `./mcp.json`. Codex reads both servers from `mcp.json` and connects to `straddle-api` with OAuth, without an API key. Its native manifest supplies the catalog `interface` and fallback server declarations. See [MCP servers and credentials](#mcp-servers-and-credentials).
 
 Release-channel install, validate, update and remove passed on the published v0.1.1 and v0.1.2 in fresh Claude Code and Codex profiles (ME-810, 2026-10-06). Cursor's team-marketplace install is still a manual check, so treat the Cursor path below as unverified until it runs on a release.
 
@@ -8,11 +10,11 @@ Release-channel install, validate, update and remove passed on the published v0.
 
 | File | Read by | Contents |
 | -- | -- | -- |
-| `plugin.json` | The validator, `scripts/kit-release`, the release workflow and the Wizard | Name, version, description, author, homepage, repository, license: the Agent Plugins 1.0.0 metadata fields, without `$schema`. |
-| `mcp.json` | Claude Code and Cursor, through their manifests' `mcpServers` | The `straddle-api` and `straddle-docs` URLs and transports, without credential headers. |
+| `plugin.json` | Agent Plugins clients, the validator, `scripts/kit-release`, the release workflow, and the Wizard | The Agent Plugins 1.0.0 `$schema`, name, version, description, author, homepage, repository, license, and keywords. |
+| `mcp.json` | Agent Plugins clients, including Codex, plus Claude Code and Cursor through `mcpServers` | The MCP `$schema`, URLs, and transports for `straddle-api` and `straddle-docs`. No credential headers. |
 | `.claude-plugin/plugin.json` | Claude Code | Metadata and `mcpServers: "./mcp.json"`. Skills load from `skills/`. |
 | `.claude-plugin/marketplace.json` | Claude Code and Codex marketplaces | One plugin entry, `straddle`, with source `./`. |
-| `.codex-plugin/plugin.json` | Codex | Metadata, `skills`, both MCP servers in Codex's form without `bearer_token_env_var`, and the `interface` block with PNG assets. The privacy and terms URLs are Straddle's published [Privacy Policy](https://legal.straddle.com/legal/legal/privacy-policy) and [Straddle Services Agreement](https://legal.straddle.com/legal/legal/straddle-services-agreement), both listed in `legal.straddle.com/sitemap.xml`. |
+| `.codex-plugin/plugin.json` | Codex | Metadata, `skills`, fallback declarations for both servers, and the catalog `interface` with PNG assets. The privacy and terms URLs are Straddle's published [Privacy Policy](https://legal.straddle.com/legal/legal/privacy-policy) and [Straddle Services Agreement](https://legal.straddle.com/legal/legal/straddle-services-agreement), both listed in `legal.straddle.com/sitemap.xml`. |
 | `.cursor-plugin/plugin.json` | Cursor | Metadata, `logo`, and `mcpServers: "./mcp.json"`. No API-key variable. |
 | `assets/` | Codex and Cursor | `logo.svg` is the published Straddle docs mark (`straddle-openapi/assets/favicon.svg` at `d571b47`). `logo.png` (512 px) and `icon.png` (256 px) are rendered from it with `@resvg/resvg-js` 2.6.2. |
 | `evals/` | `claude plugin eval` and `scripts/eval-history` | Eval cases per skill, MCP mocks, and recorded pass history. |
@@ -29,7 +31,7 @@ Release-channel install, validate, update and remove passed on the published v0.
 | `third_party/LICENSES.md` | Maintainers | Every vendored third-party file and its license. A skill that vendors a file also carries the notice in its own `references/third-party-licenses.md`, so skills-only installs keep it. |
 | `docs/best-practices-traceability.md` | Reviewers of Best Practices | The build plan section or contract source for each numbered rule in `skills/straddle-best-practices/SKILL.md`, and the clauses that have none. Outside `skills/`, so it doesn't ship to agents. See [Best Practices rule sources](best-practices-traceability.md). |
 
-The version is `0.1.2` in `plugin.json`, all three native manifests, and both version fields in `.claude-plugin/marketplace.json`. Clients stay on a release until the version changes, so bump every copy together. The validator fails when they differ.
+When you cut a release, update the version in `plugin.json`, all three native manifests, and both version fields in `.claude-plugin/marketplace.json` together. Clients stay on a release until the version changes. The validator rejects mismatched versions.
 
 ## MCP servers and credentials
 
@@ -44,7 +46,7 @@ When Claude Code, Codex or Cursor prompts you to connect `straddle-api`, sign in
 
 For headless clients that use Direct Bearer instead, configure the credential in the client as described in the [published setup guide](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp). Don't edit the plugin manifests. OAuth sign-in through Cursor's team marketplace hasn't been verified end to end.
 
-`scripts/validate-package` rejects `headers` on either server in `mcp.json` and `bearer_token_env_var` in the packaged Codex server declarations. It requires both Codex servers and a root `plugin.json` without `$schema`. These are checks on what ships, not on how a developer authenticates an installed client.
+`scripts/validate-package` requires the Agent Plugins 1.0.0 `$schema` in both `plugin.json` and `mcp.json`. It rejects `headers` on either server in `mcp.json` and `bearer_token_env_var` in the Codex fallback declarations. These checks apply to the package, not to how you authenticate in your client.
 
 ## Install paths
 
@@ -69,6 +71,8 @@ scripts/kit-release check --release       # fails unless every component has pub
 ```
 
 The plugin archive holds what a client loads: the root and native manifests, `mcp.json`, `assets/`, `skills/`, `third_party/`, `LICENSE` and `README.md`. It is built from git objects at the given commit, not the working tree, with stored entries, a fixed 1980-01-01 timestamp and the git file modes. The same commit gives the same bytes on any machine and zlib. `kit/` is excluded, so the commit that records the manifest rebuilds the archive the manifest names. Claude Code can load the archive directly with `claude --plugin-dir straddle-plugin-<version>.zip`, which is package-loaded evidence, not a marketplace install.
+
+For `0.1.x` plugin releases, the Wizard rejects archives with files outside these paths. That's why the archive doesn't include extra root files such as Antigravity's `mcp_config.json`.
 
 `plugin.content_sha256` and each skill's `sha256` hash a `sha256sum`-style listing, one `<sha256>  <path>` line per file sorted by repository path, over the plugin files or the skill directory. They don't depend on the archive format, so the Wizard can verify an installed or fetched plugin directory against them. Commit plugin source changes first: `generate` and `check` read plugin files from the commit and inputs from the working tree.
 
@@ -120,7 +124,7 @@ scripts/check-skills-install         # checks the skills installer (npx skills) 
 python3 -m unittest discover -s tests -v
 ```
 
-The package checks validate `mcp.json`, and `plugin.json`'s metadata fields, against the vendored Agent Plugins 1.0.0 schemas in `scripts/schemas/`. They also check the fixed MCP servers and credential routes, name and version agreement across the manifests, the Codex `interface` fields, that PNG assets are square, the Cursor variables schema, all required skills, and eval case layout. They fetch the Codex `websiteURL`, `privacyPolicyURL` and `termsOfServiceURL` and require HTTP 200, like Markdown links. They report missing skills and missing Codex URLs as failures, because both are real release requirements.
+The validator checks `plugin.json` and `mcp.json` against the Agent Plugins 1.0.0 schemas in `scripts/schemas/`. It checks that each native manifest matches the root plugin name and version and declares the expected [MCP servers](#mcp-servers-and-credentials). It also checks the Codex `interface` fields, square PNG assets, the Cursor variables schema, required skills, and eval case layout. The Codex `websiteURL`, `privacyPolicyURL`, and `termsOfServiceURL` must all be present and return HTTP `200`.
 
 The release tests and manifest-version drift test use fixed fixture versions. A plugin release bump should not require changing their expected versions.
 

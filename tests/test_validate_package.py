@@ -172,17 +172,27 @@ class PackageTest(unittest.TestCase):
     def test_committed_package_reports_only_known_gates(self):
         self.assertEqual(self.check(), sorted(KNOWN_GATES))
 
+    def test_plugin_requires_schema(self):
+        self.edit_json("plugin.json", lambda v: v.pop("$schema", None))
+        self.assertEqual(self.new_gates(), [("plugin.json", "agent-plugins", "$.$schema is required")])
+
+    def test_plugin_rejects_mcp_schema(self):
+        self.edit_json("plugin.json", lambda v: v.update(
+            {"$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"}))
+        self.assertEqual(self.new_gates(), [
+            ("plugin.json", "agent-plugins",
+             '$.$schema must be "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"'),
+        ])
+
     def test_hosted_mcp_manifests_reject_hardcoded_api_key_auth(self):
         self.edit_json("mcp.json", lambda v: v["mcpServers"]["straddle-api"].update(
             headers={"Authorization": "Bearer ${STRADDLE_API_KEY}"}))
         self.edit_json(".codex-plugin/plugin.json", lambda v: v["mcpServers"]["straddle-api"].update(
             bearer_token_env_var="STRADDLE_API_KEY"))
-        self.edit_json("plugin.json", lambda v: v.update({"$schema": validator.AGENT_PLUGIN_SCHEMA}))
         self.assertEqual([(path, rule) for path, rule, _ in self.new_gates()], [
             (".codex-plugin/plugin.json", "package"),
             (".cursor-plugin/plugin.json", "cursor"),
             ("mcp.json", "mcp"),
-            ("plugin.json", "codex"),
         ])
 
     def test_cursor_optional_variables_still_validated_when_present(self):

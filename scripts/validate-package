@@ -23,8 +23,6 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 SCHEMA_DIR = SCRIPTS_DIR / "schemas" / "agent-plugins" / "1.0.0"
 LINK_ALLOWLIST = SCRIPTS_DIR / "link-allowlist.txt"
 
-AGENT_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-AGENT_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 MCP_SERVERS = {
     "straddle-api": "https://mcp.straddle.com/mcp",
     "straddle-docs": "https://mcp.straddle.com/docs",
@@ -43,9 +41,8 @@ REQUIRED_SKILLS = (
     "straddle-best-practices",
 )
 NATIVE_MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json")
-# Hosted MCP uses keyless OAuth (RFC 9728) across Claude Code, Codex, and Cursor; no API key header or
-# bearer_token_env_var is embedded in the plugin manifests. Codex declares its own servers in .codex-plugin/plugin.json.
 SHARED_MCP_SERVERS = "./mcp.json"
+# Codex reads mcp.json but keeps fallback server declarations in its native manifest.
 CODEX_MCP_SERVERS = {
     "straddle-api": {"type": "http", "url": MCP_SERVERS["straddle-api"]},
     "straddle-docs": {"type": "http", "url": MCP_SERVERS["straddle-docs"]},
@@ -203,11 +200,7 @@ class Package:
         plugin = self.load_json("plugin.json")
         mcp = self.load_json("mcp.json")
         if plugin is not None:
-            if "$schema" in plugin:
-                self.report("plugin.json", "codex", "must not declare $schema: Codex then reads the package as an "
-                            "Agent Plugins manifest and ignores .codex-plugin/plugin.json")
-            # The Agent Plugins 1.0.0 metadata fields still apply; only the $schema marker is left out.
-            self.check_schema("plugin.json", {**plugin, "$schema": AGENT_PLUGIN_SCHEMA}, "plugin.schema.json")
+            self.check_schema("plugin.json", plugin, "plugin.schema.json")
         if mcp is not None:
             self.check_schema("mcp.json", mcp, "mcp.schema.json")
             self.check_mcp(mcp)
