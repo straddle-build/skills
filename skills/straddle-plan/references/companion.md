@@ -56,7 +56,7 @@ Run `wizard companion open --client claude --json` with the current question JSO
 - `fallback` means the pane hasn't attached. Repeat the disclosure. Tell the developer to run `wizard` or `wizard --plain` in another terminal pane in the same project directory, check the session and path, and choose **Allow**, or keep answering in chat. Start receiving now, without waiting for attachment.
 - `unsupported` or an error means to explain why Companion isn't available and continue the same interview in chat.
 
-For either active run, keep the returned `runId` and `revision` in this session. Keep one receiver active without blocking chat:
+For either active run, keep the returned `runId` and `revision` in this session. If the working directory can change, add `--dir <repo>` with the quoted project root to every command. Read one JSON event per line and ignore other runs. Keep one receiver active without blocking chat:
 
 - Use `Monitor` with `wizard companion receive <runId>`. Restart it on timeout. A timeout isn't a disconnect.
 - If `Monitor` is unavailable or doesn't inherit the session, use `Bash` with `run_in_background: true` and `wizard companion receive <runId> --once`. Restart it after handling each selection. Startup also delivers a pending selection.
@@ -82,4 +82,6 @@ On `valid: false`, a mismatch, or an edit conflict, discard the selection. Rerea
 
 Connecting, previewing, and selecting never approve the plan, code edits, or Sandbox writes. Only the developer can approve the reviewed draft explicitly in Claude Code chat. After [step 6](../steps/06-show-me.md) records `- Plan state: Approved` and the approval hash and refreshes `straddle-plan-visual.html`, sync `{"question":null}`. Wizard verifies the on-disk approval hash and displays **Approved**.
 
-On `declined`, `disconnected`, or a command failure, stop receiving and report the interruption. Keep all confirmed decisions in `straddle-integration-plan.md`. Resume the same open question in chat with its original number, or continue the current review. Don't reopen the pane automatically. On a clean exit or `STRADDLE_ABORT`, sync `{"kind":"detach"}` if the run is still active.
+On `declined`, `disconnected`, or an unrecoverable command error, stop receiving and report the interruption. Keep all confirmed decisions in `straddle-integration-plan.md`. Resume the same open question in chat with its original number, or continue the current review. Don't reopen the pane automatically.
+
+On a clean exit or `STRADDLE_ABORT`, sync `{"kind":"detach"}` if the run is still active.

@@ -1,0 +1,113 @@
+"""Check the Plan instructions Claude Code receives, including resumed interviews."""
+import json
+import re
+import unittest
+from pathlib import Path
+
+from tests.test_validate_package import run_cli
+
+REPO = Path(__file__).resolve().parents[1]
+PLAN = REPO / "skills" / "straddle-plan"
+COMPANION = PLAN / "references" / "companion.md"
+
+
+class CompanionContract(unittest.TestCase):
+    def test_bundle_marker_is_a_regular_file_and_passes_policy(self):
+        self.assertTrue(COMPANION.is_file())
+        self.assertFalse(COMPANION.is_symlink())
+        self.assertEqual(run_cli("--offline", str(COMPANION)), (0, []))
+        self.assertNotRegex(COMPANION.read_text(), r"(?i)\b(?:poll|watch|sleep|loop|tail|execute)\w*|"
+                                                   r"\.env\b|\.claude/settings|--session\b|--pid\b")
+
+    def test_direct_plan_neither_launches_wizard_nor_grants_companion_tools(self):
+        skill = (PLAN / "SKILL.md").read_text()
+        steps = {path.name: path.read_text() for path in (PLAN / "steps").glob("*.md")}
+        for text in (skill, steps["01-decisions.md"]):
+            self.assertIn("Never launch Wizard automatically or start a second agent", text)
+            self.assertRegex(text, r"explicit(?:ly)? .*?\]\((?:\.\./)?references/companion\.md\)")
+        for text in (skill, *steps.values()):
+            self.assertNotRegex(text, r"\bwizard companion (?:open|receive|check|sync)\b|\bMonitor\b|run_in_background")
+        tools = {name: next(line for line in text.splitlines() if line.startswith("- **Tools:**"))
+                 for name, text in steps.items()}
+        self.assertEqual({name for name, line in tools.items() if "Bash" in line}, {"02-sources.md", "06-show-me.md"})
+        self.assertIn('Bash only for `straddle which "<capability>" --agent` and `straddle <command> --help`;',
+                      tools["02-sources.md"])
+        self.assertIn("Bash only for that reference's hash command.", tools["06-show-me.md"])
+
+    def test_opt_in_and_disclosure_precede_open_with_a_live_question(self):
+        before, command, after = COMPANION.read_text().partition("wizard companion open --client claude --json")
+        self.assertTrue(command)
+        self.assertIn("explicitly asks to connect", before)
+        self.assertIn("handoff alone isn't consent", before)
+        disclosure = next(line for line in before.splitlines() if line.startswith("> "))
+        for term in ("project path", "active question", "flow steps", "selected option", "confirmed decisions",
+                     "plan approval status", "never exchange", "credentials", "API keys", "raw keystrokes",
+                     "full transcripts", "approvals for plans or Sandbox writes"):
+            self.assertIn(term, disclosure)
+        self.assertIn("current question JSON on stdin", after)
+        self.assertRegex(after, r"`fallback`.*`wizard`.*`wizard --plain`.*same project.*Allow.*chat.*receiving")
+        self.assertRegex(after, r"`unsupported`.*continue.*chat")
+        self.assertRegex(after, r"`Monitor`.*`wizard companion receive <runId>`.*timeout.*isn't a disconnect")
+        self.assertRegex(after, r"`Bash`.*run_in_background: true.*`wizard companion receive <runId> --once`.*Restart")
+
+    def test_flow_example_and_preview_identify_real_options(self):
+        text = COMPANION.read_text()
+        self.assertRegex(text, r"build `steps` from the files, endpoints, and providers.*repository")
+        payload = re.search(r"```json\n(.*?)\n```", text, re.S)[1]
+        self.assertLess(len(payload.encode()), 64 * 1024)
+        question = json.loads(payload)["question"]
+        self.assertRegex(question["number"], r"^Q[1-9]\d*$")
+        options = {option["id"]: option for option in question["options"]}
+        self.assertEqual(len(options), 2)
+        self.assertIn("Plaid Link", options[question["recommendedOptionId"]]["label"])
+        preview = json.loads(re.search(r'`(\{"kind":"preview".*?\})`', text)[1])
+        self.assertIn("Bridge", options[preview["optionId"]]["label"])
+        for option in options.values():
+            self.assertTrue(option["steps"])
+            for step in option["steps"]:
+                self.assertTrue({"id", "title", "detail"} <= step.keys() <= {"id", "title", "detail", "object"})
+        self.assertRegex(text, r"preview.*without answering.*advancing the revision")
+
+    def test_chat_corrections_clear_a_selection_before_changing_decisions(self):
+        text = COMPANION.read_text()
+        self.assertRegex(text, r'Chat answers and corrections.*precedence.*Q1.*Q2.*sync `\{"question":null\}`'
+                               r'.*clear any prior approval.*before editing decisions.*sync the next eligible question')
+
+    def test_selection_checks_the_same_revision_before_a_conditional_edit(self):
+        text = COMPANION.read_text()
+        self.assertIn("wizard companion sync <runId> <revision> --json", text)
+        self.assertRegex(text, r"`selection`.*never in parallel")
+        read, check, edit, sync = re.findall(r"^\d+\. (.+)$", text, re.M)
+        self.assertIn("Read `straddle-integration-plan.md`", read)
+        self.assertIn("wizard companion check <runId> <revision> --json", check)
+        for field in ("valid: true", "revision", "questionId", "optionId", "optionLabel"):
+            self.assertIn(field, check)
+        self.assertRegex(edit, r"Edit `straddle-integration-plan.md`.*entire previous `## Decisions` block")
+        self.assertRegex(sync, r'Sync the next open question.*\{"question":null\}.*checked revision')
+        self.assertRegex(text, r"valid: false.*edit conflict.*discard.*Reread the plan.*sync the current open question")
+
+    def test_chat_approval_refreshes_the_pane_and_disconnect_preserves_answers(self):
+        text = COMPANION.read_text()
+        self.assertIn("never approve the plan, code edits, or Sandbox writes", text)
+        self.assertRegex(text, r"Only the developer can approve.*Claude Code chat")
+        self.assertRegex(text, r'step 6.*Plan state: Approved.*approval hash.*straddle-plan-visual\.html'
+                               r'.*sync `\{"question":null\}`.*verifies.*\*\*Approved\*\*')
+        finish = (PLAN / "steps" / "06-show-me.md").read_text().split("## Check the view and finish")[1]
+        self.assertRegex(finish, r"If Companion is connected.*companion\.md.*after recording approval.*approval hash")
+        self.assertRegex(text, r"`declined`.*`disconnected`.*Keep all confirmed decisions.*same open question in chat")
+        self.assertRegex(text, r'STRADDLE_ABORT.*\{"kind":"detach"\}')
+
+    def test_resumed_interviews_load_the_same_skill_and_numbered_decision_step(self):
+        skill = (PLAN / "SKILL.md").read_text().split("\n---\n", 1)[1].lstrip("\n")
+        step = (PLAN / "steps" / "01-decisions.md").read_text().splitlines()
+        numbered = "\n".join(f"{number}\t{line}" for number, line in enumerate(step, 1))
+        histories = list((REPO / "evals").glob("straddle-plan-interview-*/history.jsonl"))
+        self.assertTrue(histories)
+        for path in histories:
+            with self.subTest(case=path.parent.name):
+                messages = [json.loads(line)["message"] for line in path.read_text().splitlines()]
+                blocks = [block for message in messages if message["role"] == "user"
+                          and isinstance(message["content"], list) for block in message["content"]]
+                self.assertEqual([block["text"].partition("\n\n")[2] for block in blocks
+                                  if block.get("text", "").startswith("Base directory for this skill:")], [skill])
+                self.assertIn(numbered, [block["content"] for block in blocks if block["type"] == "tool_result"])
