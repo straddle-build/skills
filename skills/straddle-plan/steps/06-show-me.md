@@ -1,7 +1,7 @@
 # Step 6: Record the approval and show the plan
 
 - **Needs:** a `draft` handoff and the developer's explicit approval of the current, unblocked `straddle-integration-plan.md` in a later message.
-- **Tools:** Read for `straddle-integration-plan.md`, `straddle-plan-visual.html`, `show-me.md`, `straddle-design.md`, and Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). In the plan, Edit only the two approval lines. Use Bash only for that reference's hash command. Write or Edit `straddle-plan-visual.html` at the repository root. No MCP calls or API requests.
+- **Tools:** Read for `straddle-integration-plan.md`, `straddle-plan-visual.html`, `show-me.md`, `straddle-design.md`, and Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). In the plan, Edit only the two approval lines. Use Bash only for that reference's hash command and, when Companion is connected, the syncs in [Finish or disconnect](../references/companion.md#finish-or-disconnect). Write or Edit `straddle-plan-visual.html` at the repository root. No MCP calls or API requests.
 - **Next:** direct Plan stops. In a [Straddle Wizard program](../../straddle-best-practices/references/wizard-program.md), continue only to the next eligible listed skill.
 
 Print this once, right after reading this file and before any other tool call:
@@ -29,6 +29,8 @@ This holds equally for an adopted baseline (`Plan origin: adopted`): `Plan state
 After recording approval, regenerate `straddle-plan-visual.html` from the approved Markdown. Follow the HTML structure in [show-me.md](../../straddle-best-practices/references/show-me.md#html-structure) and the styles in [straddle-design.md](../../straddle-best-practices/references/straddle-design.md). Replace the Draft or Unapproved label with `Approved` and state that it reflects the recorded approval.
 
 On a repeat visit, regenerate only if the view is missing or stale. If the refresh fails, report it and stop. Keep the recorded approval for the next attempt. Never present an old draft as approved.
+
+If Companion is connected, [refresh the pane](../references/companion.md#finish-or-disconnect) after recording approval and updating `straddle-plan-visual.html` so Wizard verifies the on-disk approval hash and displays **Approved**.
 
 Give the local path. Never open a browser or another app without explicit developer permission.
 

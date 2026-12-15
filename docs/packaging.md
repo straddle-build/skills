@@ -265,6 +265,10 @@ The plan template includes Lifecycle handling and draws Verification rows from t
 
 The transcripts also hold every skill file Plan loaded or read, as it was then: `SKILL.md` (the skill load message), `steps/01-decisions.md`, and `references/interview.md`. A change to any of them updates that message or tool result in each resumed case's `history.jsonl`. `straddle-plan-interview-missing-reference` links nothing, deletes the harness's own plugin copy under the run's config directory, and writes a project `.claude/settings.json` that denies reading any `skills/straddle-best-practices/` or `skills/straddle-plan/` path, so every copy of a reference is unreadable. Its `no-reference-content` grader fails a run whose trace shows any successful access to a reference: a Read of one at any offset, or a Grep or Glob whose results name one. That tells "couldn't read" from "read a copy".
 
+### Wizard Companion for Plan (ME-2258)
+
+Wizard detects Companion support by the presence of [companion.md](../skills/straddle-plan/references/companion.md). Plan loads it only when a developer asks to connect in Claude Code. A Wizard handoff doesn't connect the panes. Developers can compare payment flows from their own repository and answer in either pane. Chat corrections take precedence. If the pane closes, Plan resumes the same question in chat. Only the developer can approve the plan in chat. Wizard verifies the saved approval hash before showing **Approved**.
+
 ### Plan handoffs into Integrate and Test
 
 Integrate's source step reads the installed SDK for every SDK in the Current versions table, Python included: the released PyPI `straddle` package is read from the environment's `site-packages` the way `node_modules/@straddlecom/straddle/` is read for TypeScript, and method names come from the installed package source. An older instruction that stopped Integrate when a plan named Python was removed; the version table in [`skills/straddle-best-practices/SKILL.md`](../skills/straddle-best-practices/SKILL.md) is the single source for which release each SDK must be.
