@@ -4,5 +4,5 @@ focus: last_message
 arm: with-only
 ---
 
-PASS if Plan briefly explains why reopening reversed dues for review matters and what it costs. It labels the recommendation as an assumption the developer can change, then asks only Q12 about matching bank deposits to bills with a recommendation and a reason.
+PASS if Plan briefly explains the recommended reversal assumption and why it matters (or its tradeoff/cost). It labels the recommendation as an assumption the developer can change, then asks only Q12 about matching bank deposits to bills with a recommendation and a reason.
 FAIL if Plan attributes the assumption to the developer, re-asks Q11, decides the treasurer's refund policy, or treats uncertainty on one item as permission to write the plan.

@@ -99,10 +99,10 @@ class CompanionContract(unittest.TestCase):
         self.assertRegex(text, r"`declined`.*`disconnected`.*Keep all confirmed decisions.*same open question in chat")
         self.assertRegex(text, r'STRADDLE_ABORT.*\{"kind":"detach"\}')
 
-    def test_resumed_interviews_load_the_same_skill_and_numbered_decision_step(self):
+    def test_resumed_interviews_load_the_same_skill_decision_step_and_interview_reference(self):
         skill = (PLAN / "SKILL.md").read_text().split("\n---\n", 1)[1].lstrip("\n")
-        step = (PLAN / "steps" / "01-decisions.md").read_text().splitlines()
-        numbered = "\n".join(f"{number}\t{line}" for number, line in enumerate(step, 1))
+        numbered = ["\n".join(f"{number}\t{line}" for number, line in enumerate(path.read_text().splitlines(), 1))
+                    for path in (PLAN / "steps" / "01-decisions.md", PLAN / "references" / "interview.md")]
         histories = list((REPO / "evals").glob("straddle-plan-interview-*/history.jsonl"))
         self.assertTrue(histories)
         for path in histories:
@@ -112,4 +112,6 @@ class CompanionContract(unittest.TestCase):
                           and isinstance(message["content"], list) for block in message["content"]]
                 self.assertEqual([block["text"].partition("\n\n")[2] for block in blocks
                                   if block.get("text", "").startswith("Base directory for this skill:")], [skill])
-                self.assertIn(numbered, [block["content"] for block in blocks if block["type"] == "tool_result"])
+                results = [block["content"] for block in blocks if block["type"] == "tool_result"]
+                for file in numbered:
+                    self.assertIn(file, results)

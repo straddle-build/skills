@@ -9,7 +9,7 @@
 
 | # | Decision | Answer | Source | Why |
 | --- | --- | --- | --- | --- |
-| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:6` | Already installed. |
+| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | | Customer phone | Collect an E.164 phone at signup. | customers-identity.md | The member record lacks a phone. |
 | | Balance check | `config.balance_check: enabled` | charges.md | Check available funds. |
 | Q1 | Integration type | direct | developer | Only the club collects dues. |

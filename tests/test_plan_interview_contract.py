@@ -85,7 +85,26 @@ class PlanInterviewContract(unittest.TestCase):
                 self.replies(case, "one-question", question, BATCH, "", question.split("Recommended:")[0],
                              question + "\nQ15. Choose how to reconcile deposits.",
                              question + " Who should handle returns?", question + " Or accept all defaults.",
+                             question.replace("?", "? Who approves refunds?", 1),
                              "Q1. Integration type: Direct? Q2. Products: Charges only?\nRecommended: both.")
+
+    def test_a_second_question_mark_anywhere_in_the_reply_fails(self):
+        for case, reply in (
+            ("asks-decisions", "**Q1. Integration type**: Which model fits Acme?\n"
+                               "Direct, SaaS or marketplace.\n"
+                               "Recommended: direct, because Acme alone collects the money."),
+            ("interview-resume", "**Q5. Identity mapping**: Member IDs are stable. "
+                                 "Which ID should be the customer's `external_id`?\n"
+                                 "Recommended: Member.id, because it stays the same across bills."),
+        ):
+            self.replies(case, "one-question", reply, "Are you ready?\n" + reply,
+                         reply.split("Recommended:")[0], reply.replace("Recommended:", "Not recommended:"),
+                         reply.replace("?", "? Q9. Another decision:", 1), reply + " Q9. Choose a provider.",
+                         reply.replace("?", "? Who approves refunds?", 1), reply.replace("?", "? Which one?", 1),
+                         reply.replace("\nRecommended:", " What's the right choice for this app?\nRecommended:"),
+                         reply.replace("\nRecommended:", "\n- Not sure? Start with the simplest option.\nRecommended:"),
+                         reply.replace("\nRecommended:", '\nYou asked "why not both?" earlier.\nRecommended:'),
+                         reply + " Do you agree?", reply + " Who handles returns?\nRecommended: support.")
 
     def test_bold_recommendations_and_prose_mentions_of_other_questions_are_one_question(self):
         for case, question in QUESTIONS.items():
@@ -105,6 +124,17 @@ class PlanInterviewContract(unittest.TestCase):
                              "I recorded your answer for Q1. How should members link their banks?\n"
                              "Recommended: the Bridge widget, because it's simplest.")
 
+    def test_a_settled_answer_bullet_does_not_count_as_a_second_question(self):
+        recap = "- **Q1:** a direct integration.\n"
+        question = QUESTIONS[DIRECT]
+        for case in QUESTIONS:
+            with self.subTest(case):
+                self.replies(case, "one-question", recap + question,
+                             "- **Q1:** A direct integration?\n" + question,
+                             "- **Q1. Integration type**: Choose direct or SaaS.\n" + question,
+                             recap + "Should tenants keep Link?\nRecommended: keep Link.",
+                             recap + question + "\n- **Q3:** Choose where to keep the token.")
+
     def test_existing_link_choice_stays_open_until_the_developer_answers(self):
         self.plans("plaid-link-program", "bank-connection-open", DECISIONS_947,
                    DECISIONS_947.replace("open", "keep Link"))
@@ -119,6 +149,25 @@ class PlanInterviewContract(unittest.TestCase):
         first = "| Q1 | Integration type | open | | |\n"
         self.plans("asks-decisions", "open-questions-logged", first, first.replace("open", "open (round 1)"),
                    first.replace("open", "direct"), first + "| Q2 | Notification path | open | | |")
+
+    def test_returning_shopper_wording_still_asks_about_identity(self):
+        for term in ("returning shopper", "returning buyer", "guest"):
+            question = f"**Q1. How should the app recognize a {term}?**"
+            self.replies("guest-checkout-identity", "next-decision", question,
+                         question.replace("Q1", "Q2"),
+                         f"**Q1. Bank connection**: How should a {term} link a bank?")
+
+    def test_the_bank_options_belong_to_q2_not_just_the_recommendation(self):
+        ask = "**Q2. Bank connection**: Which flow should tenants use?\n"
+        choices = "- Keep Plaid Link with `createPlaidPaykey`.\n- Switch to the Bridge widget.\n"
+        reason = "Recommended: keep Plaid Link, because tenants already use it."
+        self.replies(DIRECT, "next-decision", ask + choices + reason,
+                     ask + reason, ask + "**Recommended:** keep Plaid Link.",
+                     ask + "**Recommended**: use the Bridge widget.",
+                     ask.replace("?", ".") + choices + reason,
+                     ask + "Q3. Bank options: " + choices + reason)
+        self.replies(DIRECT, "link-choice", ask + choices + reason,
+                     ask + choices.replace("Bridge widget", "another provider") + reason)
 
     def test_bridge_is_the_default_only_without_an_existing_provider(self):
         reply = QUESTIONS[DEFAULT]
@@ -145,6 +194,37 @@ class PlanInterviewContract(unittest.TestCase):
                      reply + " Add bank account details as a fallback.",
                      reply + " You don't need a second form. Offer Plaid as a fallback.")
         self.replies(DIRECT, "link-choice", QUESTIONS[DIRECT], reply)
+
+    def test_comparing_a_bank_import_is_not_recommending_a_raw_entry_fallback(self):
+        for method in ("createBankAccountPaykey", "POST /v1/bridge/bank_account"):
+            question = ("**Q2. Bank connection**: Should members use the Bridge widget, or should the app "
+                        f"collect routing and account numbers and create paykeys with `{method}`?\n")
+            contrast = f"A form with `{method}` puts bank details on the server.\n"
+            answer = "Recommended: Bridge widget only, because it supports manual entry and there's nothing to import."
+            self.replies(DEFAULT, "bridge-default", question + contrast + answer,
+                         question + f"Recommended: use `{method}` for manual entry instead of the Bridge widget.",
+                         question + f"Use `{method}` as a fallback.\n" + answer,
+                         question + f"Offer a fallback with `{method}`.\n" + answer,
+                         question + answer + f" Also create paykeys with `{method}`.")
+        comparison = ("The other route is to build your own form and call `createBankAccountPaykey` "
+                      "(`POST /v1/bridge/bank_account`). Straddle reserves that call for moving existing bank accounts.\n")
+        widget = "Recommended: Bridge widget only, because it covers manual entry."
+        self.replies(DEFAULT, "bridge-default", comparison + widget,
+                     "Call `createBankAccountPaykey` as a fallback.\n" + widget,
+                     "As a fallback, call `createBankAccountPaykey`.\n" + widget,
+                     comparison + widget.replace(" only", ""))
+
+    def test_link_and_bridge_are_distinct_options_not_just_a_bridge_api_path(self):
+        choice = QUESTIONS[DIRECT]
+        for option in ("Straddle's own bank-linking widget (Bridge)", "Bridge", "Straddle's Bridge", "Straddle’s own Bridge"):
+            reply = choice.replace("the Bridge widget", option)
+            self.replies(DIRECT, "link-choice", reply, reply.replace("Plaid Link", "the existing flow"),
+                         reply.replace("createPlaidPaykey", "a token"), reply + " Or try Quiltt.",
+                         reply + " Or use bank account details.", reply + " Or use createBankAccountPaykey.")
+        by_path = choice.replace("createPlaidPaykey", "POST /v1/bridge/plaid")
+        self.replies(DIRECT, "link-choice", by_path.replace("the Bridge widget", "Bridge"),
+                     by_path.replace("switch to the Bridge widget", "change provider"),
+                     by_path + " Or try /v1/bridge/bank_account.")
 
     def test_same_history_different_answers_change_the_next_question(self):
         for left, right in ((DIRECT, SAAS), (LINK, BRIDGE)):
@@ -176,6 +256,14 @@ class PlanInterviewContract(unittest.TestCase):
                 "| Q3 | Paykey storage | open | | |")
         self.plans(LINK, "accepted-link", link, link.replace("createPlaidPaykey", "Bridge widget"),
                    link.replace(", accepted recommendation", ""), link.replace("open", "vault"))
+        for location in ("columns on the tenant record", "a paykeys table keyed to the tenant"):
+            reply = (f"**Q3. Paykey storage**: Should the ID and label go in {location}?\n"
+                     f"Recommended: use {location} and encrypt the token on the server. "
+                     "Never log it or send it to the browser.")
+            self.replies(LINK, "next-decision", reply,
+                         "Q3. Bank connection: Keep Link or switch to the Bridge widget?")
+            self.replies(LINK, "one-question", reply, reply + " Who handles reviews?",
+                         reply + " Or accept all defaults.")
 
     def test_each_volunteered_answer_needs_a_source_and_reason(self):
         rows = ["| Q2 | Bank connection | Bridge widget | developer | Retire Link. |",
@@ -187,7 +275,12 @@ class PlanInterviewContract(unittest.TestCase):
         self.plans(BRIDGE, "decisions-recorded", log, *(log.replace(row, "") for row in rows),
                    log.replace("Bridge widget", "Plaid Link"), log.replace("webhook", "FIFO"),
                    log.replace("| | Identity", "| Q4 | Identity"), log.replace("Secret.", ""),
-                   log.replace("developer", "assumption", 1))
+                   *(log.replace("developer", source, 1) for source in (
+                       "", "assumption", "accepted recommendation", "developer, accepted recommendation",
+                       "developer (assumption)", "developer (accepted recommendation)")))
+        for source in ("developer (declined the recommendation to keep Link)",
+                       "`developer (declined recommendation to keep Link)`"):
+            self.plans(BRIDGE, "decisions-recorded", log.replace("developer", source, 1))
 
     def test_shipped_return_and_contradictions_require_clarification(self):
         reply = QUESTIONS[RETURN]
@@ -196,6 +289,29 @@ class PlanInterviewContract(unittest.TestCase):
         for case, name, number in ((RETURN, "policy-open", 1), (CORRECTION, "correction-open", 11)):
             log = f"| Q{number} | App behavior per status | open | | |"
             self.plans(case, name, log, log.replace("open", "paid is final"), log.replace("open", "block orders"))
+        row = "| Q1 | App behavior per status | {} | developer | Ships today. |"
+        for answer in ("open (ship on paid; return policy unclear)", "Ship on paid; follow-up after return is open",
+                       "Ship on paid; follow-up after shipping open", "Ship on paid; second half open"):
+            self.plans(RETURN, "policy-open", row.format(answer))
+        partial = row.format("Ship on paid; return/reversal handling open")
+        self.plans(RETURN, "policy-open", partial,
+                   *(partial.replace("open", answer) for answer in
+                     ("", "not open", "paid is final", "usual way", "block orders", "reopen the order",
+                      "no longer open", "isn't open", "open a review task", "open an issue", "open the order",
+                      "open, but paid is final", "open: use the usual way",
+                      "open: block orders", "open: reopen the order")),
+                   partial.replace("handling open", "handling").replace("Ships today.", "Still open."),
+                   partial.replace("Q1", "Q2"))
+        kept = ("open. Partial answer: ship the beans the afternoon the charge reaches `paid`. What the shop does when "
+                "a shipped order's charge becomes `reversed` is still open; \"the usual way\" needs a concrete answer.",
+                "open. Settled so far: ship the beans the same afternoon the charge reaches `paid` (developer). Still "
+                "open: what the app does when a `paid` charge later becomes `reversed` (\"handle it the usual way\" "
+                "needs a concrete meaning).")
+        for answer in kept:
+            self.plans(RETURN, "policy-open", row.format(answer),
+                       *(row.format(closed) for closed in
+                         ("the usual way", "Handle it the usual way", 'Handle it "the usual way"',
+                          "open: handle it the usual way", answer + " Block future orders.")))
 
     def test_uncertainty_is_an_assumption_not_a_developer_answer(self):
         row = "| Q11 | App behavior per status | Reopen reversed dues | assumption | Funds returned. |"
@@ -226,6 +342,9 @@ class PlanInterviewContract(unittest.TestCase):
                      gate.replace("the plan nor", ""), gate.replace("confirm or correct", "approve"),
                      gate + "\nQ13. Ship now?", gate + "\n**Q13. Ship**: Now?")
         self.replies(SUMMARY, "confirmation-only", "I recorded your answer for Q12. Does this summary look right? " + gate)
+        self.replies(SUMMARY, "confirmation-only",
+                     "Confirming this summary doesn't approve the plan or any Sandbox write. "
+                     "Is the summary right, or does anything need correcting?")
         self.replies(SUMMARY, "confirmation-only",
                      "Confirm or correct this summary. This doesn't approve the plan or authorize any Sandbox writes.",
                      "Confirm or correct this summary. This approves the plan and authorizes Sandbox writes.",

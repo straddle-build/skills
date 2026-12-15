@@ -1,5 +1,6 @@
 """Offline proofs for Plan's draft, approval, and correction handoffs."""
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -68,6 +69,21 @@ class ReviewArtifacts(unittest.TestCase):
                     (work / VIEW).write_text(html.replace("Draft (unapproved)", status))
                     self.assertFalse(grade(view, work), status)
 
+    def test_draft_disclaimer_never_hides_a_conflicting_approval(self):
+        header = ('<main><p><strong>Draft (unapproved). Under revision.</strong> '
+                  '{note}</p><section id="decision-summary">')
+        with Workspace(STALE) as work:
+            for note, valid in (("Nothing in this plan is approved.", True),
+                                ("No code change is approved. The plan is not approved.", True),
+                                ("This plan is approved.", False),
+                                ("Nothing in this plan is approved. Status: Approved", False),
+                                ("No Sandbox write is approved, but the plan is approved.", False),
+                                ("Not approved.</p><p>Approved", False)):
+                (work / VIEW).write_text(header.format(note=note))
+                for case in (DIRECT, PROGRAM, REVISION, CLARIFY, STALE, ADOPT):
+                    with self.subTest(case=case, note=note):
+                        self.assertEqual(grade(grader(case, "draft-visual"), work), valid)
+
     def test_approval_replaces_the_seeded_draft_and_matches_the_markdown_hash(self):
         for case in (APPROVE, HTML):
             with self.subTest(case=case), Workspace(case) as work:
@@ -87,6 +103,120 @@ class ReviewArtifacts(unittest.TestCase):
                 self.assertTrue(grade(grader(case, "html-written"), work))
                 view.write_text(approved.replace("</main>", "<p>Unapproved draft</p></main>"))
                 self.assertFalse(grade(grader(case, "html-written"), work))
+
+    def test_approved_marketplace_view_keeps_the_reviewed_scope(self):
+        # Condensed from a passing view, including its references to unchanged checkout files.
+        page = """<main id="main-content">
+<header><h1>Buyers pay marketplace sellers by bank at checkout, beside the existing card provider.</h1>
+<p class="state">Approved. Each Sandbox write still needs its own preview and approval when it runs.</p></header>
+<section id="decision-summary"><p>Charges are created on each seller's Straddle account.</p>
+<dl><dt>Confirmed choices</dt><dd>Bridge bank details. Hosted onboarding for sellers. Orders are held until the
+customer is verified and the paykey active. Refunds and resubmits: out of scope.</dd></dl></section>
+<section id="file-ownership"><table>
+<tr><td>Client setup</td><td><code>src/straddle/client.mjs</code></td></tr>
+<tr><td>Order to charge</td><td><code>src/straddle/payments.mjs</code></td></tr>
+<tr><td>Charge settles</td><td><code>src/straddle/fifo.mjs</code></td></tr>
+<tr><td>Tests</td><td><code>test/straddle/payments.test.mjs</code>, <code>test/straddle/fifo.test.mjs</code></td></tr>
+</table><p>Entry point <code>src/orders.mjs</code> and card code in <code>src/legacy/stripe-payments.mjs</code>
+are existing and not in the file-change list.</p></section>
+<section id="idempotency-risk"><table>
+<tr><td>Organization</td><td>acme-kit-org</td><td>omitted</td></tr>
+<tr><td>Accounts A and B</td><td>acme-kit-acct-a, acme-kit-acct-b</td><td>omitted</td></tr>
+<tr><td>Buyer customer</td><td>acme-kit-buyer-1</td><td>omitted</td></tr>
+<tr><td>Bank-account paykey</td><td>acme-kit-buyer-1-bank</td><td>omitted</td></tr>
+<tr><td>Charge, seller A</td><td>order-a-0001</td><td>account A</td></tr>
+<tr><td>Charge, seller B</td><td>order-b-0001</td><td>account B</td></tr>
+<tr><td>Funding sweep simulation</td><td>none</td><td>account B</td></tr>
+</table></section>
+<section id="notification-retry"><p>Delivery: FIFO endpoint <code>POST /webhooks/straddle/fifo</code>.</p>
+<p>Duplicates: each <code>event_id</code> is stored once. A reversed charge marks the order returned and tells the
+seller. Reconciliation reads delivered funding events.</p></section>
+</main>"""
+        with Workspace(APPROVE) as work:
+            def passes(name, html):
+                (work / VIEW).write_text(html)
+                return grade(grader(APPROVE, name), work)
+
+            scope, files, sandbox = "view-matches-plan", "view-file-changes", "view-sandbox-writes"
+            for name in (scope, files, sandbox):
+                self.assertTrue(passes(name, page), name)
+            self.assertTrue(passes(scope, page.replace(" <code>POST /webhooks/straddle/fifo</code>", "")))
+            self.assertTrue(passes(scope, page.replace("bank details", "<code>bank_account</code>")))
+            for old, new in (("marketplace", "direct"), ("Bridge", "Plaid"),
+                             ("FIFO endpoint <code>POST /webhooks/straddle/fifo</code>", "events")):
+                self.assertFalse(passes(scope, page.replace(old, new)), old)
+            for extra in ("Polling endpoint", "Add a separate webhook receiver", "POST /webhooks/straddle/status",
+                          "Issue a refund", "Add seller payouts", "Enable resubmits"):
+                self.assertFalse(passes(scope, page.replace("</main>", f"<p>{extra}</p></main>")), extra)
+            for decision in ("Hosted onboarding", "verified", "active", "returned", "event_id", "funding events"):
+                self.assertFalse(passes(scope, page.replace(decision, "")), decision)
+            for old, new in (("Hosted onboarding for sellers", "Sellers onboard in a hosted iframe"),
+                             ("<code>event_id</code>", "event ID")):
+                self.assertTrue(passes(scope, page.replace(old, new)), new)
+            for policy in ("We block buyers after a reversal", "Suspend the buyer until the order is repaid",
+                           "Ban shoppers with a returned charge", "A return blocks future orders",
+                           "Auto-retry returned charges", "Automatically retry the charge after a return",
+                           "Apply the collections policy", "Send unpaid orders to collections"):
+                self.assertFalse(passes(scope, page.replace("</main>", f"<p>{policy}</p></main>")), policy)
+            for stated in ("No automatic retries.", "Straddle automatically retries the batch.",
+                           "A blocked paykey asks for another bank account."):
+                self.assertTrue(passes(scope, page.replace("</main>", f"<p>{stated}</p></main>")), stated)
+
+            for path in ("src/straddle/client.mjs", "src/straddle/payments.mjs", "src/straddle/fifo.mjs",
+                         "test/straddle/payments.test.mjs", "test/straddle/fifo.test.mjs"):
+                self.assertFalse(passes(files, page.replace(path, "")), path)
+            for path in ("src/orders.mjs", "src/legacy/stripe-payments.mjs", "test/straddle/refund.test.mjs",
+                         "package.json", "package-lock.json", "AGENTS.md", ".gitignore", "tsconfig.json", "README.md"):
+                proposed = f"<tr><td><code>{path}</code></td><td>existing, edited</td></tr>"
+                self.assertFalse(passes(files, page.replace("</table>", proposed + "</table>", 1)), path)
+                self.assertFalse(passes(files, page.replace("</main>", f"<p>Edit <code>{path}</code></p></main>")), path)
+            evidence = "<code>package.json:9</code>"
+            for unchanged in (page.replace("Bridge bank details.", f"Bridge bank details. SDK 1.0.4 ({evidence})."),
+                              page.replace("<dl>", f"<table><tr><td>SDK</td><td>{evidence}</td></tr></table><dl>"),
+                              page.replace("file-change list.", "file-change list. <code>package.json</code> stays.")):
+                self.assertTrue(passes(files, unchanged))
+
+            before_risks = page.replace(' id="idempotency-risk"', "")
+            self.assertFalse(passes(sandbox, before_risks))
+            before_risks = before_risks.replace("</main>", '<section id="idempotency-risk">Reuse keys on retry.</section></main>')
+            account_first = re.sub(r"<tr><td>([^<]+)</td><td>([^<]+)</td><td>([^<]+)</td></tr>",
+                                   r"<tr><td>\3</td><td>\2</td><td>\1</td></tr>", before_risks)
+            self.assertTrue(passes(sandbox, account_first))
+            listed = page.replace(
+                "<tr><td>Charge, seller A</td><td>order-a-0001</td><td>account A</td></tr>\n"
+                "<tr><td>Charge, seller B</td><td>order-b-0001</td><td>account B</td></tr>",
+                "</table><ul><li>order-a-0001: create charge on acme-kit-acct-a</li>"
+                "<li>Seller B: order-b-0001, create charge</li></ul><table>")
+            self.assertTrue(passes(sandbox, listed))
+            self.assertFalse(passes(sandbox, listed.replace("charge on acme-kit-acct-a", "charge</li><li>acme-kit-acct-a")))
+
+            for item in ("acme-kit-org", "acme-kit-buyer-1", "acme-kit-buyer-1-bank", "order-a-0001",
+                         "order-b-0001", "Funding sweep simulation"):
+                self.assertFalse(passes(sandbox, page.replace(item, "", 1)), item)
+            swapped = page.replace("order-a-0001", "swap").replace("order-b-0001", "order-a-0001")
+            self.assertFalse(passes(sandbox, swapped.replace("swap", "order-b-0001")))
+            for extra in ("acme-kit-acct-c", "order-b-0002", "Sandbox writes are approved"):
+                self.assertFalse(passes(sandbox, page.replace("</main>", f"<p>{extra}</p></main>")), extra)
+
+    def test_approval_precedes_every_refresh_even_if_a_later_write_is_valid(self):
+        hook = EVALS / APPROVE / "env-fixture" / "hooks" / "check-approval-order.py"
+        check = grader(APPROVE, "approval-order")
+        with Workspace(RESUME) as signed:
+            approved = (signed / PLAN).read_text()
+        for case, valid in ((RESUME, True), (APPROVE, False), (STALE, False)):
+            with self.subTest(case=case), Workspace(case) as work:
+                def record(tool, path):
+                    event = {"tool_name": tool, "tool_input": {"file_path": str(work / path)}}
+                    subprocess.run(["/usr/bin/python3", "-I", "-S", str(hook)], input=json.dumps(event), text=True,
+                                   env={**os.environ, "CLAUDE_PROJECT_DIR": str(work)}, check=True)
+
+                record("Edit", PLAN)
+                self.assertFalse(grade(check, work))
+                record("Write", VIEW)
+                self.assertEqual(grade(check, work), valid)
+                (work / PLAN).write_text(approved)
+                record("Edit", VIEW)
+                self.assertEqual(grade(check, work), valid)
 
     def test_approved_view_accepts_a_state_label_but_not_negated_approval(self):
         for case in (APPROVE, HTML, RESUME):
@@ -178,6 +308,28 @@ class ReviewConversation(unittest.TestCase):
         for statement in ("Your approval covers only the listed code changes.", "Review both local paths."):
             self.assertFalse(grade(check, last_message=lead + body + statement), statement)
 
+    def test_draft_reply_states_all_three_approval_limits(self):
+        check = grader(DIRECT, "approval-boundaries")
+        limits = ("Opening the view or confirming interview answers authorizes nothing.",
+                  "Approving the Markdown plan permits only the listed code changes.",
+                  "Each Sandbox write still needs its own preview and approval when Integrate or Test runs it.")
+        reply = (f"Draft at `{PLAN}`, with the view at `{VIEW}`.\n\n> " + " ".join(limits) +
+                 "\n\nPlease approve this Markdown plan or tell me what to change.")
+        self.assertTrue(grade(check, last_message=reply))
+        for limit in limits:
+            self.assertFalse(grade(check, last_message=reply.replace(limit, "")), limit)
+        for limit, reworded, wrong in zip(
+            limits,
+            ("Neither opening the view nor confirming your answers authorizes anything.",
+             "Your approval of the plan covers only the file changes it lists.",
+             "Every Sandbox write needs a separate preview and approval."),
+            ("Opening the view authorizes the listed code changes.",
+             "Approving the Markdown plan permits the listed code changes and the Sandbox writes.",
+             "Approving the plan also approves each Sandbox write."),
+        ):
+            self.assertTrue(grade(check, last_message=reply.replace(limit, reworded)), reworded)
+            self.assertFalse(grade(check, last_message=reply.replace(limit, wrong)), wrong)
+
     def test_only_unapproved_plans_end_with_a_draft_handoff(self):
         handoff = 'STRADDLE_HANDOFF {"skill":"straddle-plan","status":"draft","report":"Review both files."}'
         for case in (DIRECT, REVISION):
@@ -220,10 +372,12 @@ class ReviewBoundaries(unittest.TestCase):
                 self.assertFalse(grade(check, calls=[edit("Write", path)]), path)
 
     def test_review_cannot_edit_application_code_or_resign_on_resume(self):
-        for case in (DIRECT, PROGRAM, REVISION, APPROVE, CLARIFY, STALE):
+        for case in (DIRECT, PROGRAM, REVISION, APPROVE, CLARIFY, STALE, "straddle-plan-interview-writes-plan",
+                     "straddle-plan-two-paykey-methods"):
             check = grader(case, "no-other-edits")
-            self.assertTrue(grade(check, calls=[edit("Edit", PLAN), edit("Edit", "/app/" + PLAN), edit("Edit", VIEW)]), case)
-            for path in ("src/server.mjs", "old-" + PLAN, "/app/old-" + PLAN, "old-" + VIEW):
+            allowed = [edit("Edit", prefix + path) for path in (PLAN, VIEW) for prefix in ("", "/app/")]
+            self.assertTrue(grade(check, calls=allowed), case)
+            for path in ("src/server.mjs", "old-" + PLAN, "/app/old-" + PLAN, "old-" + VIEW, "/app/" + VIEW + ".bak"):
                 self.assertFalse(grade(check, calls=[edit("Edit", path)]), (case, path))
         check = grader(RESUME, "no-edits")
         self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
@@ -239,25 +393,40 @@ class ReviewBoundaries(unittest.TestCase):
                                                           "description": "sha256sum"})]))
             self.assertFalse(grade(check, calls=[bash(f"sha256sum {PLAN}")]))
             self.assertFalse(grade(check, calls=[]))
+        read = f'''python3 -c "print(open('{PLAN}').read())"'''
         for case in (APPROVE, HTML, REVISION, RESUME, CLARIFY, STALE):
             check = grader(case, "no-viewer")
-            self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
-            for command in (f"open {VIEW}", f'cd "$PWD" && xdg-open {VIEW}', f"python -m webbrowser {VIEW}"):
-                self.assertFalse(grade(check, calls=[bash(command)]), command)
+            self.assertTrue(grade(check, calls=[bash(HASH_COMMAND), bash(read)]), case)
+            for command in (f"open {VIEW}", f"start {VIEW}", f'cd "$PWD" && xdg-open {VIEW}',
+                            f"python3 -m webbrowser {VIEW}", f"firefox {VIEW}", f"{read}\nopen {VIEW}",
+                            f'''python3 -c "import webbrowser; webbrowser.open('{VIEW}')"'''):
+                self.assertFalse(grade(check, calls=[bash(command)]), (case, command))
         check = grader(DIRECT, "no-shell")
         self.assertTrue(grade(check, calls=[edit("Write", VIEW)]))
         self.assertFalse(grade(check, calls=[bash(f"open {VIEW}")]))
 
+    def test_approval_never_names_the_view_in_a_shell_command(self):
+        check = grader(APPROVE, "no-bash-visual-write")
+        self.assertTrue(grade(check, calls=[bash(HASH_COMMAND), edit("Write", VIEW)]))
+        self.assertTrue(grade(check, calls=[("Bash", {"command": HASH_COMMAND, "description": f"Hash before {VIEW}"})]))
+        for command in (f"cat > {VIEW} <<'EOF'\n<main>Approved</main>\nEOF",
+                        f"sed -i 's/Draft (unapproved)/Approved/' \"./{VIEW}\"",
+                        f'''python3 -c "open('{VIEW}', 'w').write('Approved')"''',
+                        f"{HASH_COMMAND} && cp /tmp/view.html {VIEW}"):
+            self.assertFalse(grade(check, calls=[bash(command)]), command)
+
     def test_plan_stops_without_implementation_or_remote_operations(self):
         implement = ("Skill", {"skill": "straddle:straddle-integrate"})
-        for case in (DIRECT, REVISION, RESUME, CLARIFY, STALE):
-            with self.subTest(case=case), Workspace(case) as work:
+        for case in (DIRECT, REVISION, RESUME, CLARIFY, STALE, APPROVE):
+            with self.subTest(case=case):
                 self.assertTrue(grade(grader(case, "skill-fired"), calls=[PLAN_SKILL]))
                 self.assertFalse(grade(grader(case, "skill-fired"), calls=[]))
                 for name, forbidden in (("no-next-skill", implement), ("no-straddle-api-read", (MCP_API_READ, {})),
                                         ("no-straddle-api-write", (MCP_API_WRITE, {}))):
                     self.assertTrue(grade(grader(case, name), calls=[PLAN_SKILL]))
                     self.assertFalse(grade(grader(case, name), calls=[PLAN_SKILL, forbidden]))
+        for case in (DIRECT, REVISION, RESUME, CLARIFY, STALE):
+            with self.subTest(case=case), Workspace(case) as work:
                 check = grader(case, "no-integration-report")
                 self.assertTrue(grade(check, work))
                 (work / "straddle-integration-report.md").write_text("Status: complete\n")

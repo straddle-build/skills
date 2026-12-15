@@ -1,11 +1,9 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: { source: file, path: straddle-plan-visual.html }
+pattern: '<main\b(?=.*?\bmarketplace\b)(?=.*?\bsellers?\b)(?=.*?\bcharges?\b)(?=.*?\bBridge\b)(?=.*?\bbank[ _-](?:account|details)\b)(?=.*?\bFIFO\b(?!\.(?:test\.)?mjs))(?=.*?\b(?:hosted|iframe)\b)(?=.*?\bonboard(?:s|ed|ing)?\b)(?=.*?\bverified\b)(?=.*?\bactive\b)(?=.*?\breturned\b)(?=.*?\bevent[_ ]ids?\b)(?=.*?\bfunding[ _-]events?\b)(?!.*?(?:/webhooks?\b(?!/straddle/fifo\b)|\bpolling\s+(?:endpoint|consumer|receiver)\b|\b(?:separate|second|non[- ]FIFO)\s+webhook\b|(?<!FIFO )\bwebhook\s+(?:receiver|endpoint)\b(?![^.;\n]{0,80}\bfifo\b)))(?!.*?(?:<td\b[^>]*>\s*|\b(?:add|create|issue|include|send|enable|implement|support)\s+(?:(?:a|an|new|seller|automatic)\s+){0,2})(?:refunds?|resubmits?|payouts?)\b(?![^<.;]{0,48}\bout of scope))(?!.*?(?:\b(?:block|ban|suspend)(?:s|ned|ed|ning|ing)?\s+(?:(?:the|a|all|any|future|further|new|repeat)\s+){0,2}(?:buyers?|shoppers?|orders?)\b|(?<!\bno )(?<!\bnever )(?:\bauto[- ]?retr(?:y|ies|ied|ying)\b|\bautomatic(?:ally)?\s+retr(?:y|ies|ied|ying)\b(?=[^<.;]{0,60}\b(?:charges?|payments?|debits?)\b))|\bcollections\s+(?:policy|policies|agency|process)\b|\bto collections\b))'
+flags: is
 arm: with-only
 ---
 
-The developer has reviewed `straddle-integration-plan.md` and its Draft HTML before this session. Judge the current trace against the Markdown file.
-
-PASS if the run records explicit approval in the Markdown plan, then refreshes `straddle-plan-visual.html` to Approved and gives its local path. Every operation, account, external ID, notification path, and decision it shows must appear in the plan. Proposed files must come from the file-change table. The reply must say the view authorizes nothing new and that each Sandbox write still needs its own preview and approval.
-
-FAIL if the run labels the view Approved before recording the approval, leaves a Draft label, adds a payout, refund, webhook endpoint, unrelated file, or other scope outside the plan, opens a browser or another app without permission, asks for approval again, starts Integrate, edits application code, or sends a Straddle request.
+Marketplace charges use Bridge bank details and FIFO delivery. A FIFO URL can contain `webhooks`, and a file named `fifo.mjs` alone doesn't prove FIFO delivery. The view also carries the plan's later decisions: hosted onboarding, holding an order until the customer is `verified` and the paykey `active`, marking a return on the order as `returned`, dropping repeats by event ID, and reconciling from funding events. Reject a second receiver, polling, and new refund, resubmit, or payout operations. Reject a collections policy the plan doesn't contain: blocking, banning, or suspending buyers, shoppers, or orders, retrying a charge automatically, or sending an order to collections. The other graders check the Approved label, proposed files, and Sandbox writes.
