@@ -95,7 +95,7 @@ Record every valid answer in the Decisions log, even if the developer volunteers
 | --- | --- |
 | answers | their answer, source `developer`, and their reason or the evidence it rests on |
 | accepts the recommendation | the full answer as you gave it, source `developer, accepted recommendation`. Ask only about what remains open. For example, keep any accepted resubmit conditions when you reach Refunds and resubmits. |
-| doesn't know | briefly explain why the recommendation matters and name the tradeoff or cost. Record your recommendation with source `assumption`, say so, and move to the next open decision. |
+| doesn't know | briefly explain why the recommendation matters or its tradeoff. Record your recommendation with source `assumption`, say so, and move to the next open decision. |
 | confirms an inferred choice from baseline adoption | the confirmed answer, source `developer` (or `developer (confirmed from <file:line>)`), and the reason |
 | contradicts the product model or code | don't record the incorrect answer. Cite the reference or `file:line`, explain the conflict with a concrete scenario, and re-ask only that question with a corrected recommendation. |
 | hasn't decided, and can't answer now | `Unresolved`, and add it to Unresolved decisions with your recommendation |
@@ -106,7 +106,7 @@ If a term or an unclear answer needs clarification, make that the turn's only qu
 
 ## Finishing the interview
 
-When no open branch remains, summarize the decisions with their sources and reasons, and include the Glossary with each term's definition. Label each item using the words `assumption` and `Unresolved`. Say explicitly that confirming the summary approves neither `straddle-integration-plan.md` nor any Sandbox write. Ask the developer to confirm or correct the summary. Wait for confirmation before step 2. If they correct it, update the log and resume with the next open decision or the revised summary.
+When no open branch remains, summarize the decisions with their sources and reasons, and include the Glossary with each term's definition. Label each item whose source is `assumption` with the word `assumption`, and each `Unresolved` item with the word `Unresolved`. Say explicitly that confirming the summary approves neither `straddle-integration-plan.md` nor any Sandbox write. Ask the developer to confirm or correct the summary. Wait for confirmation before step 2. If they correct it, update the log and resume with the next open decision or the revised summary.
 
 Handle these explicit instructions without asking for another confirmation:
 

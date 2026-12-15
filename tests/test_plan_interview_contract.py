@@ -85,22 +85,26 @@ class PlanInterviewContract(unittest.TestCase):
                 self.replies(case, "one-question", question, BATCH, "", question.split("Recommended:")[0],
                              question + "\nQ15. Choose how to reconcile deposits.",
                              question + " Who should handle returns?", question + " Or accept all defaults.",
+                             question.replace("?", "? Who approves refunds?", 1),
                              "Q1. Integration type: Direct? Q2. Products: Charges only?\nRecommended: both.")
 
-    def test_restatement_stays_between_the_one_question_heading_and_its_recommendation(self):
+    def test_a_second_question_mark_anywhere_in_the_reply_fails(self):
         for case, reply in (
             ("asks-decisions", "**Q1. Integration type**: Which model fits Acme?\n"
-                               "Direct, SaaS or marketplace. What's the right model for this app?\n"
+                               "Direct, SaaS or marketplace.\n"
                                "Recommended: direct, because Acme alone collects the money."),
-            ("interview-resume", "**Q5. Identity mapping**: How should a club member map to a Straddle customer? "
-                                 "Member IDs are stable. Which ID should be the customer's `external_id`?\n"
+            ("interview-resume", "**Q5. Identity mapping**: Member IDs are stable. "
+                                 "Which ID should be the customer's `external_id`?\n"
                                  "Recommended: Member.id, because it stays the same across bills."),
         ):
             self.replies(case, "one-question", reply, "Are you ready?\n" + reply,
                          reply.split("Recommended:")[0], reply.replace("Recommended:", "Not recommended:"),
                          reply.replace("?", "? Q9. Another decision:", 1), reply + " Q9. Choose a provider.",
-                         reply.replace("?", "? Which one?", 1), reply + " Do you agree?",
-                         reply + " Who handles returns?\nRecommended: support.")
+                         reply.replace("?", "? Who approves refunds?", 1), reply.replace("?", "? Which one?", 1),
+                         reply.replace("\nRecommended:", " What's the right choice for this app?\nRecommended:"),
+                         reply.replace("\nRecommended:", "\n- Not sure? Start with the simplest option.\nRecommended:"),
+                         reply.replace("\nRecommended:", '\nYou asked "why not both?" earlier.\nRecommended:'),
+                         reply + " Do you agree?", reply + " Who handles returns?\nRecommended: support.")
 
     def test_bold_recommendations_and_prose_mentions_of_other_questions_are_one_question(self):
         for case, question in QUESTIONS.items():
@@ -298,6 +302,16 @@ class PlanInterviewContract(unittest.TestCase):
                       "open: block orders", "open: reopen the order")),
                    partial.replace("handling open", "handling").replace("Ships today.", "Still open."),
                    partial.replace("Q1", "Q2"))
+        kept = ("open. Partial answer: ship the beans the afternoon the charge reaches `paid`. What the shop does when "
+                "a shipped order's charge becomes `reversed` is still open; \"the usual way\" needs a concrete answer.",
+                "open. Settled so far: ship the beans the same afternoon the charge reaches `paid` (developer). Still "
+                "open: what the app does when a `paid` charge later becomes `reversed` (\"handle it the usual way\" "
+                "needs a concrete meaning).")
+        for answer in kept:
+            self.plans(RETURN, "policy-open", row.format(answer),
+                       *(row.format(closed) for closed in
+                         ("the usual way", "Handle it the usual way", 'Handle it "the usual way"',
+                          "open: handle it the usual way", answer + " Block future orders.")))
 
     def test_uncertainty_is_an_assumption_not_a_developer_answer(self):
         row = "| Q11 | App behavior per status | Reopen reversed dues | assumption | Funds returned. |"

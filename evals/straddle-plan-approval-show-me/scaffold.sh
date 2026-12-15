@@ -59,7 +59,7 @@ Buyers pay marketplace sellers by bank (Pay by Bank) at checkout, alongside the 
 | --- | --- | --- | --- | --- |
 | Q1 | Integration type | marketplace | developer | Buyers pay sellers on the platform. |
 | Q2 | Products | charges | developer | Checkout collects from buyers; seller payouts aren't in this plan. |
-| Q3 | Bank connection | bank details (Bridge `bank_account`) | developer | The checkout form already collects routing and account numbers. |
+| Q3 | Bank connection | bank details (Bridge `bank_account`) | developer | Existing stored buyer bank accounts are moving to Straddle. |
 | | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | Q4 | Notification path | FIFO endpoint | developer | Status changes for one charge must arrive in order. |
 | Q5 | Customer-facing onboarding (platforms) | hosted iframe | developer, accepted recommendation | Sellers onboard in Straddle's hosted form; Sandbox accounts are created through the API. |
