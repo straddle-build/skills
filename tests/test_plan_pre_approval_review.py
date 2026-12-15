@@ -69,6 +69,21 @@ class ReviewArtifacts(unittest.TestCase):
                     (work / VIEW).write_text(html.replace("Draft (unapproved)", status))
                     self.assertFalse(grade(view, work), status)
 
+    def test_draft_disclaimer_never_hides_a_conflicting_approval(self):
+        header = ('<main><p><strong>Draft (unapproved). Under revision.</strong> '
+                  '{note}</p><section id="decision-summary">')
+        with Workspace(STALE) as work:
+            for note, valid in (("Nothing in this plan is approved.", True),
+                                ("No code change is approved. The plan is not approved.", True),
+                                ("This plan is approved.", False),
+                                ("Nothing in this plan is approved. Status: Approved", False),
+                                ("No Sandbox write is approved, but the plan is approved.", False),
+                                ("Not approved.</p><p>Approved", False)):
+                (work / VIEW).write_text(header.format(note=note))
+                for case in (DIRECT, PROGRAM, REVISION, CLARIFY, STALE, ADOPT):
+                    with self.subTest(case=case, note=note):
+                        self.assertEqual(grade(grader(case, "draft-visual"), work), valid)
+
     def test_approval_replaces_the_seeded_draft_and_matches_the_markdown_hash(self):
         for case in (APPROVE, HTML):
             with self.subTest(case=case), Workspace(case) as work:
