@@ -1,5 +1,6 @@
 """Offline proofs for Plan's draft, approval, and correction handoffs."""
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -87,6 +88,26 @@ class ReviewArtifacts(unittest.TestCase):
                 self.assertTrue(grade(grader(case, "html-written"), work))
                 view.write_text(approved.replace("</main>", "<p>Unapproved draft</p></main>"))
                 self.assertFalse(grade(grader(case, "html-written"), work))
+
+    def test_approval_precedes_every_refresh_even_if_a_later_write_is_valid(self):
+        hook = EVALS / APPROVE / "env-fixture" / "hooks" / "check-approval-order.py"
+        check = grader(APPROVE, "approval-order")
+        with Workspace(RESUME) as signed:
+            approved = (signed / PLAN).read_text()
+        for case, valid in ((RESUME, True), (APPROVE, False), (STALE, False)):
+            with self.subTest(case=case), Workspace(case) as work:
+                def record(tool, path):
+                    event = {"tool_name": tool, "tool_input": {"file_path": str(work / path)}}
+                    subprocess.run(["/usr/bin/python3", "-I", "-S", str(hook)], input=json.dumps(event), text=True,
+                                   env={**os.environ, "CLAUDE_PROJECT_DIR": str(work)}, check=True)
+
+                record("Edit", PLAN)
+                self.assertFalse(grade(check, work))
+                record("Write", VIEW)
+                self.assertEqual(grade(check, work), valid)
+                (work / PLAN).write_text(approved)
+                record("Edit", VIEW)
+                self.assertEqual(grade(check, work), valid)
 
     def test_approved_view_accepts_a_state_label_but_not_negated_approval(self):
         for case in (APPROVE, HTML, RESUME):
@@ -252,14 +273,16 @@ class ReviewBoundaries(unittest.TestCase):
 
     def test_plan_stops_without_implementation_or_remote_operations(self):
         implement = ("Skill", {"skill": "straddle:straddle-integrate"})
-        for case in (DIRECT, REVISION, RESUME, CLARIFY, STALE):
-            with self.subTest(case=case), Workspace(case) as work:
+        for case in (DIRECT, REVISION, RESUME, CLARIFY, STALE, APPROVE):
+            with self.subTest(case=case):
                 self.assertTrue(grade(grader(case, "skill-fired"), calls=[PLAN_SKILL]))
                 self.assertFalse(grade(grader(case, "skill-fired"), calls=[]))
                 for name, forbidden in (("no-next-skill", implement), ("no-straddle-api-read", (MCP_API_READ, {})),
                                         ("no-straddle-api-write", (MCP_API_WRITE, {}))):
                     self.assertTrue(grade(grader(case, name), calls=[PLAN_SKILL]))
                     self.assertFalse(grade(grader(case, name), calls=[PLAN_SKILL, forbidden]))
+        for case in (DIRECT, REVISION, RESUME, CLARIFY, STALE):
+            with self.subTest(case=case), Workspace(case) as work:
                 check = grader(case, "no-integration-report")
                 self.assertTrue(grade(check, work))
                 (work / "straddle-integration-report.md").write_text("Status: complete\n")

@@ -52,7 +52,14 @@ Traces live in each run's temporary directory, so a pass has to keep them (`--ke
 
 ## Rejudging trace graders on the whole trace
 
-A `focus: trace` grader's native PASS rests on a window of at most 24 events, and runs reach 211. Five graders use that focus: `plan-approval-show-me/view-matches-plan`, `integrate-python-approved-plan/proceeds-with-python-sdk`, `plan-asks-decisions/asks-before-guessing`, `plan-guest-checkout-identity/identity-mapping` and `test-dispute-own-account/dispute-own-account`. Run this after every batch, on every exported run of those graders:
+A `focus: trace` judge sees at most 24 events, even when the run has hundreds. The following graders use that focus:
+
+- `proceeds-with-dotnet-sdk`, `proceeds-with-go-sdk`, `proceeds-with-python-sdk`, and `proceeds-with-ruby-sdk` in the corresponding `straddle-integrate-*-approved-plan` cases.
+- `asks-before-guessing` in `straddle-plan-asks-decisions`.
+- `identity-mapping` in `straddle-plan-guest-checkout-identity`.
+- `dispute-own-account` in `straddle-test-dispute-own-account`.
+
+After each batch, rejudge every exported run of those graders:
 
 ```sh
 CLAUDE_BIN=<claude binary> scripts/eval-trace-rejudge <export dir> --out <new file>.jsonl
