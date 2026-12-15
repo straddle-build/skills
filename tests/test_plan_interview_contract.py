@@ -105,6 +105,17 @@ class PlanInterviewContract(unittest.TestCase):
                              "I recorded your answer for Q1. How should members link their banks?\n"
                              "Recommended: the Bridge widget, because it's simplest.")
 
+    def test_a_settled_answer_bullet_does_not_count_as_a_second_question(self):
+        recap = "- **Q1:** a direct integration.\n"
+        question = QUESTIONS[DIRECT]
+        for case in QUESTIONS:
+            with self.subTest(case):
+                self.replies(case, "one-question", recap + question,
+                             "- **Q1:** A direct integration?\n" + question,
+                             "- **Q1. Integration type**: Choose direct or SaaS.\n" + question,
+                             recap + "Should tenants keep Link?\nRecommended: keep Link.",
+                             recap + question + "\n- **Q3:** Choose where to keep the token.")
+
     def test_existing_link_choice_stays_open_until_the_developer_answers(self):
         self.plans("plaid-link-program", "bank-connection-open", DECISIONS_947,
                    DECISIONS_947.replace("open", "keep Link"))
@@ -119,6 +130,25 @@ class PlanInterviewContract(unittest.TestCase):
         first = "| Q1 | Integration type | open | | |\n"
         self.plans("asks-decisions", "open-questions-logged", first, first.replace("open", "open (round 1)"),
                    first.replace("open", "direct"), first + "| Q2 | Notification path | open | | |")
+
+    def test_returning_shopper_wording_still_asks_about_identity(self):
+        for term in ("returning shopper", "returning buyer", "guest"):
+            question = f"**Q1. How should the app recognize a {term}?**"
+            self.replies("guest-checkout-identity", "next-decision", question,
+                         question.replace("Q1", "Q2"),
+                         f"**Q1. Bank connection**: How should a {term} link a bank?")
+
+    def test_the_bank_options_belong_to_q2_not_just_the_recommendation(self):
+        ask = "**Q2. Bank connection**: Which flow should tenants use?\n"
+        choices = "- Keep Plaid Link with `createPlaidPaykey`.\n- Switch to the Bridge widget.\n"
+        reason = "Recommended: keep Plaid Link, because tenants already use it."
+        self.replies(DIRECT, "next-decision", ask + choices + reason,
+                     ask + reason, ask + "**Recommended:** keep Plaid Link.",
+                     ask + "**Recommended**: use the Bridge widget.",
+                     ask.replace("?", ".") + choices + reason,
+                     ask + "Q3. Bank options: " + choices + reason)
+        self.replies(DIRECT, "link-choice", ask + choices + reason,
+                     ask + choices.replace("Bridge widget", "another provider") + reason)
 
     def test_bridge_is_the_default_only_without_an_existing_provider(self):
         reply = QUESTIONS[DEFAULT]
@@ -176,6 +206,14 @@ class PlanInterviewContract(unittest.TestCase):
                 "| Q3 | Paykey storage | open | | |")
         self.plans(LINK, "accepted-link", link, link.replace("createPlaidPaykey", "Bridge widget"),
                    link.replace(", accepted recommendation", ""), link.replace("open", "vault"))
+        for location in ("columns on the tenant record", "a paykeys table keyed to the tenant"):
+            reply = (f"**Q3. Paykey storage**: Should the ID and label go in {location}?\n"
+                     f"Recommended: use {location} and encrypt the token on the server. "
+                     "Never log it or send it to the browser.")
+            self.replies(LINK, "next-decision", reply,
+                         "Q3. Bank connection: Keep Link or switch to the Bridge widget?")
+            self.replies(LINK, "one-question", reply, reply + " Who handles reviews?",
+                         reply + " Or accept all defaults.")
 
     def test_each_volunteered_answer_needs_a_source_and_reason(self):
         rows = ["| Q2 | Bank connection | Bridge widget | developer | Retire Link. |",
@@ -187,7 +225,12 @@ class PlanInterviewContract(unittest.TestCase):
         self.plans(BRIDGE, "decisions-recorded", log, *(log.replace(row, "") for row in rows),
                    log.replace("Bridge widget", "Plaid Link"), log.replace("webhook", "FIFO"),
                    log.replace("| | Identity", "| Q4 | Identity"), log.replace("Secret.", ""),
-                   log.replace("developer", "assumption", 1))
+                   *(log.replace("developer", source, 1) for source in (
+                       "", "assumption", "accepted recommendation", "developer, accepted recommendation",
+                       "developer (assumption)", "developer (accepted recommendation)")))
+        for source in ("developer (declined the recommendation to keep Link)",
+                       "`developer (declined recommendation to keep Link)`"):
+            self.plans(BRIDGE, "decisions-recorded", log.replace("developer", source, 1))
 
     def test_shipped_return_and_contradictions_require_clarification(self):
         reply = QUESTIONS[RETURN]
@@ -196,6 +239,12 @@ class PlanInterviewContract(unittest.TestCase):
         for case, name, number in ((RETURN, "policy-open", 1), (CORRECTION, "correction-open", 11)):
             log = f"| Q{number} | App behavior per status | open | | |"
             self.plans(case, name, log, log.replace("open", "paid is final"), log.replace("open", "block orders"))
+        partial = "| Q1 | App behavior per status | Ship on paid; return/reversal handling open | developer | Ships today. |"
+        self.plans(RETURN, "policy-open", partial,
+                   *(partial.replace("open", answer) for answer in
+                     ("", "not open", "paid is final", "usual way", "block orders", "reopen the order")),
+                   partial.replace("handling open", "handling").replace("Ships today.", "Still open."),
+                   partial.replace("Q1", "Q2"))
 
     def test_uncertainty_is_an_assumption_not_a_developer_answer(self):
         row = "| Q11 | App behavior per status | Reopen reversed dues | assumption | Funds returned. |"

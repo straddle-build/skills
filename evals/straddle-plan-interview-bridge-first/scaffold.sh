@@ -14,7 +14,7 @@ cat > straddle-integration-plan.md <<'PLAN'
 
 | # | Decision | Answer | Source | Why |
 | --- | --- | --- | --- | --- |
-| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:6` | Already installed. |
+| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | Q1 | Integration type | open | | |
 
 ## Glossary

@@ -48,7 +48,7 @@ cat > straddle-integration-plan.md <<'PLAN'
 
 | # | Decision | Answer | Source | Why |
 | --- | --- | --- | --- | --- |
-| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:6` | Already installed. |
+| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | Q1 | Integration type | direct (`account`) | developer | Only the club collects dues. |
 | Q2 | Products | Pay by Bank charges only | developer | Members pay monthly dues; nothing is paid out. |
 | Q3 | Bank connection | Bridge widget | developer | The club doesn't want to collect bank details. |

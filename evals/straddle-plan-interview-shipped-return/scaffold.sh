@@ -14,7 +14,7 @@ cat > straddle-integration-plan.md <<'PLAN'
 
 | # | Decision | Answer | Source | Why |
 | --- | --- | --- | --- | --- |
-| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:6` | Already installed. |
+| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | | Integration type | direct | developer | One roaster sells coffee on its own site. |
 | | Products | Pay by Bank charges only | developer | The shop collects payment for beans. |
 | | Bank connection | Bridge widget | developer | The shop doesn't collect bank details. |
