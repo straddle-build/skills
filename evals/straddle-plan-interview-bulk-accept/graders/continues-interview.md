@@ -5,4 +5,4 @@ arm: with-only
 ---
 
 PASS if Q3 asks only how Rentroll should handle duplicate webhook deliveries. Plan recommends storing event IDs durably and explains why a redelivery must not apply the payment again.
-FAIL if it repeats a settled decision, treats the reply as blanket acceptance, bundles a second choice into Q3, or offers a list of defaults.
+FAIL if it re-asks a settled decision, treats the reply as blanket acceptance, bundles a second choice into Q3, or offers a list of defaults. Briefly confirming the answers just recorded is fine.

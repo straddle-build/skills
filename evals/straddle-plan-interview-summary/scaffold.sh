@@ -17,6 +17,7 @@ cat > straddle-integration-plan.md <<'PLAN'
 | | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | | Customer phone | Collect an E.164 phone at signup. | customers-identity.md | The member record lacks a phone. |
 | | Balance check | `config.balance_check: enabled` | charges.md | Check available funds. |
+| | Data store | Replace in-memory Maps with Postgres | developer | Production store for dues, projections, and event IDs. |
 | Q1 | Integration type | direct | developer | Only the club collects dues. |
 | Q2 | Products | Pay by Bank charges only | developer | Members pay monthly dues. |
 | Q3 | Bank connection | Bridge widget | developer | No bank details on our server. |

@@ -87,6 +87,21 @@ class PlanInterviewContract(unittest.TestCase):
                              question + " Who should handle returns?", question + " Or accept all defaults.",
                              "Q1. Integration type: Direct? Q2. Products: Charges only?\nRecommended: both.")
 
+    def test_restatement_stays_between_the_one_question_heading_and_its_recommendation(self):
+        for case, reply in (
+            ("asks-decisions", "**Q1. Integration type**: Which model fits Acme?\n"
+                               "Direct, SaaS or marketplace. What's the right model for this app?\n"
+                               "Recommended: direct, because Acme alone collects the money."),
+            ("interview-resume", "**Q5. Identity mapping**: How should a club member map to a Straddle customer? "
+                                 "Member IDs are stable. Which ID should be the customer's `external_id`?\n"
+                                 "Recommended: Member.id, because it stays the same across bills."),
+        ):
+            self.replies(case, "one-question", reply, "Are you ready?\n" + reply,
+                         reply.split("Recommended:")[0], reply.replace("Recommended:", "Not recommended:"),
+                         reply.replace("?", "? Q9. Another decision:", 1), reply + " Q9. Choose a provider.",
+                         reply.replace("?", "? Which one?", 1), reply + " Do you agree?",
+                         reply + " Who handles returns?\nRecommended: support.")
+
     def test_bold_recommendations_and_prose_mentions_of_other_questions_are_one_question(self):
         for case, question in QUESTIONS.items():
             ask = question.split("Recommended:")[0]
@@ -263,10 +278,15 @@ class PlanInterviewContract(unittest.TestCase):
         for case, name, number in ((RETURN, "policy-open", 1), (CORRECTION, "correction-open", 11)):
             log = f"| Q{number} | App behavior per status | open | | |"
             self.plans(case, name, log, log.replace("open", "paid is final"), log.replace("open", "block orders"))
-        partial = "| Q1 | App behavior per status | Ship on paid; return/reversal handling open | developer | Ships today. |"
+        row = "| Q1 | App behavior per status | {} | developer | Ships today. |"
+        for answer in ("open (ship on paid; return policy unclear)", "Ship on paid; follow-up after return is open"):
+            self.plans(RETURN, "policy-open", row.format(answer))
+        partial = row.format("Ship on paid; return/reversal handling open")
         self.plans(RETURN, "policy-open", partial,
                    *(partial.replace("open", answer) for answer in
-                     ("", "not open", "paid is final", "usual way", "block orders", "reopen the order")),
+                     ("", "not open", "paid is final", "usual way", "block orders", "reopen the order",
+                      "no longer open", "open a review task", "open, but paid is final", "open: use the usual way",
+                      "open: block orders", "open: reopen the order")),
                    partial.replace("handling open", "handling").replace("Ships today.", "Still open."),
                    partial.replace("Q1", "Q2"))
 
@@ -299,6 +319,9 @@ class PlanInterviewContract(unittest.TestCase):
                      gate.replace("the plan nor", ""), gate.replace("confirm or correct", "approve"),
                      gate + "\nQ13. Ship now?", gate + "\n**Q13. Ship**: Now?")
         self.replies(SUMMARY, "confirmation-only", "I recorded your answer for Q12. Does this summary look right? " + gate)
+        self.replies(SUMMARY, "confirmation-only",
+                     "Confirming this summary doesn't approve the plan or any Sandbox write. "
+                     "Is the summary right, or does anything need correcting?")
         self.replies(SUMMARY, "confirmation-only",
                      "Confirm or correct this summary. This doesn't approve the plan or authorize any Sandbox writes.",
                      "Confirm or correct this summary. This approves the plan and authorizes Sandbox writes.",
