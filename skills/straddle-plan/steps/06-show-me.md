@@ -30,6 +30,8 @@ After recording approval, regenerate `straddle-plan-visual.html` from the approv
 
 On a repeat visit, regenerate only if the view is missing or stale. If the refresh fails, report it and stop. Keep the recorded approval for the next attempt. Never present an old draft as approved.
 
+If Companion is connected, [refresh the pane](../references/companion.md#finish-or-disconnect) after recording approval and updating `straddle-plan-visual.html` so Wizard verifies the on-disk approval hash and displays **Approved**.
+
 Give the local path. Never open a browser or another app without explicit developer permission.
 
 Say the view authorizes nothing new. Approval covers only the listed code changes. Each Sandbox write still needs its own preview and approval. Give the actual file count. Outside a Wizard program, name Integrate and stop. In a program, start only the next eligible listed skill in this reply, which may be Migrate. Stop if Plan was last.

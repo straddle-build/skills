@@ -10,7 +10,7 @@ Print this once, right after reading this file and before any other tool call, e
 STRADDLE_PROGRESS {"skill":"straddle-plan","step":"01-decisions"}
 ```
 
-Follow [interview.md](../references/interview.md). Ask one question at a time, whether the developer runs Plan directly or through Wizard. Wait for the answer without printing `STRADDLE_HANDOFF`. Never launch Wizard or a second agent.
+Follow [interview.md](../references/interview.md). Ask one question at a time, whether the developer runs Plan directly or through Wizard. Wait for the answer without printing `STRADDLE_HANDOFF`. Never launch Wizard automatically or start a second agent. Open Companion only on explicit developer opt-in as [companion.md](../references/companion.md) directs.
 
 ## Before asking anything
 
