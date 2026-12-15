@@ -49,8 +49,9 @@ class CompanionContract(unittest.TestCase):
                      "full transcripts", "approvals for plans or Sandbox writes"):
             self.assertIn(term, disclosure)
         self.assertIn("current question JSON on stdin", after)
-        self.assertRegex(after, r"`fallback`.*`straddle-wizard`.*`straddle-wizard --plain`.*"
-                                r"same project.*Allow.*chat.*receiving")
+        self.assertRegex(after, r"`fallback`.*returned `fallbackCommand`.*that command with `--plain`.*"
+                                r"same project.*Allow.*chat.*`fallbackCommand` is absent.*"
+                                r"`straddle-wizard` or `straddle-wizard --plain`.*receiving")
         self.assertRegex(after, r"`unsupported`.*continue.*chat")
         self.assertRegex(after, r"`Monitor`.*`straddle-wizard companion receive <runId>`.*timeout.*isn't a disconnect")
         self.assertRegex(after, r"`Bash`.*run_in_background: true.*"

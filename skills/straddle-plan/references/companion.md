@@ -53,7 +53,7 @@ Use only these fields. `number`, `recommendedOptionId`, `summary`, `tradeoffs`, 
 Run `straddle-wizard companion open --client claude --json` with the current question JSON on stdin, even mid-interview. Pass JSON as data, never as shell code. Use the returned `status`:
 
 - `connected` means the pane is ready. Start receiving now.
-- `fallback` means the pane hasn't attached. Repeat the disclosure. Tell the developer to run `straddle-wizard` or `straddle-wizard --plain` in another terminal pane in the same project directory, check the session and path, and choose **Allow**, or keep answering in chat. Start receiving now, without waiting for attachment.
+- `fallback` means the pane hasn't attached. Repeat the disclosure. Tell the developer to run the returned `fallbackCommand`, or that command with `--plain`, in another terminal pane in the same project directory, check the session and path, and choose **Allow**, or keep answering in chat. If `fallbackCommand` is absent, use `straddle-wizard` or `straddle-wizard --plain`. Start receiving now, without waiting for attachment.
 - `unsupported` or an error means to explain why Companion isn't available and continue the same interview in chat.
 
 For either active run, keep the returned `runId` and `revision` in this session. If the working directory can change, add `--dir <repo>` with the quoted project root to every command. Read one JSON event per line and ignore other runs. Keep one receiver active without blocking chat:
