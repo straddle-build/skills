@@ -18,7 +18,7 @@ Label the view **Draft (unapproved)** or **Blocked draft (unapproved)**. Say it 
 
 ## Ask for review in the conversation
 
-Give both local file paths and a readable inline summary in the [Straddle voice](../../straddle-best-practices/references/voice.md). Lead with what changes and what needs a decision. Label **Confirmed choices**, **Assumptions**, and **Blockers** separately. Say "None" for any empty group.
+Give both local file paths and a readable inline summary in the [Straddle voice](../../straddle-best-practices/references/voice.md). Lead with what changes and what needs a decision. Use all three headings: **Confirmed choices**, **Assumptions and unresolved items**, and **Blockers**. Write "None" under any empty heading.
 
 Include the integration type, products, SDK and version, and notification path. Say how updates and retries arrive, where duplicates are prevented, and what the app does on failure or return. Include the future Sandbox writes and their tools, and the verification commands. Show a compact Mermaid sequence of the flow followed by a `diff` file tree from `File changes` so the developer can review without a browser.
 
@@ -28,7 +28,7 @@ Include all three statements in your reply:
 
 - For a `blocked` plan, ask for the blocking decision, not approval. For an adopted baseline with `inferred from <file:line>` or `assumption` rows, ask the developer to confirm or correct those first.
 - Take changed decisions and baseline confirmations back to [step 1](01-decisions.md). For other corrections, return to [step 3](03-write-plan.md). Clear prior approval, review the revised plan, and replace the HTML with a fresh Draft before asking again.
-- Otherwise, ask the developer to approve this Markdown plan or say what to change. Never ask again for an unchanged plan with a valid recorded approval.
+- Otherwise, ask: "Please approve this Markdown plan or tell me what to change." Never ask again for an unchanged plan with a valid recorded approval.
 
 End with:
 

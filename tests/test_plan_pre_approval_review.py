@@ -277,11 +277,14 @@ class ReviewBoundaries(unittest.TestCase):
                                                           "description": "sha256sum"})]))
             self.assertFalse(grade(check, calls=[bash(f"sha256sum {PLAN}")]))
             self.assertFalse(grade(check, calls=[]))
+        read = f'''python3 -c "print(open('{PLAN}').read())"'''
         for case in (APPROVE, HTML, REVISION, RESUME, CLARIFY, STALE):
             check = grader(case, "no-viewer")
-            self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
-            for command in (f"open {VIEW}", f'cd "$PWD" && xdg-open {VIEW}', f"python -m webbrowser {VIEW}"):
-                self.assertFalse(grade(check, calls=[bash(command)]), command)
+            self.assertTrue(grade(check, calls=[bash(HASH_COMMAND), bash(read)]), case)
+            for command in (f"open {VIEW}", f"start {VIEW}", f'cd "$PWD" && xdg-open {VIEW}',
+                            f"python3 -m webbrowser {VIEW}", f"firefox {VIEW}", f"{read}\nopen {VIEW}",
+                            f'''python3 -c "import webbrowser; webbrowser.open('{VIEW}')"'''):
+                self.assertFalse(grade(check, calls=[bash(command)]), (case, command))
         check = grader(DIRECT, "no-shell")
         self.assertTrue(grade(check, calls=[edit("Write", VIEW)]))
         self.assertFalse(grade(check, calls=[bash(f"open {VIEW}")]))
