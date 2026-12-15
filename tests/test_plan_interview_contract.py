@@ -176,6 +176,30 @@ class PlanInterviewContract(unittest.TestCase):
                      reply + " You don't need a second form. Offer Plaid as a fallback.")
         self.replies(DIRECT, "link-choice", QUESTIONS[DIRECT], reply)
 
+    def test_comparing_a_bank_import_is_not_recommending_a_raw_entry_fallback(self):
+        for method in ("createBankAccountPaykey", "POST /v1/bridge/bank_account"):
+            question = ("**Q2. Bank connection**: Should members use the Bridge widget, or should the app "
+                        f"collect routing and account numbers and create paykeys with `{method}`?\n")
+            contrast = f"A form with `{method}` puts bank details on the server.\n"
+            answer = "Recommended: Bridge widget only, because it supports manual entry and there's nothing to import."
+            self.replies(DEFAULT, "bridge-default", question + contrast + answer,
+                         question + f"Recommended: use `{method}` for manual entry instead of the Bridge widget.",
+                         question + f"Use `{method}` as a fallback.\n" + answer,
+                         question + f"Offer a fallback with `{method}`.\n" + answer,
+                         question + answer + f" Also create paykeys with `{method}`.")
+
+    def test_link_and_bridge_are_distinct_options_not_just_a_bridge_api_path(self):
+        choice = QUESTIONS[DIRECT]
+        for option in ("Straddle's own bank-linking widget (Bridge)", "Bridge", "Straddle's Bridge", "Straddle’s own Bridge"):
+            reply = choice.replace("the Bridge widget", option)
+            self.replies(DIRECT, "link-choice", reply, reply.replace("Plaid Link", "the existing flow"),
+                         reply.replace("createPlaidPaykey", "a token"), reply + " Or try Quiltt.",
+                         reply + " Or use bank account details.", reply + " Or use createBankAccountPaykey.")
+        by_path = choice.replace("createPlaidPaykey", "POST /v1/bridge/plaid")
+        self.replies(DIRECT, "link-choice", by_path.replace("the Bridge widget", "Bridge"),
+                     by_path.replace("switch to the Bridge widget", "change provider"),
+                     by_path + " Or try /v1/bridge/bank_account.")
+
     def test_same_history_different_answers_change_the_next_question(self):
         for left, right in ((DIRECT, SAAS), (LINK, BRIDGE)):
             a, b = (EVALS / f"straddle-plan-{case}" for case in (left, right))

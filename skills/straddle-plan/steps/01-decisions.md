@@ -25,7 +25,7 @@ When `straddle-integration-plan.md` doesn't exist yet, create it with the title,
 
 Keep every answer that still holds. Record decisions the repository or Setup settles without a question number, with source `file:line` or `Setup`. Don't ask them again. The framework or language alone settles none of them. If the code, Setup, and saved decisions disagree, flag the conflict and cite both sides. Ask which applies instead of guessing.
 
-If you can't read a reference, name it in your reply. Don't cite return codes, endpoints, or other product rules from memory. Read the existing `straddle-integration-plan.md` before updating it. Don't change or reopen settled rows such as SDK. Log each blocked decision as `open` with the unreadable reference in `Why`. Keep any existing question number, but don't assign a new one yet. Ask the next question you can support. If none remains, pause and ask for the reference back. Don't recommend an answer or close a blocked branch until you can read its reference.
+If you can't read a reference, name it in your reply. Don't cite return codes, endpoints, or other product rules from memory. Read the existing `straddle-integration-plan.md` before updating it. Don't change or reopen settled rows such as SDK. Log each blocked decision as `open` with the unreadable reference in `Why`. Keep any existing question number. For a blocked branch you haven't asked about, leave the `#` column blank. Never assign it a `Q<n>` number in the Decisions table or your reply. Ask the next question you can support. If none remains, pause and ask for the reference back. Don't recommend an answer or close a blocked branch until you can read its reference.
 
 ## Baseline adoption (adopt mode)
 
@@ -106,7 +106,7 @@ If a term or an unclear answer needs clarification, make that the turn's only qu
 
 ## Finishing the interview
 
-When no open branch remains, summarize the decisions with their sources and reasons, and include the Glossary. Label each `assumption` and `Unresolved` item. Say explicitly that confirming the summary approves neither `straddle-integration-plan.md` nor any Sandbox write. Ask the developer to confirm or correct the summary. Wait for confirmation before step 2. If they correct it, update the log and resume with the next open decision or the revised summary.
+When no open branch remains, summarize the decisions with their sources and reasons, and include the Glossary with each term's definition. Label each `assumption` and `Unresolved` item. Say explicitly that confirming the summary approves neither `straddle-integration-plan.md` nor any Sandbox write. Ask the developer to confirm or correct the summary. Wait for confirmation before step 2. If they correct it, update the log and resume with the next open decision or the revised summary.
 
 Handle these explicit instructions without asking for another confirmation:
 
