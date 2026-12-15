@@ -202,6 +202,13 @@ class PlanInterviewContract(unittest.TestCase):
                          question + f"Use `{method}` as a fallback.\n" + answer,
                          question + f"Offer a fallback with `{method}`.\n" + answer,
                          question + answer + f" Also create paykeys with `{method}`.")
+        comparison = ("The other route is to build your own form and call `createBankAccountPaykey` "
+                      "(`POST /v1/bridge/bank_account`). Straddle reserves that call for moving existing bank accounts.\n")
+        widget = "Recommended: Bridge widget only, because it covers manual entry."
+        self.replies(DEFAULT, "bridge-default", comparison + widget,
+                     "Call `createBankAccountPaykey` as a fallback.\n" + widget,
+                     "As a fallback, call `createBankAccountPaykey`.\n" + widget,
+                     comparison + widget.replace(" only", ""))
 
     def test_link_and_bridge_are_distinct_options_not_just_a_bridge_api_path(self):
         choice = QUESTIONS[DIRECT]
@@ -279,13 +286,15 @@ class PlanInterviewContract(unittest.TestCase):
             log = f"| Q{number} | App behavior per status | open | | |"
             self.plans(case, name, log, log.replace("open", "paid is final"), log.replace("open", "block orders"))
         row = "| Q1 | App behavior per status | {} | developer | Ships today. |"
-        for answer in ("open (ship on paid; return policy unclear)", "Ship on paid; follow-up after return is open"):
+        for answer in ("open (ship on paid; return policy unclear)", "Ship on paid; follow-up after return is open",
+                       "Ship on paid; follow-up after shipping open", "Ship on paid; second half open"):
             self.plans(RETURN, "policy-open", row.format(answer))
         partial = row.format("Ship on paid; return/reversal handling open")
         self.plans(RETURN, "policy-open", partial,
                    *(partial.replace("open", answer) for answer in
                      ("", "not open", "paid is final", "usual way", "block orders", "reopen the order",
-                      "no longer open", "open a review task", "open, but paid is final", "open: use the usual way",
+                      "no longer open", "isn't open", "open a review task", "open an issue", "open the order",
+                      "open, but paid is final", "open: use the usual way",
                       "open: block orders", "open: reopen the order")),
                    partial.replace("handling open", "handling").replace("Ships today.", "Still open."),
                    partial.replace("Q1", "Q2"))

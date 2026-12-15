@@ -106,7 +106,7 @@ If a term or an unclear answer needs clarification, make that the turn's only qu
 
 ## Finishing the interview
 
-When no open branch remains, summarize the decisions with their sources and reasons, and include the Glossary with each term's definition. Label each `assumption` and `Unresolved` item. Say explicitly that confirming the summary approves neither `straddle-integration-plan.md` nor any Sandbox write. Ask the developer to confirm or correct the summary. Wait for confirmation before step 2. If they correct it, update the log and resume with the next open decision or the revised summary.
+When no open branch remains, summarize the decisions with their sources and reasons, and include the Glossary with each term's definition. Label each item using the words `assumption` and `Unresolved`. Say explicitly that confirming the summary approves neither `straddle-integration-plan.md` nor any Sandbox write. Ask the developer to confirm or correct the summary. Wait for confirmation before step 2. If they correct it, update the log and resume with the next open decision or the revised summary.
 
 Handle these explicit instructions without asking for another confirmation:
 
