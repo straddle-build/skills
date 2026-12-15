@@ -25,7 +25,7 @@ When `straddle-integration-plan.md` doesn't exist yet, create it with the title,
 
 Keep every answer that still holds. Record decisions the repository or Setup settles without a question number, with source `file:line` or `Setup`. Don't ask them again. The framework or language alone settles none of them. If the code, Setup, and saved decisions disagree, flag the conflict and cite both sides. Ask which applies instead of guessing.
 
-If you can't read a reference, name it in your reply. Don't state product facts from memory or change accepted answers. Log each blocked decision as `open` with the unreadable reference in `Why`. Keep any existing question number, but don't assign a new one yet. Ask the next question you can support. If none remains, pause and ask for the reference back. Don't recommend an answer or close a blocked branch until you can read its reference.
+If you can't read a reference, name it in your reply. Don't cite return codes, endpoints, or other product rules from memory. Read the existing `straddle-integration-plan.md` before updating it. Don't change or reopen settled rows such as SDK. Log each blocked decision as `open` with the unreadable reference in `Why`. Keep any existing question number, but don't assign a new one yet. Ask the next question you can support. If none remains, pause and ask for the reference back. Don't recommend an answer or close a blocked branch until you can read its reference.
 
 ## Baseline adoption (adopt mode)
 
@@ -89,13 +89,13 @@ For the decision you choose:
 
 ## Recording answers
 
-Record every valid answer in the Decisions log, even if the developer volunteers several in one message or in the initial request. Include the source and reason. Update existing rows in place. Leave unasked decisions unnumbered.
+Record every valid answer in the Decisions log, even if the developer volunteers several in one message or in the initial request. Include the source and reason. Update existing rows in place. Leave unasked decisions unnumbered, including any you defer as `Unresolved`.
 
 | The developer | Record |
 | --- | --- |
 | answers | their answer, source `developer`, and their reason or the evidence it rests on |
 | accepts the recommendation | the full answer as you gave it, source `developer, accepted recommendation`. Ask only about what remains open. For example, keep any accepted resubmit conditions when you reach Refunds and resubmits. |
-| doesn't know | briefly explain the choice and tradeoff. Record your recommendation with source `assumption`, say so, and move to the next open decision. |
+| doesn't know | briefly explain why the recommendation matters and name the tradeoff or cost. Record your recommendation with source `assumption`, say so, and move to the next open decision. |
 | confirms an inferred choice from baseline adoption | the confirmed answer, source `developer` (or `developer (confirmed from <file:line>)`), and the reason |
 | contradicts the product model or code | don't record the incorrect answer. Cite the reference or `file:line`, explain the conflict with a concrete scenario, and re-ask only that question with a corrected recommendation. |
 | hasn't decided, and can't answer now | `Unresolved`, and add it to Unresolved decisions with your recommendation |

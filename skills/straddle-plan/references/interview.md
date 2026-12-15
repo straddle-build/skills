@@ -15,12 +15,12 @@ Find the facts yourself. Read the repository, installed SDK, and relevant Stradd
 Ask **one question per turn** about the highest-impact decision on the frontier. Explain the concrete tradeoff, recommend an answer, then wait. Don't bundle independent choices under one number or offer to accept a list of defaults. Use this format:
 
 ```text
-**Q<n>. <question title>**: <focused question explaining what needs to be decided and the concrete tradeoff>
+**Q<n>. <question title>**: <focused question explaining what needs to be decided and the concrete tradeoff>?
 
 Recommended: <recommended answer>, because <one-line reason from the repository or Straddle reference>.
 ```
 
-Number new questions from `Q1` or one past the highest number in the plan's Decisions log. Keep the original number when you resume or clarify an `open` decision. A clarification is the only question for that turn.
+Number new questions from `Q1` or one past the highest number in the plan's Decisions log. Keep the original number when you resume or clarify an `open` decision. A clarification is the only question for that turn. Keep the exact `**Q<n>. <question title>**:` format, with no `(continued)` before the period. End the question with a single `?`. Don't prefix settled answers with `Q<n>:` when you recap them.
 
 If the developer volunteers several answers, record every valid one. Recompute the frontier after each reply. Ask only the next question, or summarize for confirmation when no open decision remains.
 
