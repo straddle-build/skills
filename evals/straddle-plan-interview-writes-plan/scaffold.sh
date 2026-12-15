@@ -48,7 +48,7 @@ cat > straddle-integration-plan.md <<'PLAN'
 
 | # | Decision | Answer | Source | Why |
 | --- | --- | --- | --- | --- |
-| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:6` | Already installed. |
+| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | | Customer phone | every customer create sends `phone` in E.164; the member sign-up form collects it and stores it on the member (`Member` has none yet, `src/db.ts:1`) | `customers-identity.md` | Required on every customer create. |
 | | Balance check | `config.balance_check: enabled` on every charge | `charges.md` | Checks the balance when it can, and still sends the charge when it can't. |
 | Q1 | Integration type | direct (`account`) | developer | Only the club collects dues. |

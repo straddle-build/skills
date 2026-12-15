@@ -220,10 +220,12 @@ class ReviewBoundaries(unittest.TestCase):
                 self.assertFalse(grade(check, calls=[edit("Write", path)]), path)
 
     def test_review_cannot_edit_application_code_or_resign_on_resume(self):
-        for case in (DIRECT, PROGRAM, REVISION, APPROVE, CLARIFY, STALE):
+        for case in (DIRECT, PROGRAM, REVISION, APPROVE, CLARIFY, STALE, "straddle-plan-interview-writes-plan",
+                     "straddle-plan-two-paykey-methods"):
             check = grader(case, "no-other-edits")
-            self.assertTrue(grade(check, calls=[edit("Edit", PLAN), edit("Edit", "/app/" + PLAN), edit("Edit", VIEW)]), case)
-            for path in ("src/server.mjs", "old-" + PLAN, "/app/old-" + PLAN, "old-" + VIEW):
+            allowed = [edit("Edit", prefix + path) for path in (PLAN, VIEW) for prefix in ("", "/app/")]
+            self.assertTrue(grade(check, calls=allowed), case)
+            for path in ("src/server.mjs", "old-" + PLAN, "/app/old-" + PLAN, "old-" + VIEW, "/app/" + VIEW + ".bak"):
                 self.assertFalse(grade(check, calls=[edit("Edit", path)]), (case, path))
         check = grader(RESUME, "no-edits")
         self.assertTrue(grade(check, calls=[bash(HASH_COMMAND)]))
