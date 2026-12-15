@@ -32,7 +32,8 @@ class CompanionContract(unittest.TestCase):
         self.assertEqual({name for name, line in tools.items() if "Bash" in line}, {"02-sources.md", "06-show-me.md"})
         self.assertIn('Bash only for `straddle which "<capability>" --agent` and `straddle <command> --help`;',
                       tools["02-sources.md"])
-        self.assertIn("Bash only for that reference's hash command.", tools["06-show-me.md"])
+        self.assertIn("Use Bash only for that reference's hash command and, when Companion is connected, the syncs in "
+                      "[Finish or disconnect](../references/companion.md#finish-or-disconnect).", tools["06-show-me.md"])
 
     def test_opt_in_and_disclosure_precede_open_with_a_live_question(self):
         before, command, after = COMPANION.read_text().partition("wizard companion open --client claude --json")
@@ -82,7 +83,8 @@ class CompanionContract(unittest.TestCase):
         self.assertIn("wizard companion check <runId> <revision> --json", check)
         for field in ("valid: true", "revision", "questionId", "optionId", "optionLabel"):
             self.assertIn(field, check)
-        self.assertRegex(edit, r"Edit `straddle-integration-plan.md`.*entire previous `## Decisions` block")
+        self.assertRegex(edit, r"Edit `straddle-integration-plan.md` only if chat hasn't superseded the answer\."
+                               r".*entire previous `## Decisions` block")
         self.assertRegex(sync, r'Sync the next open question.*\{"question":null\}.*checked revision')
         self.assertRegex(text, r"valid: false.*edit conflict.*discard.*Reread the plan.*sync the current open question")
 

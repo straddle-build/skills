@@ -1,7 +1,7 @@
 # Step 6: Record the approval and show the plan
 
 - **Needs:** a `draft` handoff and the developer's explicit approval of the current, unblocked `straddle-integration-plan.md` in a later message.
-- **Tools:** Read for `straddle-integration-plan.md`, `straddle-plan-visual.html`, `show-me.md`, `straddle-design.md`, and Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). In the plan, Edit only the two approval lines. Use Bash only for that reference's hash command. Write or Edit `straddle-plan-visual.html` at the repository root. No MCP calls or API requests.
+- **Tools:** Read for `straddle-integration-plan.md`, `straddle-plan-visual.html`, `show-me.md`, `straddle-design.md`, and Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). In the plan, Edit only the two approval lines. Use Bash only for that reference's hash command and, when Companion is connected, the syncs in [Finish or disconnect](../references/companion.md#finish-or-disconnect). Write or Edit `straddle-plan-visual.html` at the repository root. No MCP calls or API requests.
 - **Next:** direct Plan stops. In a [Straddle Wizard program](../../straddle-best-practices/references/wizard-program.md), continue only to the next eligible listed skill.
 
 Print this once, right after reading this file and before any other tool call:
