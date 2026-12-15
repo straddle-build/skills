@@ -154,6 +154,20 @@ are existing and not in the file-change list.</p></section>
                 self.assertFalse(passes(files, page.replace("</table>", proposed + "</table>", 1)), path)
                 self.assertFalse(passes(files, page.replace("</main>", f"<p>Edit <code>{path}</code></p></main>")), path)
 
+            before_risks = page.replace(' id="idempotency-risk"', "")
+            self.assertFalse(passes(sandbox, before_risks))
+            before_risks = before_risks.replace("</main>", '<section id="idempotency-risk">Reuse keys on retry.</section></main>')
+            account_first = re.sub(r"<tr><td>([^<]+)</td><td>([^<]+)</td><td>([^<]+)</td></tr>",
+                                   r"<tr><td>\3</td><td>\2</td><td>\1</td></tr>", before_risks)
+            self.assertTrue(passes(sandbox, account_first))
+            listed = page.replace(
+                "<tr><td>Charge, seller A</td><td>order-a-0001</td><td>account A</td></tr>\n"
+                "<tr><td>Charge, seller B</td><td>order-b-0001</td><td>account B</td></tr>",
+                "</table><ul><li>order-a-0001: create charge on acme-kit-acct-a</li>"
+                "<li>Seller B: order-b-0001, create charge</li></ul><table>")
+            self.assertTrue(passes(sandbox, listed))
+            self.assertFalse(passes(sandbox, listed.replace("charge on acme-kit-acct-a", "charge</li><li>acme-kit-acct-a")))
+
             for item in ("acme-kit-org", "acme-kit-buyer-1", "acme-kit-buyer-1-bank", "order-a-0001",
                          "order-b-0001", "Funding sweep simulation"):
                 self.assertFalse(passes(sandbox, page.replace(item, "", 1)), item)
