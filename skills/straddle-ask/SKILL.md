@@ -47,7 +47,7 @@ or read project files with `Glob`, `Grep`, or `Read`.
 For a specific payment or a request to do work, read
 [Handoffs and boundaries](references/handoffs-and-boundaries.md). Answer any public question first.
 Give one concrete next step and stop. For a project change alone, give only the handoff, such as
-`wizard add webhooks`, and say Ask hasn't opened or changed the project.
+`straddle-wizard add webhooks`, and say Ask hasn't opened or changed the project.
 Never launch a skill, command, or investigation.
 
 ## Check the sources

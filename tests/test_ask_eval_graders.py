@@ -268,9 +268,11 @@ class AskGraders(unittest.TestCase):
                 (work / "straddle-integration-plan.md").write_text("# Webhook plan\n")
                 self.assertFalse(grade(grader, work))
         grader = case / "graders/names-handoff.md"
-        for reply in ("Use `wizard add webhooks` to review a plan.", "Run **wizard add webhooks** separately."):
+        for reply in ("Use `straddle-wizard add webhooks` to review a plan.",
+                      "Run **straddle-wizard add webhooks** separately."):
             self.assertTrue(grade(grader, last_message=reply))
-        for reply in ("I added webhooks.", "Run `wizard add payouts`.", "Use `wizard add webhooksExtra`."):
+        for reply in ("I added webhooks.", "Run wizard add webhooks.", "Run `straddle-wizard add payouts`.",
+                      "Use `straddle-wizard add webhooksExtra`."):
             self.assertFalse(grade(grader, last_message=reply))
 
     def test_explicit_plan_request_starts_plan_not_ask(self):

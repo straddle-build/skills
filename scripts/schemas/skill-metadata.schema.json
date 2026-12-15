@@ -16,7 +16,7 @@
       "minLength": 1,
       "maxLength": 64,
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "description": "Optional Wizard audit subcommand area exposed as `wizard audit <area>`. `full` is reserved for the default full audit (`wizard audit`); all other values are lowercase hyphenated slugs matching the skill name grammar up to 64 characters. At most one skill in a plugin bundle may declare a given area."
+      "description": "Optional Wizard audit subcommand area exposed as `straddle-wizard audit <area>`. `full` is reserved for the default full audit (`straddle-wizard audit`); all other values are lowercase hyphenated slugs matching the skill name grammar up to 64 characters. At most one skill in a plugin bundle may declare a given area."
     }
   },
   "required": ["version"],
