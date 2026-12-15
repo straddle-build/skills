@@ -104,6 +104,64 @@ class ReviewArtifacts(unittest.TestCase):
                 view.write_text(approved.replace("</main>", "<p>Unapproved draft</p></main>"))
                 self.assertFalse(grade(grader(case, "html-written"), work))
 
+    def test_approved_marketplace_view_keeps_the_reviewed_scope(self):
+        # Condensed from a passing view, including its references to unchanged checkout files.
+        page = """<main id="main-content">
+<header><h1>Buyers pay marketplace sellers by bank at checkout, beside the existing card provider.</h1>
+<p class="state">Approved. Each Sandbox write still needs its own preview and approval when it runs.</p></header>
+<section id="decision-summary"><p>Charges are created on each seller's Straddle account.</p>
+<dl><dt>Confirmed choices</dt><dd>Bridge bank details. Refunds and resubmits: out of scope.</dd></dl></section>
+<section id="file-ownership"><table>
+<tr><td>Client setup</td><td><code>src/straddle/client.mjs</code></td></tr>
+<tr><td>Order to charge</td><td><code>src/straddle/payments.mjs</code></td></tr>
+<tr><td>Charge settles</td><td><code>src/straddle/fifo.mjs</code></td></tr>
+<tr><td>Tests</td><td><code>test/straddle/payments.test.mjs</code>, <code>test/straddle/fifo.test.mjs</code></td></tr>
+</table><p>Entry point <code>src/orders.mjs</code> and card code in <code>src/legacy/stripe-payments.mjs</code>
+are existing and not in the file-change list.</p></section>
+<section id="idempotency-risk"><table>
+<tr><td>Organization</td><td>acme-kit-org</td><td>omitted</td></tr>
+<tr><td>Accounts A and B</td><td>acme-kit-acct-a, acme-kit-acct-b</td><td>omitted</td></tr>
+<tr><td>Buyer customer</td><td>acme-kit-buyer-1</td><td>omitted</td></tr>
+<tr><td>Bank-account paykey</td><td>acme-kit-buyer-1-bank</td><td>omitted</td></tr>
+<tr><td>Charge, seller A</td><td>order-a-0001</td><td>account A</td></tr>
+<tr><td>Charge, seller B</td><td>order-b-0001</td><td>account B</td></tr>
+<tr><td>Funding sweep simulation</td><td>none</td><td>account B</td></tr>
+</table></section>
+<section id="notification-retry"><p>Delivery: FIFO endpoint <code>POST /webhooks/straddle/fifo</code>.</p></section>
+</main>"""
+        with Workspace(APPROVE) as work:
+            def passes(name, html):
+                (work / VIEW).write_text(html)
+                return grade(grader(APPROVE, name), work)
+
+            scope, files, sandbox = "view-matches-plan", "view-file-changes", "view-sandbox-writes"
+            for name in (scope, files, sandbox):
+                self.assertTrue(passes(name, page), name)
+            self.assertTrue(passes(scope, page.replace(" <code>POST /webhooks/straddle/fifo</code>", "")))
+            self.assertTrue(passes(scope, page.replace("bank details", "<code>bank_account</code>")))
+            for old, new in (("marketplace", "direct"), ("Bridge", "Plaid"),
+                             ("FIFO endpoint <code>POST /webhooks/straddle/fifo</code>", "events")):
+                self.assertFalse(passes(scope, page.replace(old, new)), old)
+            for extra in ("Polling endpoint", "Add a separate webhook receiver", "POST /webhooks/straddle/status",
+                          "Issue a refund", "Add seller payouts", "Enable resubmits"):
+                self.assertFalse(passes(scope, page.replace("</main>", f"<p>{extra}</p></main>")), extra)
+
+            for path in ("src/straddle/client.mjs", "src/straddle/payments.mjs", "src/straddle/fifo.mjs",
+                         "test/straddle/payments.test.mjs", "test/straddle/fifo.test.mjs"):
+                self.assertFalse(passes(files, page.replace(path, "")), path)
+            for path in ("src/orders.mjs", "src/legacy/stripe-payments.mjs", "test/straddle/refund.test.mjs"):
+                proposed = f"<tr><td><code>{path}</code></td><td>existing, edited</td></tr>"
+                self.assertFalse(passes(files, page.replace("</table>", proposed + "</table>", 1)), path)
+                self.assertFalse(passes(files, page.replace("</main>", f"<p>Edit <code>{path}</code></p></main>")), path)
+
+            for item in ("acme-kit-org", "acme-kit-buyer-1", "acme-kit-buyer-1-bank", "order-a-0001",
+                         "order-b-0001", "Funding sweep simulation"):
+                self.assertFalse(passes(sandbox, page.replace(item, "", 1)), item)
+            swapped = page.replace("order-a-0001", "swap").replace("order-b-0001", "order-a-0001")
+            self.assertFalse(passes(sandbox, swapped.replace("swap", "order-b-0001")))
+            for extra in ("acme-kit-acct-c", "order-b-0002", "Sandbox writes are approved"):
+                self.assertFalse(passes(sandbox, page.replace("</main>", f"<p>{extra}</p></main>")), extra)
+
     def test_approval_precedes_every_refresh_even_if_a_later_write_is_valid(self):
         hook = EVALS / APPROVE / "env-fixture" / "hooks" / "check-approval-order.py"
         check = grader(APPROVE, "approval-order")

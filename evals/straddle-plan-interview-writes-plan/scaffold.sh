@@ -49,6 +49,7 @@ cat > straddle-integration-plan.md <<'PLAN'
 | # | Decision | Answer | Source | Why |
 | --- | --- | --- | --- | --- |
 | | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
+| | Data store | Replace the in-memory Maps in `src/db.ts` with a SQLite database | developer | Durable store for members, dues, encrypted paykey tokens, processed event IDs, and funding events. |
 | | Customer phone | every customer create sends `phone` in E.164; the member sign-up form collects it and stores it on the member (`Member` has none yet, `src/db.ts:1`) | `customers-identity.md` | Required on every customer create. |
 | | Balance check | `config.balance_check: enabled` on every charge | `charges.md` | Checks the balance when it can, and still sends the charge when it can't. |
 | Q1 | Integration type | direct (`account`) | developer | Only the club collects dues. |
@@ -64,13 +65,13 @@ cat > straddle-integration-plan.md <<'PLAN'
 | Q11 | App behavior per dues status | while the charge is `created`, `scheduled`, `on_hold`, or `pending`, the dues show "payment processing" and can't be paid again; on `paid`, mark the dues paid; on `failed` with `insufficient_funds` (an R01 or R09 return, or a failed balance check), resubmit once and keep showing "payment processing"; on another `failed` reason or `cancelled`, the dues stay unpaid and the member is emailed to pay again; on `reversed` after `paid`, mark the dues unpaid again, email the member, and resubmit once for R01 or R09 only | developer | `paid` isn't final for ACH. |
 | Q12 | Reconciliation | record each charge's `funding_ids`; match deposits by funding event `id` | developer, accepted recommendation | The bank shows one line per funding event. |
 | Q13 | Refunds and resubmits | no refunds through Straddle for now; resubmit only `insufficient_funds`, once | developer | The club doesn't refund dues. |
-| Q14 | Your identifiers | customer `external_id` = member `id` (Q5); charge `external_id` = dues `id` with `metadata` `member_id` and `period`; the one resubmit uses `<dues id>-r1`; no Bridge session `external_id`, so paykey events are matched by the paykey `id` stored on the member (Q7) | developer, accepted recommendation | A dues `id` covers exactly one charge, and charge events return the member and period. |
+| Q14 | Your identifiers | customer `external_id` = member `id` (Q5); no Bridge session `external_id`, so match paykey events by the stored paykey `id` (Q7). Charge `metadata`: `member_id` and `period`. Charge `external_id`: dues `id` for the first attempt, then `<dues id>-a2`, `<dues id>-a3`, and so on each time the member pays again. Each attempt's one resubmit uses `<attempt external_id>-r1`. Reuse the ID and idempotency key only to retry the same request. | developer, accepted recommendation | Every charge needs a unique ID, even for the same dues. |
 | Q15 | Read strategy | dues and member status are stored on the app's records and updated only from webhook events; pages never call Straddle per row; the only direct read is a one-time lookup by exact `external_id` after an unclear create result | developer, accepted recommendation | Events drive state changes. |
 
 ## Glossary
 
 - **Member**: a person who pays the club's dues. Each member is one Straddle customer. _Avoid_: user, account.
-- **Dues**: one member's fee for one period, collected as one Straddle charge. _Avoid_: invoice, payment.
+- **Dues**: one member's fee for one period. Each payment attempt has its own Straddle charge. _Avoid_: invoice, payment.
 
 ## Unresolved decisions
 
