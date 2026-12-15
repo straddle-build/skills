@@ -29,7 +29,7 @@ If you can't read a reference, first read `straddle-integration-plan.md` from di
 
 ## Baseline adoption (adopt mode)
 
-When invoked in adopt mode (`wizard adopt` or adopting an existing Straddle integration into a reviewable baseline plan):
+When invoked in adopt mode (`straddle-wizard adopt` or adopting an existing Straddle integration into a reviewable baseline plan):
 
 - Inspect the existing Straddle code first (installed SDK, client setup, `Straddle-Account-Id` usage, customer, Bridge, paykey, charge, and payout calls, webhook, FIFO, or polling handlers, configuration, and tests). Edit no application code, read no `.env*` files or secrets, and run no remote writes.
 - Start the baseline with `- Plan state: Draft`, `- Approval: none`, and `- Plan origin: adopted`. On a review turn, resume the Decisions log; keep every answer the developer already confirmed.

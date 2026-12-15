@@ -16,8 +16,10 @@ class CompanionContract(unittest.TestCase):
         self.assertTrue(COMPANION.is_file())
         self.assertFalse(COMPANION.is_symlink())
         self.assertEqual(run_cli("--offline", str(COMPANION)), (0, []))
-        self.assertNotRegex(COMPANION.read_text(), r"(?i)\b(?:poll|watch|sleep|loop|tail|execute)\w*|"
-                                                   r"\.env\b|\.claude/settings|--session\b|--pid\b")
+        text = COMPANION.read_text()
+        self.assertNotRegex(text, r"`wizard[\s`]")
+        self.assertNotRegex(text, r"(?i)\b(?:poll|watch|sleep|loop|tail|execute)\w*|"
+                                  r"\.env\b|\.claude/settings|--session\b|--pid\b")
 
     def test_direct_plan_neither_launches_wizard_nor_grants_companion_tools(self):
         skill = (PLAN / "SKILL.md").read_text()
@@ -26,7 +28,8 @@ class CompanionContract(unittest.TestCase):
             self.assertIn("Never launch Wizard automatically or start a second agent", text)
             self.assertRegex(text, r"explicit(?:ly)? .*?\]\((?:\.\./)?references/companion\.md\)")
         for text in (skill, *steps.values()):
-            self.assertNotRegex(text, r"\bwizard companion (?:open|receive|check|sync)\b|\bMonitor\b|run_in_background")
+            self.assertNotRegex(text, r"\b(?:straddle-)?wizard companion (?:open|receive|check|sync)\b|"
+                                      r"\bMonitor\b|run_in_background")
         tools = {name: next(line for line in text.splitlines() if line.startswith("- **Tools:**"))
                  for name, text in steps.items()}
         self.assertEqual({name for name, line in tools.items() if "Bash" in line}, {"02-sources.md", "06-show-me.md"})
@@ -36,7 +39,7 @@ class CompanionContract(unittest.TestCase):
                       "[Finish or disconnect](../references/companion.md#finish-or-disconnect).", tools["06-show-me.md"])
 
     def test_opt_in_and_disclosure_precede_open_with_a_live_question(self):
-        before, command, after = COMPANION.read_text().partition("wizard companion open --client claude --json")
+        before, command, after = COMPANION.read_text().partition("`straddle-wizard companion open --client claude --json`")
         self.assertTrue(command)
         self.assertIn("explicitly asks to connect", before)
         self.assertIn("handoff alone isn't consent", before)
@@ -46,10 +49,12 @@ class CompanionContract(unittest.TestCase):
                      "full transcripts", "approvals for plans or Sandbox writes"):
             self.assertIn(term, disclosure)
         self.assertIn("current question JSON on stdin", after)
-        self.assertRegex(after, r"`fallback`.*`wizard`.*`wizard --plain`.*same project.*Allow.*chat.*receiving")
+        self.assertRegex(after, r"`fallback`.*`straddle-wizard`.*`straddle-wizard --plain`.*"
+                                r"same project.*Allow.*chat.*receiving")
         self.assertRegex(after, r"`unsupported`.*continue.*chat")
-        self.assertRegex(after, r"`Monitor`.*`wizard companion receive <runId>`.*timeout.*isn't a disconnect")
-        self.assertRegex(after, r"`Bash`.*run_in_background: true.*`wizard companion receive <runId> --once`.*Restart")
+        self.assertRegex(after, r"`Monitor`.*`straddle-wizard companion receive <runId>`.*timeout.*isn't a disconnect")
+        self.assertRegex(after, r"`Bash`.*run_in_background: true.*"
+                                r"`straddle-wizard companion receive <runId> --once`.*Restart")
 
     def test_flow_example_and_preview_identify_real_options(self):
         text = COMPANION.read_text()
@@ -76,11 +81,11 @@ class CompanionContract(unittest.TestCase):
 
     def test_selection_checks_the_same_revision_before_a_conditional_edit(self):
         text = COMPANION.read_text()
-        self.assertIn("wizard companion sync <runId> <revision> --json", text)
+        self.assertIn("`straddle-wizard companion sync <runId> <revision> --json`", text)
         self.assertRegex(text, r"`selection`.*never in parallel")
         read, check, edit, sync = re.findall(r"^\d+\. (.+)$", text, re.M)
         self.assertIn("Read `straddle-integration-plan.md`", read)
-        self.assertIn("wizard companion check <runId> <revision> --json", check)
+        self.assertIn("`straddle-wizard companion check <runId> <revision> --json`", check)
         for field in ("valid: true", "revision", "questionId", "optionId", "optionLabel"):
             self.assertIn(field, check)
         self.assertRegex(edit, r"Edit `straddle-integration-plan.md` only if chat hasn't superseded the answer\."

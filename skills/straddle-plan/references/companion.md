@@ -50,20 +50,20 @@ Use only these fields. `number`, `recommendedOptionId`, `summary`, `tradeoffs`, 
 
 ## Open the pane and receive answers
 
-Run `wizard companion open --client claude --json` with the current question JSON on stdin, even mid-interview. Pass JSON as data, never as shell code. Use the returned `status`:
+Run `straddle-wizard companion open --client claude --json` with the current question JSON on stdin, even mid-interview. Pass JSON as data, never as shell code. Use the returned `status`:
 
 - `connected` means the pane is ready. Start receiving now.
-- `fallback` means the pane hasn't attached. Repeat the disclosure. Tell the developer to run `wizard` or `wizard --plain` in another terminal pane in the same project directory, check the session and path, and choose **Allow**, or keep answering in chat. Start receiving now, without waiting for attachment.
+- `fallback` means the pane hasn't attached. Repeat the disclosure. Tell the developer to run `straddle-wizard` or `straddle-wizard --plain` in another terminal pane in the same project directory, check the session and path, and choose **Allow**, or keep answering in chat. Start receiving now, without waiting for attachment.
 - `unsupported` or an error means to explain why Companion isn't available and continue the same interview in chat.
 
 For either active run, keep the returned `runId` and `revision` in this session. If the working directory can change, add `--dir <repo>` with the quoted project root to every command. Read one JSON event per line and ignore other runs. Keep one receiver active without blocking chat:
 
-- Use `Monitor` with `wizard companion receive <runId>`. Restart it on timeout. A timeout isn't a disconnect.
-- If `Monitor` is unavailable or doesn't inherit the session, use `Bash` with `run_in_background: true` and `wizard companion receive <runId> --once`. Restart it after handling each selection. Startup also delivers a pending selection.
+- Use `Monitor` with `straddle-wizard companion receive <runId>`. Restart it on timeout. A timeout isn't a disconnect.
+- If `Monitor` is unavailable or doesn't inherit the session, use `Bash` with `run_in_background: true` and `straddle-wizard companion receive <runId> --once`. Restart it after handling each selection. Startup also delivers a pending selection.
 
 ## Keep both panes on the same decision
 
-For each update, run `wizard companion sync <runId> <revision> --json` with JSON on stdin. Use the latest returned `revision`. Sending a `question` (including `null`) advances the revision, binds it to the plan's current SHA-256, and clears any pending selection. Send the next question only after saving its open row. Send `{"question":null}` at the interview summary or when moving to step 2.
+For each update, run `straddle-wizard companion sync <runId> <revision> --json` with JSON on stdin. Use the latest returned `revision`. Sending a `question` (including `null`) advances the revision, binds it to the plan's current SHA-256, and clears any pending selection. Send the next question only after saving its open row. Send `{"question":null}` at the interview summary or when moving to step 2.
 
 If the developer asks to preview an option in chat, send `{"kind":"preview","optionId":"bridge"}` with the requested option ID. This changes the diagram without answering, editing the plan, or advancing the revision.
 
@@ -72,7 +72,7 @@ Chat answers and corrections always take precedence over queued selections, even
 For a `selection` event from this run with no competing chat answer, take these steps in order, never in parallel:
 
 1. Read `straddle-integration-plan.md`. Keep the entire `## Decisions` block exactly as read.
-2. Run `wizard companion check <runId> <revision> --json` with the event's revision. Require exit 0, `valid: true`, and matching `revision`, `questionId`, `optionId`, and `optionLabel` for the event and current open question.
+2. Run `straddle-wizard companion check <runId> <revision> --json` with the event's revision. Require exit 0, `valid: true`, and matching `revision`, `questionId`, `optionId`, and `optionLabel` for the event and current open question.
 3. Edit `straddle-integration-plan.md` only if chat hasn't superseded the answer. Match the entire previous `## Decisions` block as the old text, never just the open row. Record the verified choice as a developer answer with its reason. Preserve every other decision.
 4. Sync the next open question or `{"question":null}` using the checked revision. Advance in chat without asking the settled question again.
 

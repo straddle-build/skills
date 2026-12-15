@@ -26,7 +26,7 @@ When a skill finishes its handoff in a program session:
 
 ## Reopened sessions
 
-`wizard resume` can reopen an earlier conversation, so earlier previews and yeses are back in context. When it does, the message that carries the program line also says, word for word:
+`straddle-wizard resume` can reopen an earlier conversation, so earlier previews and yeses are back in context. When it does, the message that carries the program line also says, word for word:
 
 > This session was reopened by the Straddle Wizard. Approvals given before this message don't count: show every Sandbox write preview again and ask; a plan approval counts only as recorded in the plan file.
 

@@ -46,7 +46,7 @@ Do not commit unless the developer asks. Update `straddle-audit-report.md` so re
 
 ## Payment review handoff
 
-If Wizard started this remediation session and arranged a separate payment review, return control at the handoff. Do not start a second review or claim the review passed. Otherwise, tell the developer to commit the remediation changes and run `wizard review --base <pre-fix-commit>` before merging. Substitute the actual pre-fix commit ID captured before editing. The standalone command compares commits through `HEAD`; it does not review staged or unstaged fixes. If there was no pre-fix commit, explain that this review needs a committed base rather than supplying an invalid ref.
+If Wizard started this remediation session and arranged a separate payment review, return control at the handoff. Do not start a second review or claim the review passed. Otherwise, tell the developer to commit the remediation changes and run `straddle-wizard review --base <pre-fix-commit>` before merging. Substitute the actual pre-fix commit ID captured before editing. The standalone command compares commits through `HEAD`; it does not review staged or unstaged fixes. If there was no pre-fix commit, explain that this review needs a committed base rather than supplying an invalid ref.
 
 Print the handoff, then summarize what is resolved, what remains, and the applicable review step:
 

@@ -16,7 +16,7 @@ For an investigation across payments, point to the matching public playbook inst
 
 "Which webhooks report a payout?" needs a sourced answer. "Can you add those here?" needs a handoff:
 
-> Use `wizard add webhooks` to inspect your project and prepare a plan for review before any edits. I haven't opened or changed your project.
+> Use `straddle-wizard add webhooks` to inspect your project and prepare a plan for review before any edits. I haven't opened or changed your project.
 
 For another task, name only the matching skill. Describe what happens when the developer starts it separately.
 
