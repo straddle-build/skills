@@ -269,7 +269,7 @@ The transcripts also hold every skill file Plan loaded or read, as it was then: 
 
 Wizard detects Companion support by the presence of [companion.md](../skills/straddle-plan/references/companion.md). Plan loads it only when a developer asks to connect in Claude Code or Codex. A Wizard handoff doesn't connect the panes.
 
-Claude Code receives answers through `Monitor` or a background `straddle-wizard companion receive <runId> --once` command. On macOS and Linux, Codex CLI needs permission to run Companion commands outside the sandbox. Wizard uses `codex queue` to wake the original thread. Without permission, Plan continues in chat.
+Claude Code receives answers through `Monitor` or a background `straddle-wizard companion receive <runId> --client claude --once` command. On macOS and Linux, Codex CLI needs permission to run Companion commands outside the sandbox. Wizard uses `codex queue` to wake the original thread. Without permission, Plan continues in chat.
 
 Developers can compare payment flows from their own repository and answer in either pane. Chat corrections take precedence. If the pane closes, Plan resumes the same question in chat. Only the developer can approve the plan in chat. Wizard verifies the saved approval hash before showing **Approved**.
 

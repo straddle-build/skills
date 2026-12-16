@@ -54,9 +54,11 @@ class CompanionContract(unittest.TestCase):
                                 r"same project.*Allow.*chat.*`fallbackCommand` is absent.*"
                                 r"`straddle-wizard` or `straddle-wizard --plain`.*receiving")
         self.assertRegex(after, r"`unsupported`.*continue.*chat")
-        self.assertRegex(after, r"`Monitor`.*`straddle-wizard companion receive <runId>`.*timeout.*isn't a disconnect")
+        self.assertRegex(after, r"Pass the same `--client` value you used with `open` to every later Companion command")
+        self.assertRegex(after, r"`Monitor`.*`straddle-wizard companion receive <runId> --client claude`.*timeout"
+                                r".*isn't a disconnect")
         self.assertRegex(after, r"`Bash`.*run_in_background: true.*"
-                                r"`straddle-wizard companion receive <runId> --once`.*Restart")
+                                r"`straddle-wizard companion receive <runId> --client claude --once`.*Restart")
 
     def test_codex_requires_sandbox_approval_and_leaves_wake_to_wizard(self):
         before, command, after = COMPANION.read_text().partition("`straddle-wizard companion open --client codex --json`")
@@ -95,19 +97,27 @@ class CompanionContract(unittest.TestCase):
 
     def test_selection_checks_the_same_revision_before_a_conditional_edit(self):
         text = COMPANION.read_text()
-        self.assertIn("`straddle-wizard companion sync <runId> <revision> --json`", text)
+        self.assertRegex(text, r"`straddle-wizard companion sync <runId> <revision> --client claude --json` in Claude "
+                               r"Code, or `straddle-wizard companion sync <runId> <revision> --client codex --json` "
+                               r"outside the sandbox in Codex")
         self.assertRegex(text, r"`selection`.*never in parallel")
         self.assertRegex(text, r"Wizard notification.*selection in Codex.*check Companion in Codex.*"
                                r"never in parallel:\s*1\. Read")
         read, check, edit, sync = re.findall(r"^\d+\. (.+)$", text, re.M)
         self.assertIn("Read `straddle-integration-plan.md`", read)
-        self.assertIn("`straddle-wizard companion check <runId> <revision> --json`", check)
-        self.assertIn("outside the sandbox in Codex", check)
+        self.assertIn("`straddle-wizard companion check <runId> <revision> --client claude --json` in Claude Code", check)
+        self.assertIn("`straddle-wizard companion check <runId> <revision> --client codex --json` outside the sandbox "
+                      "in Codex", check)
         for field in ("valid: true", "revision", "questionId", "optionId", "optionLabel"):
             self.assertIn(field, check)
         self.assertRegex(edit, r"Edit `straddle-integration-plan.md` only if chat hasn't superseded the answer\."
                                r".*entire previous `## Decisions` block")
-        self.assertRegex(sync, r'Sync the next open question.*\{"question":null\}.*checked revision')
+        self.assertRegex(sync, r"next open question is ready, save its open row and sync it using the checked revision")
+        self.assertRegex(sync, r'research it first, sync `\{"question":null\}`.*then save the next open row and sync '
+                               r"that question.*before you ask it or end the turn")
+        self.assertRegex(text, r"Every open question you ask in chat must also be the question shown in the pane\. "
+                               r'Send `\{"question":null\}` and stop there only at the interview summary or when '
+                               r"moving to step 2")
         self.assertRegex(text, r"valid: false.*edit conflict.*discard.*Reread the plan.*sync the current open question")
 
     def test_chat_approval_refreshes_the_pane_and_disconnect_preserves_answers(self):
