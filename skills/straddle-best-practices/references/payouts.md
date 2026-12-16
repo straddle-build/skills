@@ -20,7 +20,7 @@ Payouts use the same status values as charges: `created` → `scheduled` → `pe
 - `resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
 - After `pending`, nothing stops it.
 
-For payout holds and releases, the API reference lists PUT, but the payouts guide shows POST. Check the method for your API version before sending a request.
+For payout holds, releases, and cancellations, API contract 1.0.4 and the API reference specify PUT. The payouts guide shows POST. Verify the method against your version's API contract before sending a request.
 
 Returns work differently from charges. A payout that the receiving bank returns moves to `failed`, with the return code in `status_details`, even after it reached `paid`. For a payout, `paid` means it reached its effective date, not that the receiving bank accepted the funds. Straddle's payment statuses guide applies the `failed` and `reversed` split to charges only, although the contract's payout status list also has `reversed`. The common credit returns are R02 (`closed_bank_account`), R03 and R04 (`invalid_bank_account`), and R23 (`payout_refused`: the receiver refused the credit). `status_details` and `status_history` work as they do for charges.
 

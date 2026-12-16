@@ -40,6 +40,8 @@ Windows, from the contract:
 - `holdCharge` needs `created` or `scheduled`. `releaseCharge` moves `on_hold` back to `created`, which then reschedules. `cancelCharge` needs `created`, `scheduled`, or `on_hold`.
 - After `pending`, hold, release, cancel, and update return `422`. Observed in Sandbox: holding a `paid` charge returned `422` with "Unable to change status of a payment once it is Pending."
 
+For charge holds, releases, and cancellations, API contract 1.0.4 and the API reference specify PUT. The charges guide shows POST. Verify the method against your version's API contract before sending a request.
+
 Every change is recorded twice. `status_details` has the latest change's `reason`, `source`, `code` (the ACH return code, when there is one), `message`, and `changed_at`. `status_history` is the ordered list of every change with the same fields plus `status`. Observed in Sandbox: a charge logs three `pending` entries (sent, posted to the customer's bank, received from it), so the same status can appear more than once in a row.
 
 `status_details.source` says who made the change:
