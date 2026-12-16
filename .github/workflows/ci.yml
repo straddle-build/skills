@@ -46,6 +46,31 @@ jobs:
       - name: Check the skills installer lists every skill
         run: scripts/check-skills-install
 
+  session-state:
+    name: session-state (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # The fixtures are hashed byte for byte, and Windows runners otherwise check text files out with CRLF.
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test payment review session state
+        run: python -m unittest -v tests.test_payment_review_session_state
+
   account-scope:
     name: account-scope corpus
     runs-on: ubuntu-latest

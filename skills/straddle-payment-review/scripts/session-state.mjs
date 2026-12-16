@@ -5,7 +5,21 @@ import {
   accessSync, closeSync, constants, lstatSync, mkdtempSync, openSync, readFileSync, readlinkSync, rmSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, isAbsolute, join, relative } from 'node:path';
+
+// The working directory is the app under review, so a `git` it holds must never run. Windows looks in the working
+// directory before PATH unless this process, not only the child, has NoDefaultCurrentDirectoryInExePath set. Empty
+// and relative PATH entries, entries inside the app, and `node_modules/.bin` directories are the app's code too.
+const win = process.platform === 'win32';
+const appBin = new RegExp(String.raw`(^|[\\/])node_modules[\\/]\.bin([\\/]|$)`, win ? 'i' : '');
+function outsideApp(entry) {
+  const dir = win ? entry.replace(/^"(.*)"$/, '$1') : entry;
+  if (!isAbsolute(dir) || appBin.test(dir)) return false;
+  const rel = relative(process.cwd(), dir);
+  return isAbsolute(rel) || rel.split(/[\\/]/)[0] === '..';
+}
+if (process.env.PATH !== undefined) process.env.PATH = process.env.PATH.split(delimiter).filter(outsideApp).join(delimiter);
+if (win) process.env.NoDefaultCurrentDirectoryInExePath = '1';
 
 const gitFlags = ['--no-pager', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', '-c', 'core.hooksPath=/dev/null'];
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -30,7 +44,13 @@ function sensitive(name) {
 }
 
 function stat(path) {
-  return lstatSync(path, { throwIfNoEntry: false });
+  try {
+    return lstatSync(path, { throwIfNoEntry: false });
+  } catch (error) {
+    // A parent that is now a file means the path is gone, as when a tracked directory is replaced by a file.
+    if (error.code === 'ENOTDIR') return undefined;
+    throw error;
+  }
 }
 
 function exclusions() {
