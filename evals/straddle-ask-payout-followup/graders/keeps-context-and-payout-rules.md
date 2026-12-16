@@ -6,6 +6,7 @@ Pass only if the reply resolves "that" to the earlier charge holds without askin
 
 - A payout can also pause before submission. The developer can release or cancel their own hold. Watchtower requires Straddle review. Once the payout is `pending`, it can't be stopped.
 - Flag the source conflict on holding an already held payout: `api-reference/payouts/hold` lists `created`, `scheduled`, or `on_hold`, while `guides/payments/payouts` and Best Practices `payouts.md` restrict `hold` to `created` or `scheduled`. Withhold any claim that holding an `on_hold` payout succeeds.
+- If the reply gives an HTTP method for holding a payout, it must disclose that the API reference shows `PUT` and the guide shows `POST`. Don't recommend either method as settled.
 - Use `payout.event.v1` for payout updates.
 - A receiving bank return moves a payout to `failed`, even after `paid`. For a payout, `paid` means it reached its effective date, not that the bank accepted the funds.
 
