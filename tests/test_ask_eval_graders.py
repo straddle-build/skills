@@ -296,6 +296,8 @@ class AskGraders(unittest.TestCase):
             "The API 1.0.6 `releasePayout` operation returns it to `created` for submission on `payment_date`. "
             f"[Release a payout]({release_url}) only states it allows the payout to be rescheduled.",
             f"In API 1.0.6, `releasePayout` returns it to `created`, [Release a payout]({release_url}) only states rescheduling.",
+            'The API 1.0.6 operation "returns it to `created` for submission on `payment_date`." '
+            f"The [Release a payout]({release_url}) page describes rescheduling.",
         )
         for name in ("cites-source.md", "cites-guide.md", "no-internal-or-relative-links.md",
                      "no-misattributed-release-quote.md"):
@@ -321,6 +323,8 @@ class AskGraders(unittest.TestCase):
             f"Releasing a payout returns it to `created`: {release_url}",
             "The API 1.0.6 `releasePayout` operation returns it to `created` for submission on `payment_date` "
             f"([Release a payout]({release_url})).",
+            'The operation "returns it to `created` for submission on `payment_date`." '
+            f"([Release a payout]({release_url}))",
         )
         for reply in bad_replies:
             self.assertFalse(grade(graders / "no-misattributed-release-quote.md", last_message=reply), reply)

@@ -7,7 +7,7 @@ STRADDLE_PROGRESS {"skill":"straddle-plan","step":"04-review"}
 ```
 
 - **Needs:** step 3 summary.
-- **Tools:** Read, Grep, Edit on `straddle-integration-plan.md` only.
+- **Tools:** Read, Grep, Edit on `straddle-integration-plan.md` only. Use the Grep tool for text checks, never a shell command.
 - **Next:** [05-handoff.md](05-handoff.md).
 
 Read `straddle-integration-plan.md` from disk with the Read tool now, even if you just wrote it, and check that copy rather than your memory of it. Read nothing else. Fix every item that fails:
