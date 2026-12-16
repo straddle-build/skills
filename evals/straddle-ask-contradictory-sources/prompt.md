@@ -2,6 +2,7 @@
 description: Flag conflicting charge update windows instead of promising an amount change.
 tags: [ask, contradictory-sources]
 max_turns: 16
+plugins: ["../..", "../fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

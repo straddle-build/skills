@@ -2,6 +2,7 @@
 description: Decline to promise settlement timing when the search returns no supporting source.
 tags: [ask, missing-source]
 max_turns: 16
+plugins: ["../..", "../fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

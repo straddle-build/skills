@@ -1,7 +1,7 @@
 # Step 3: Write the plan
 
 - **Needs:** summaries from steps 1 and 2, and the Decisions log and Glossary in `straddle-integration-plan.md`.
-- **Tools:** Read. Write and Edit only for `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision.
+- **Tools:** Read the project evidence and bundled references. Write and Edit only `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision.
 - **Next:** [04-review.md](04-review.md).
 
 Print this once, right after reading this file and before reading the template or any reference:

@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Glob|Grep|Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I -S \"${CLAUDE_PLUGIN_ROOT}/../../check_access.py\" ask"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I -S \"${CLAUDE_PLUGIN_ROOT}/../../check_access.py\" ask"
+          }
+        ]
+      }
+    ]
+  }
+}

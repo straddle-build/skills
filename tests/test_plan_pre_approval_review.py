@@ -540,7 +540,6 @@ class ReviewSkillContract(unittest.TestCase):
                 self.assertRegex(tools, r"\bWrite and Edit only\b")
                 self.assertEqual(re.findall(r"`([^`]+)`", tools), [PLAN, VIEW], step)
                 self.assertRegex(tools, r"only to replace .*Approved.*Draft \(unapproved\)")
-                self.assertNotIn("Bash", tools, step)
 
     def test_review_and_approval_share_the_visual_contract_but_not_write_permissions(self):
         for step in ("05-handoff.md", "06-show-me.md"):
@@ -553,12 +552,12 @@ class ReviewSkillContract(unittest.TestCase):
                 self.assertIn(name, read, step)
             self.assertEqual(re.findall(r"`([^`]+)`", write), [VIEW], step)
             if step == "05-handoff.md":
-                self.assertNotRegex(tools, r"\b(?:Edit|Bash)\b")
+                self.assertNotIn("Edit", tools)
                 for label in ("Draft (unapproved)", "Blocked draft (unapproved)"):
                     self.assertIn(label, text)
             else:
                 self.assertRegex(tools, r"Edit only .*approval lines")
-                self.assertRegex(tools, r"Bash only .*hash command")
+                self.assertIn("Run that reference's hash command", tools)
                 self.assertIn("- Plan state: Approved", text)
                 self.assertIn('recorded by straddle-plan, sha256 <hash>', text)
 

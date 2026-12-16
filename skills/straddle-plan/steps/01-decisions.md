@@ -1,7 +1,7 @@
 # Step 1: Decisions
 
 - **Needs:** the developer's request, the Setup report (`straddle-setup.md`) when one exists, and `straddle-integration-plan.md` when one exists.
-- **Tools:** Read, Glob, Grep. Write and Edit only for `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision. Read files yourself: no sub-agents.
+- **Tools:** Locate and read relevant project files and bundled references yourself. Don't start a subagent. Write and Edit only `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision.
 - **Next:** [02-sources.md](02-sources.md) after [finishing the interview](#finishing-the-interview) or drafting an adoption baseline.
 
 Print this once, right after reading this file and before any other tool call, even when the request already supplies every decision:
@@ -16,7 +16,7 @@ Follow [interview.md](../references/interview.md). Ask one question at a time, w
 
 If `straddle-integration-plan.md` exists, read its Status, Decisions, and Glossary. On a revision, correction, or invalid approval, immediately replace `- Plan state: Approved` with `- Plan state: Draft` (or `- Plan state: Blocked` if a decision blocks implementation). Replace the entire approval line, including the hash, with `- Approval: none`. Replace any Approved `straddle-plan-visual.html` with a **Draft (unapproved)** marked **Under revision**. Do both before editing decisions, asking a question, or ending the turn, even if the correction contradicts the product model and you can't record an answer yet.
 
-Read [straddle-best-practices](../../straddle-best-practices/SKILL.md). Use Glob for specific files such as `straddle-setup.md`, `package.json`, and lockfiles. Read the matches and use Grep to find relevant source. Don't run shell commands, including `ls`, or list the entire tree. Check the request and those sources against:
+Read [straddle-best-practices](../../straddle-best-practices/SKILL.md). Look for `straddle-setup.md`, `package.json`, and lockfiles. Read the matches and search the relevant source directories. Check the request and those sources against:
 
 - **The repository.** Check agent instructions, manifests, and lockfiles first. If neither the manifests nor the lockfiles declare the Straddle SDK, stop looking for it. Otherwise check the local version in step 2. Find existing payment or bank-linking providers, user, order, and account models, routes and handlers where payments belong, webhook handlers, and tests.
 - **The product model.** The best-practices reference for each branch in play, from the table below.

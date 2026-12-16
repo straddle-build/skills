@@ -2,6 +2,7 @@
 description: Withhold TypeScript SDK code when Docs MCP only returns API 1.0.6 and unversioned REST docs that do not verify @straddlecom/straddle 1.0.4.
 tags: [ask, language-example, sdk-release-withhold]
 max_turns: 16
+plugins: ["../..", "../fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 
