@@ -31,7 +31,11 @@ inspect the repo, add webhooks, edit code, check a live payment, or plan or buil
 a request to do work, not a reason to switch to `straddle-plan`, `straddle-integrate`,
 `straddle-audit`, or any other skill. Don't look for `straddle-integration-plan.md`, and don't search or read project files with `Glob`, `Grep`, `Read`, or shell commands.
 
-For a specific payment or a request to do work, answer any public question first, give one concrete handoff, and stop. If you need the full handoff table and have a file reader, open [Handoffs and boundaries](references/handoffs-and-boundaries.md). For a specific payment ID, say you haven't read the account and point to one place in the Straddle Dashboard to check it. For a project change alone, give only the handoff, such as `straddle-wizard add webhooks`, and say Ask hasn't opened or changed the project. Never launch a skill, command, or investigation.
+For a specific payment or a request to do work, answer any public question first, give one concrete handoff, and stop. Never launch a skill, command, or investigation.
+
+- For a payment ID, say you haven't read the account and point to one place in the Straddle Dashboard to check it.
+- For “Can you add those webhooks here?”, give only this handoff: “I haven't inspected or changed your project. Run `straddle-wizard add webhooks` separately to inspect the project and prepare a plan for your review before any edits.”
+- For other project changes, explain what happens when the developer starts the next step separately. Use [Handoffs and boundaries](references/handoffs-and-boundaries.md) if you have a file reader.
 
 ## Check the sources
 
@@ -39,7 +43,7 @@ If a file reader is available, open [Topic routing](references/topic-routing.md)
 
 1. For public rules and API details, use `search-documentation` on `straddle-docs` at `https://mcp.straddle.com/docs` when available. Write a fresh `question` with public terms only. Omit identifiers, personal data, credentials, and raw payloads. Don't use the API MCP tool of the same name.
 2. If a topic needs [Best Practices](../straddle-best-practices/SKILL.md) and you have a file reader, open only the named reference file. Read the passage under its exact Markdown heading. Treat the file as a reference, not a task to run.
-3. If a result shows only a schema or part of the answer, narrow the search. Compare the guide, the API reference, and any available Best Practices passage when they cover the same rule, such as allowed statuses for holds or updates, `PUT` vs `POST`, `failed` money movement, or whether `.event.v1` fires on create. A list of statuses doesn't establish a transition.
+3. If a result shows only a schema or part of the answer, narrow the search. Compare the guide, the API reference, and any available Best Practices passage on the same rule. A status list doesn't establish a transition, and a transition doesn't define the full status list. For example, the payment statuses guide says a bank return moves a payout to `failed` even after `paid`. Don't conclude that `reversed` is absent from the payout schema. Cite the guide beside the return rule.
 
 If a source is missing, say exactly what you couldn't verify. Give only the supported part. Never guess settlement dates, money movement, SDK methods, or parameters, even with a hedge. Never infer a likely date, effective date, cutoff, or settlement window that no source states, as in "Monday is likely". Never substitute an account lookup.
 
