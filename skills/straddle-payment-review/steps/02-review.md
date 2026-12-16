@@ -1,7 +1,7 @@
 # Step 2: Review
 
 - **Needs:** the session files and their changed lines from step 1.
-- **Tools:** Read, Glob, Grep. Outside a Wizard review, Bash only for `git cat-file blob <snapshot>:<path> | diff - <path>`.
+- **Tools:** Read, Glob, Grep. Outside a Wizard review, use the shell only for `git cat-file blob <snapshot>:<path>`, passing the commit and path together as one argument.
 - **Next:** [03-report.md](03-report.md).
 
 Print:

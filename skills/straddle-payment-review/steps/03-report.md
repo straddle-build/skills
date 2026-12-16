@@ -1,7 +1,7 @@
 # Step 3: Report
 
 - **Needs:** findings from step 2, or the reason step 1 stopped.
-- **Tools:** In a Wizard review, none that write: print the report. Otherwise, Write for `straddle-payment-review.md` at the repository root only. Outside a Wizard review, Bash only for the plan hash command in Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval).
+- **Tools:** In a Wizard review, none that write: print the report. Otherwise, Write for `straddle-payment-review.md` at the repository root only. Outside a Wizard review, use the shell only for the plan hash command in Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval).
 - **Next:** the Wizard or the developer. Go Live reads `straddle-payment-review.md`.
 
 Print:
@@ -19,7 +19,7 @@ STRADDLE_REPORT_BEGIN {"skill":"straddle-payment-review","file":"straddle-paymen
 STRADDLE_REPORT_END {"skill":"straddle-payment-review"}
 ```
 
-The Wizard saves the lines between them as `straddle-payment-review.md`, so the first line inside is `# Straddle payment review`, and no other line inside starts with `STRADDLE_`. Keep the report under 64 KiB. The Wizard rejects a block that is incomplete, too large, or missing a header line, and then counts the review as incomplete.
+The Wizard saves the lines between them as `straddle-payment-review.md`. Print `# Straddle payment review` on the line right after `STRADDLE_REPORT_BEGIN`, with no blank line between them. Older Wizards reject a report that doesn't start there. Keep all markers outside the report. The Wizard rejects any line inside the report that starts with `STRADDLE_`, even after whitespace, including a second `STRADDLE_REPORT_BEGIN`. Keep the report under 64 KiB. If the block is incomplete, too large, missing a header, or contains an unexpected marker, the Wizard counts the review as incomplete.
 
 **Otherwise**, write the report to `straddle-payment-review.md`, replacing an earlier one.
 

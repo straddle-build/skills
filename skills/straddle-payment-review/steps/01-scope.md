@@ -1,7 +1,7 @@
 # Step 1: Scope
 
 - **Needs:** the repository in the current working directory.
-- **Tools:** Read, Glob, Grep. In a Wizard review, nothing else, except the read-only shell commands the Boundaries allow when a shell is your only way to read files. Outside a Wizard review, Bash only for this skill's `scripts/session-state compare <snapshot>` and `git cat-file blob <snapshot>:<path> | diff - <path>`.
+- **Tools:** Read, Glob, Grep. In a Wizard review, nothing else, except the read-only shell commands the Boundaries allow when a shell is your only way to read files. Outside a Wizard review, use the shell only for this skill's `node scripts/session-state.mjs compare <snapshot>` and `git cat-file blob <snapshot>:<path>`.
 - **Next:** [02-review.md](02-review.md).
 
 Print:
@@ -28,19 +28,27 @@ The Straddle Wizard writes `.straddle-wizard/session-baseline.json` when the ses
 { "head": "<commit sha or null>", "snapshot": "<commit sha>", "startedAt": "<ISO 8601>" }
 ```
 
-`snapshot` is a commit holding every file as its bytes were on disk at session start, tracked or untracked, except the files `.gitignore` excludes and the excluded paths below. The [Wizard program](../../straddle-best-practices/references/wizard-program.md#payment-review) page says how it is built.
+`snapshot` is a commit that holds the bytes on disk at session start for tracked files and untracked files Git doesn't ignore, subject to the exclusions below. The [Wizard program](../../straddle-best-practices/references/wizard-program.md#payment-review) describes how the Wizard builds it.
 
 When the file is missing or isn't valid JSON, the session's changes can't be told apart from older code. Don't review the whole repository as session code. Go to step 3 with `Status: incomplete (no session baseline)`.
 
 ## Session changes
 
-Run `scripts/session-state compare <snapshot>` from this skill's directory, with the directory that holds `.straddle-wizard/` as the working directory. Its first line is `code-hash <64 hex>`; keep the hash for the report. Each later line is `added <path>`, `modified <path>`, or `deleted <path>`, comparing the bytes on disk now with the snapshot. When it exits non-zero, go to step 3 with `Status: incomplete (<its error>)`.
+Outside a Wizard review, run `node scripts/session-state.mjs compare <snapshot>` with Node.js 22 or later and Git. Use the absolute path to [this skill's script](../scripts/session-state.mjs), not a script in the app. Keep the directory that holds `.straddle-wizard/` as the working directory. Pass the baseline's `snapshot` commit SHA as a single argument.
+
+Keep the hash from the first line, `code-hash <64 hex>`, for the report. Each later line is `added <path>`, `modified <path>`, or `deleted <path>`. If the command can't run or exits non-zero, go to step 3 with `Status: incomplete (<reason>)`. Never create a replacement snapshot.
 
 - **Added:** the whole file is session code.
-- **Modified:** compare the start version with the file now to find the session's lines. An edit made before the session is already in the snapshot, so it doesn't count. In a Wizard review, the start version is `<dir>/start/<path>`. Outside one, `git cat-file blob <snapshot>:<path> | diff - <path>` shows the lines directly.
+- **Modified:** compare the start version with the file now to find the session's lines. An edit made before the session is already in the snapshot, so it doesn't count. In a Wizard review, read `<dir>/start/<path>`. Outside one, read the start version with `git cat-file blob <snapshot>:<path>`, passing the commit and path together as one argument. Never follow a symlink to read its target.
 - **Deleted:** the session removed the file. Judge whether its removal drops a guard that other code relied on.
 
-The script and the snapshot leave out `.straddle-wizard/`, `straddle-payment-review.md`, `straddle-go-live-report.md`, paths under a symlinked directory, every path under a directory or file name the Wizard never opens (environment files, private keys and certificates, credential and CLI configuration, names holding `secret` or `credential`), and the developer's `--exclude` globs from `.straddle-wizard/payment-review-exclude`. Nothing else is skipped. Never open an excluded path.
+Never open an excluded path. The snapshot and comparison both skip:
+
+- `.straddle-wizard/`, `straddle-payment-review.md`, `straddle-go-live-report.md`, and paths under symlinked directories.
+- Sensitive names, including environment files, private keys and certificates, credential stores, CLI configuration, and names containing `secret` or `credential`.
+- The developer's `--exclude` patterns in `.straddle-wizard/payment-review-exclude`.
+- Dependency, build, and cache directories: `.git`, `node_modules`, `dist`, `build`, `.next`, `vendor`, `target`, `.venv`, `venv`, `__pycache__`, `bin`, `obj`, `coverage`, `.turbo`, `.cache`, `.direnv`, `.pnpm-store`, and `.yarn`. A file named `build` still counts.
+- Python virtual environments under `env/` only when `env/pyvenv.cfg` is a regular file. Otherwise, `env/config.ts` stays in scope.
 
 Don't run `git diff`, `git show`, `git status`, or `git hash-object` here. They can run filter, textconv, or fsmonitor commands the repository's configuration names. The script and `git cat-file blob` read raw bytes and run none of them.
 
