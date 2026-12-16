@@ -1,35 +1,35 @@
 {
   "kit": {
-    "status": "release"
+    "status": "candidate"
   },
   "plugin_repository": "straddle-build/skills",
   "plugin_release": {
-    "tag": "v0.1.6",
-    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.6/SHA256SUMS"
+    "tag": "v0.1.7",
+    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.7/SHA256SUMS"
   },
   "wizard": {
     "package": "@straddlecom/wizard",
-    "version": "0.2.1",
-    "bin": "wizard",
+    "version": "0.3.1",
+    "bin": "straddle-wizard",
     "provenance": "released",
     "evidence": {
-      "url": "https://registry.npmjs.org/@straddlecom/wizard/0.2.1",
+      "url": "https://registry.npmjs.org/@straddlecom/wizard/0.3.1",
       "digest": {
         "algorithm": "sha512",
-        "value": "sha512-Oad0P4X/DjA7uHHU5ugPbXbqc4Lo0Cv13MyEUDWImFts4Teua3+CnEjOHrOBdutd7+3Y8FTk6T+/pIFH/d2KXA==",
-        "of": "wizard-0.2.1.tgz (npm dist.integrity)"
+        "value": "sha512-RXjxoSUKQmLytIpTSW/w56ctrfAnKET97csmz+DJwuGunJehvZX49Qk3lcbNQKUQiiWgfSR9eASVPG/z4YOghw==",
+        "of": "straddlecom-wizard-0.3.1.tgz (npm dist.integrity)"
       }
     },
     "artifact": {
-      "file": "straddlecom-wizard-0.2.1.tgz",
-      "url": "https://registry.npmjs.org/@straddlecom/wizard/-/wizard-0.2.1.tgz",
-      "bytes": 151418,
-      "sha256": "24872c3871b32165f8d4f65b6a1d3f74db401e0e285426ba074d166baef69c6e",
-      "integrity": "sha512-Oad0P4X/DjA7uHHU5ugPbXbqc4Lo0Cv13MyEUDWImFts4Teua3+CnEjOHrOBdutd7+3Y8FTk6T+/pIFH/d2KXA=="
+      "file": "straddlecom-wizard-0.3.1.tgz",
+      "url": "https://registry.npmjs.org/@straddlecom/wizard/-/wizard-0.3.1.tgz",
+      "bytes": 322372,
+      "sha256": "11fbe3490f5082934abd6f7ae1a16e6489c58337ec8384a47e8587eb773d2908",
+      "integrity": "sha512-RXjxoSUKQmLytIpTSW/w56ctrfAnKET97csmz+DJwuGunJehvZX49Qk3lcbNQKUQiiWgfSR9eASVPG/z4YOghw=="
     },
     "source": {
       "repository": "straddle-build/wizard",
-      "commit": "78dbb1da8b275f86d440baacaebbd96cf2ea10d0"
+      "commit": "36ee81dc182a92a7f8135c0420fec6682173d4f2"
     },
     "plugin_range": "0.1.x"
   },
@@ -233,12 +233,12 @@
   },
   "clients": {
     "claude-code": {
-      "observed_version": "2.1.293",
-      "observed": "2026-12-10: isolated candidate 0.1.6 install, validation and removal passed on source 25d257878285ff48c9b5fb3b83c47656c77c29af; archive sha256 f0e8bae2319e19fabf995bb4cc11109c2da9c7d0f1cabde0396e905afb4550db; content sha256 77aa4ae23117b5e1d7c1da5fa754c3b2d368e48cd8a5a163d0d87e64d26b5036. Both MCP URLs (https://mcp.straddle.com/mcp with keyless OAuth and no headers field, https://mcp.straddle.com/docs) validated; no model session or Straddle request; not published 0.1.6 release-channel acceptance"
+      "observed_version": "2.1.348",
+      "observed": "2026-12-16: Claude Code passed a fresh install and an upgrade from 0.1.6 in separate clean profiles using the candidate instructions. Both runs verified the enabled version, both MCP URLs, all 11 skills including straddle-ask, and the installed files against the 0.1.7 archive, then removed the plugin and marketplace."
     },
     "codex": {
       "observed_version": "0.156.1",
-      "observed": "2026-12-10: isolated candidate 0.1.6 install, validation and removal passed on source 25d257878285ff48c9b5fb3b83c47656c77c29af; archive sha256 f0e8bae2319e19fabf995bb4cc11109c2da9c7d0f1cabde0396e905afb4550db; content sha256 77aa4ae23117b5e1d7c1da5fa754c3b2d368e48cd8a5a163d0d87e64d26b5036. Both MCP URLs (https://mcp.straddle.com/mcp with keyless OAuth and no bearer_token_env_var, https://mcp.straddle.com/docs) validated; no model session or Straddle request; not published 0.1.6 release-channel acceptance"
+      "observed": "2026-12-16: Codex passed a fresh install and an upgrade from 0.1.6 in separate clean profiles using the candidate instructions. Both runs verified the enabled version, both MCP URLs, all 11 skills including straddle-ask, and the installed files against the 0.1.7 archive, then removed the plugin and marketplace."
     },
     "cursor": {
       "observed_version": "3.22.12",
@@ -249,26 +249,26 @@
     {
       "id": "walkthrough-approval",
       "requirement": "Keith's explicit yes on the source and client walkthrough before publication (ME-666, ME-668, ME-669, ME-670, ME-815)",
-      "status": "passed",
-      "evidence": "On 2026-12-10 Keith authorized the skills v0.1.6 release from main (ME-912 / PR #77 keyless OAuth hosted MCP manifests and setup guidance, ME-1798 / PR #75 and #79 CLI v1.1.0+ --yes production write guidance and live-verified eval, ME-1800 / PR #76 scheduled MCP tools/list drift CI check, and ME-2176 / PR #80 audit-area metadata on straddle-audit and kit-release) and delegated candidate digest and client walkthrough verification. Candidate source 25d257878285ff48c9b5fb3b83c47656c77c29af produced straddle-plugin-0.1.6.zip, sha256 f0e8bae2319e19fabf995bb4cc11109c2da9c7d0f1cabde0396e905afb4550db (627164 bytes, 118 files; content sha256 77aa4ae23117b5e1d7c1da5fa754c3b2d368e48cd8a5a163d0d87e64d26b5036). All unit tests and 4 account-scope tests passed. Online validate-package found 0 problems in 104 files, check-eval-fixtures passed, check-contract-tokens found 0 unknown tokens in 12 files, check-skills-install listed all 10 skills, scripts/check-mcp-drift --docs-only verified 91 _tools.json fixtures against straddle-docs, Claude Code 2.1.293 passed strict plugin validation, and markdownlint found 0 issues in 1778 files. Live claude plugin eval runs passed on straddle-setup-oauth-connected, straddle-setup-key-present-unverified, straddle-setup-missing-key, and straddle-best-practices-cli-production-write-yes at 12/12 PASS with evidence_integrity complete. Isolated candidate install, validation and removal passed on Claude Code 2.1.293 and Codex 0.156.1 for source 25d257878285ff48c9b5fb3b83c47656c77c29af. Published @straddlecom/wizard 0.2.1 verified the candidate archive via scripts/kit-release check --wizard-tarball."
+      "status": "open",
+      "evidence": "Source fc3f1a4573c3b70ad12a0f4397fe14743f554492 packages the Ask, Plan and customer review changes from PRs #95 and #96. The archive SHA-256 is 651d3467e5df030fc9796a979da8b24100cfd4e57b14f793880d44d9f29d3b7c. All 11 skills passed the Agent Skills validator. Wizard 0.3.1 answered a direct question and two conversations with follow-ups in Claude Code. All 29 displayed quotes matched their cited sources. Only public Docs search was available."
     },
     {
       "id": "wizard-npm-publication",
       "requirement": "@straddlecom/wizard installs from npm with provenance, built from straddle-build/wizard (ME-667)",
       "status": "passed",
-      "evidence": "@straddlecom/wizard 0.2.1 on npm (latest), dist.integrity sha512-Oad0P4X/DjA7uHHU5ugPbXbqc4Lo0Cv13MyEUDWImFts4Teua3+CnEjOHrOBdutd7+3Y8FTk6T+/pIFH/d2KXA==, published by trusted publishing from straddle-build/wizard .github/workflows/release.yml at tag v0.2.1, commit 78dbb1da8b275f86d440baacaebbd96cf2ea10d0 (merge of wizard PR 50), run https://github.com/straddle-build/wizard/actions/runs/48498788607; SLSA provenance https://registry.npmjs.org/-/npm/v1/attestations/@straddlecom%2fwizard@0.2.1 (Rekor logIndex 4327048370), subject digest equal to dist.integrity; GitHub release https://github.com/straddle-build/wizard/releases/tag/v0.2.1"
+      "evidence": "The npm tarball for @straddlecom/wizard 0.3.1 matches dist.integrity and both attestation subjects. The SLSA record identifies https://github.com/straddle-build/wizard/actions/runs/49806078729/attempts/1 at commit 36ee81dc182a92a7f8135c0420fec6682173d4f2. Provenance: https://registry.npmjs.org/-/npm/v1/attestations/@straddlecom%2fwizard@0.3.1 (Rekor log index 4436219243)."
     },
     {
       "id": "plugin-release-tag",
       "requirement": "Separately approved tag under the version-tag immutability ruleset, with the plugin checksum published (ME-810)",
-      "status": "passed",
-      "evidence": "On 2026-12-10 Keith authorized pushing immutable tag v0.1.6 after green CI and PR review, provided the merged commit reproduces straddle-plugin-0.1.6.zip sha256 f0e8bae2319e19fabf995bb4cc11109c2da9c7d0f1cabde0396e905afb4550db and content sha256 77aa4ae23117b5e1d7c1da5fa754c3b2d368e48cd8a5a163d0d87e64d26b5036. Publication is conditional on the tag's release.yml checks passing; the workflow publishes the archive, SHA256SUMS and manifest.yaml together."
+      "status": "open",
+      "evidence": "The version-tag-immutability ruleset blocks changes and deletion of v0.1.7. The tag requires separate approval."
     },
     {
       "id": "clean-client-acceptance",
       "requirement": "Manifest-generated install, update and remove instructions pass in clean Claude Code, Codex and Cursor environments (ME-810, ME-659)",
-      "status": "deferred",
-      "evidence": "Under Keith's v0.1.6 release authorization, published-client acceptance was deferred on 2026-12-10 until after tag publication. Immediately after v0.1.6 publishes, the release owner is responsible for clean Claude Code and Codex release-channel checks: install v0.1.6, update a v0.1.5 installation to v0.1.6, validate and remove, as well as the manual Cursor team-marketplace lifecycle check. Before publication, Claude Code 2.1.293 and Codex 0.156.1 passed isolated candidate install, validation and removal on source 25d257878285ff48c9b5fb3b83c47656c77c29af, archive sha256 f0e8bae2319e19fabf995bb4cc11109c2da9c7d0f1cabde0396e905afb4550db; those checks did not exercise the published release channel."
+      "status": "open",
+      "evidence": "The Claude Code and Codex candidate checks passed on 2026-12-16. The release commands clone the published tag. The Cursor team marketplace reads the default branch rather than the candidate archive."
     }
   ]
 }
