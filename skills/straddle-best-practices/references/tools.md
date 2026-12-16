@@ -26,7 +26,7 @@ In Sandbox it exposes five tools (`search`, `search-documentation`, `straddle_ge
 
 ## SDKs
 
-Application code uses the released Scalar SDK for the developer's language (versions in [SKILL.md](../SKILL.md)). Read the installed package in the dependency tree, including its `api.md`, README, and any generated agent skill, before naming a method, option, or type. Do not rely on memory or on docs for a different version.
+Application code uses the released Scalar SDK for the developer's language (versions in [SKILL.md](../SKILL.md)). Read the installed package in the current project's dependency tree, including its `api.md`, README, and any generated agent skill, before naming a method, option, or type. Only inspect an SDK declared and installed for this project; never search outside the current repository for another copy, and do not rely on memory or on docs for a different version.
 
 ## Straddle CLI
 

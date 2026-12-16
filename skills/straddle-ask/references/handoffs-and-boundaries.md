@@ -1,6 +1,6 @@
 # Handoffs and boundaries
 
-Explain how Straddle works. When the next step requires a specific account or project, describe that step and stop. Don't run it, request credentials, pass along the transcript, or treat the question as approval.
+Explain how Straddle works. When the next step requires a specific account or project, describe that step and stop. Don't run it, request credentials, pass along the transcript, or treat the question as approval. Never cite `handoffs-and-boundaries.md` or `straddle-ask/SKILL.md` in the reply, and never emit local or relative `skills/...` links.
 
 ## Account questions
 

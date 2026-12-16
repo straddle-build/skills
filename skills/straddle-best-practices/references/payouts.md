@@ -14,8 +14,8 @@ Money moves the other way from a charge. Straddle withdraws the payout's funds f
 
 Payouts use the same status values as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. For holds, cancels, edits, and resubmits, the table in [charges.md](charges.md#states-and-transitions) applies, with the payout operations:
 
-- `updatePayout` changes `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`.
-- `holdPayout` needs `created` or `scheduled`. `releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
+- `updatePayout` changes `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`. Straddle's docs also list `scheduled`; the contract doesn't, so don't rely on it.
+- `holdPayout` needs `created` or `scheduled`. Straddle's API reference also lists `on_hold`, while the guide and contract restrict it to `created` or `scheduled`, so don't rely on holding an `on_hold` payout. `releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
 - `resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
 - After `pending`, nothing stops it.
 

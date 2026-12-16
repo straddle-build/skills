@@ -45,6 +45,8 @@ Keep this reading order:
 
 Keep tables flat on the page. Wrap each table in a `.table-wrap` with `overflow-x: auto`, `tabindex="0"`, `role="region"`, and a distinct `aria-label`. Give the skip link and scroll regions a visible keyboard focus ring with `:focus-visible { outline: 2px solid var(--ring); }`.
 
+Keep the approval hash in the Markdown plan. In the Approved header, name the plan and the approval date instead. Let long paths and identifiers outside tables wrap with `code { overflow-wrap: anywhere; }`. Keep `table code { white-space: nowrap; }` inside the scroll regions.
+
 Check keyboard navigation, WCAG AA contrast, and reflow without sideways page overflow at 1440px, 390px, and 320px in light and dark mode. If no permitted viewer is available, give the path and say what you couldn't verify.
 
 ## Views

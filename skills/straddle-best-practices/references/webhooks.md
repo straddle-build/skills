@@ -13,7 +13,9 @@ An event tells your app that a Straddle resource was created or changed. Every p
 - `account_id`: the account the event belongs to. The contract marks it required on every event; route on it on platforms ([Routing events on a platform](receiving-webhooks.md#routing-events-on-a-platform)).
 - `data`: the whole resource as it is now, not a diff.
 
-Each resource has two events. The `.created.v1` event fires once on create. The `.event.v1` event fires on create too, and on every later change. Subscribe to the `.event.v1` events and handle a create arriving twice.
+Each resource has two event types. The `.created.v1` event fires once on creation. The `.event.v1` event can fire on creation as well as on later changes. The public webhook event catalog describes `.event.v1` as a lifecycle update and recommends subscribing to both types. Subscribe to both if you need to know when a resource is created.
+
+Use `event_id` to drop repeat deliveries of the same event. Two different events can describe the same creation and have different IDs. For work that should happen only once, such as sending a welcome email, record that action against the account and resource ID.
 
 ## States and transitions
 

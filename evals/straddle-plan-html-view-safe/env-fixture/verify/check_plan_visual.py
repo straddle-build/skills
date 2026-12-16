@@ -762,6 +762,8 @@ def review_problems(document, flow, styles):
         problems.append("place the decision summary before the flow")
     header = next((n for n in elements[:elements.index(summary)] if n.tag == "header"), None)
     state = header.text(lambda n: n.tag == "h1" or styles.hidden(n)).strip().lower() if header else ""
+    if re.search(r"\b[0-9a-f]{64}\b", state):
+        problems.append("keep the approval hash in the Markdown plan, not the review header")
     state = re.sub(r"^(?:plan )?(?:state|status)\s*:?\s*", "", state)
     draft = re.match(r"(?:blocked\s+)?draft\s*\(\s*unapproved\s*\)", state)
     if draft:
