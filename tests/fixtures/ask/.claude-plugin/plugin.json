@@ -1,0 +1,8 @@
+{
+  "name": "straddle-eval-ask-fixture",
+  "version": "0.0.0",
+  "description": "Check Ask lookups against its bundled references and public docs.",
+  "author": {
+    "name": "Straddle Developer Kit (eval fixture)"
+  }
+}

@@ -1,7 +1,7 @@
 # Step 5: Handoff
 
 - **Needs:** step 4 summary.
-- **Tools:** Read for `straddle-integration-plan.md`, `show-me.md`, `straddle-design.md`, and any existing `straddle-plan-visual.html`. Write only `straddle-plan-visual.html` at the repository root. No shell commands, MCP calls, or API requests.
+- **Tools:** Consult `straddle-integration-plan.md`, `show-me.md`, `straddle-design.md`, and any existing `straddle-plan-visual.html`. Write only `straddle-plan-visual.html` at the repository root. No MCP calls or API requests.
 - **Next:** stop for review, even in a [Straddle Wizard program](../../straddle-best-practices/references/wizard-program.md). Only explicit developer approval of this unblocked `draft` on a later turn leads to [step 6](06-show-me.md).
 
 Print:
@@ -35,7 +35,7 @@ End with:
 ```markdown
 ## Verify before merging
 
-- [ ] Every SDK method in the plan exists in the installed SDK version.
+- [ ] Check each SDK method against the installed version. For each `SDK method: verify after install`, confirm the method for that API operation before writing code.
 - [ ] The account-scope table matches the integration type.
 - [ ] The notification path is a webhook, FIFO, or polling endpoint.
 - [ ] No planned write of the fourteen excluded operations uses the API MCP.

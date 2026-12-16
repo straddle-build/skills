@@ -1,7 +1,7 @@
 # Step 1: Decisions
 
 - **Needs:** the developer's request, the Setup report (`straddle-setup.md`) when one exists, and `straddle-integration-plan.md` when one exists.
-- **Tools:** Read, Glob, Grep. Write and Edit only for `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision. Read files yourself: no sub-agents.
+- **Tools:** Locate and read relevant project files and bundled references yourself. Don't start a subagent. Write and Edit only `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision.
 - **Next:** [02-sources.md](02-sources.md) after [finishing the interview](#finishing-the-interview) or drafting an adoption baseline.
 
 Print this once, right after reading this file and before any other tool call, even when the request already supplies every decision:
@@ -14,18 +14,20 @@ Follow [interview.md](../references/interview.md). Ask one question at a time, w
 
 ## Before asking anything
 
-If `straddle-integration-plan.md` exists, read its Status, Decisions, and Glossary. On a revision, correction, or invalid approval, immediately replace `- Plan state: Approved` with `- Plan state: Draft` (or `- Plan state: Blocked` if a decision blocks implementation). Replace the entire approval line, including the hash, with `- Approval: none`. Replace any Approved `straddle-plan-visual.html` with a **Draft (unapproved)** marked **Under revision**. Do both before editing decisions, asking a question, or ending the turn, even if the correction contradicts the product model and you can't record an answer yet.
+Read `straddle-integration-plan.md` directly at the repository root before looking up references or writing anything. A directory listing can omit the plan. Only a file-not-found result for that exact path means you can create it. If the plan exists but you can't read it, stop and ask the developer to restore access. Never reconstruct a saved plan from the conversation.
 
-Read [straddle-best-practices](../../straddle-best-practices/SKILL.md). Read `straddle-setup.md` if present. Check the request and those sources against:
+Use the saved Status, Decisions, and Glossary. On a revision, correction, or invalid approval, immediately replace `- Plan state: Approved` with `- Plan state: Draft` (or `- Plan state: Blocked` if a decision blocks implementation). Replace the entire approval line, including the hash, with `- Approval: none`. Replace any Approved `straddle-plan-visual.html` with a **Draft (unapproved)** marked **Under revision**. Do both before editing decisions, asking a question, or ending the turn, even if the correction contradicts the product model and you can't record an answer yet.
 
-- **The repository.** Agent instructions, manifests and lockfiles, the installed Straddle SDK and its version, existing payment or bank-linking providers, the user, order, and account models, the routes and handlers where payments belong, any webhook handler, and the tests.
+Read [straddle-best-practices](../../straddle-best-practices/SKILL.md). Look for `straddle-setup.md`, `package.json`, and lockfiles. Read the matches and search the relevant source directories. Check the request and those sources against:
+
+- **The repository.** Check agent instructions, manifests, and lockfiles first. If neither the manifests nor the lockfiles declare the Straddle SDK, stop looking for it. Otherwise check the local version in step 2. Find existing payment or bank-linking providers, user, order, and account models, routes and handlers where payments belong, webhook handlers, and tests.
 - **The product model.** The best-practices reference for each branch in play, from the table below.
 
 When `straddle-integration-plan.md` doesn't exist yet, create it with the title, the Status lines `- Plan state: Draft` and `- Approval: none` (plus `- Plan origin: adopted` in adopt mode), and the Decisions, Glossary, and Unresolved decisions sections of [plan-template.md](../references/plan-template.md). Step 3 fills in the rest.
 
-Keep every answer that still holds. Record decisions the repository or Setup settles without a question number, with source `file:line` or `Setup`. Don't ask them again. The framework or language alone settles none of them. If the code, Setup, and saved decisions disagree, flag the conflict and cite both sides. Ask which applies instead of guessing.
+Save the developer's answer to the last question before looking up the next branch. If they accepted your recommendation, record the full answer with source `developer, accepted recommendation`. A missing reference on this turn doesn't reopen that answer. Keep every settled answer that still holds. Record decisions the repository or Setup settles without a question number, with source `file:line` or `Setup`. Don't ask them again. The framework or language alone settles none of them. If the code, Setup, and saved decisions disagree, flag the conflict and cite both sides. Ask which applies instead of guessing.
 
-If you can't read a reference, first read `straddle-integration-plan.md` from disk if it exists in the repository root. Don't rebuild it from the conversation. Leave every settled row untouched, including the SDK and product rules. Name each unreadable file in your reply, for example `funding-and-reconciliation.md`. Never use memory or this step in place of the missing reference to add or cite product requirements such as E.164 phone numbers, return codes, or endpoints. Log each blocked decision as `open` with the unreadable reference in `Why`. Keep any existing question number. For a blocked branch you haven't asked about, leave the `#` column blank. Never assign it a `Q<n>` number in the Decisions table or your reply. Ask the next question you can support. If none remains, pause and ask for the reference back. Don't recommend an answer or close a blocked branch until you can read its reference.
+If you can't read a reference at its bundled path, don't search for other installations. Keep every settled row, including the SDK and product rules. Name each unreadable file in your reply, for example `funding-and-reconciliation.md`. Never use memory or this step in place of the missing reference to add or cite product requirements such as E.164 phone numbers, return codes, or endpoints. Log each blocked decision as `open` with the unreadable reference in `Why`. Keep any existing question number. For a blocked branch you haven't asked about, leave the `#` column blank. Never assign it a `Q<n>` number in the Decisions table or your reply. Ask the next question you can support. If none remains, pause and ask for the reference back. Don't recommend an answer or close a blocked branch until you can read its reference.
 
 ## Baseline adoption (adopt mode)
 

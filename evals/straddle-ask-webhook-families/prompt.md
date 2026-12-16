@@ -2,6 +2,7 @@
 description: Distinguish general webhook families from platform events and explain the two event suffixes.
 tags: [ask, webhook-families]
 max_turns: 16
+plugins: ["../..", "../../tests/fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

@@ -19,7 +19,9 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - Read any existing plan first. If `Plan origin: adopted` and any Decisions row has source `inferred from <file:line>` or `assumption`, treat even an `Approved` plan as unapproved. Return to [step 1](steps/01-decisions.md) before checking the hash or continuing a Wizard program.
 - For an `Approved` plan with no requested changes, check [Recorded approval](../straddle-integrate/steps/01-begin.md#recorded-approval) with only its hash command. If the plan is unblocked and the hash matches, skip the interview. Restore a missing or stale Approved view with [show-me.md](../straddle-best-practices/references/show-me.md#html-structure). Confirm the approval without asking again or rewriting it. Direct Plan stops. A Wizard program continues only to its next eligible listed skill.
 - A correction or invalid approval voids the old approval immediately. Before revising the plan or asking a question, clear the recorded approval and replace any Approved view as [step 1](steps/01-decisions.md#before-asking-anything) directs. Repeat steps 3 to 5 after settling changes. Opening the view or confirming interview answers authorizes nothing.
-- No remote writes. Plan never creates, deletes, unmasks, or reveals anything, and never runs a bootstrap. It may read the Docs MCP and the installed SDK source.
+- No remote writes. Plan never creates, deletes, unmasks, or reveals anything through the API. It never runs a bootstrap.
+- Use the agent's existing permissions to list, search, or read relevant files in this repository and the bundled Straddle skills. Prefer file tools. For a shell lookup, run one read-only command with explicit paths, such as `cat package.json` or `ls src`. Don't chain commands, change directories, use loops, expand wildcards, pipe or redirect output. Don't follow links outside those locations or inspect unrelated files, hidden logs, or tool diagnostics.
+- Keep lookups read-only. Don't execute project code, inspect Git, or probe the machine for tools. Other commands are limited to the optional CLI help in [step 2](steps/02-sources.md), the [approval hash](../straddle-integrate/steps/01-begin.md#recorded-approval), and Companion when requested. Take the branch and date from session context or mark them unknown in a draft. If the approval date is missing, ask the developer before recording approval.
 - Plan finds the facts in the repository, the installed SDK, and the references before asking for decisions. It doesn't pick the integration type, SDK, or notification path for the developer.
 - Never launch Wizard automatically or start a second agent. Only when the developer explicitly asks for Wizard Companion in Claude Code, Codex, or OMP, follow [references/companion.md](references/companion.md) and disclose what the panes share before opening one. When invoked directly, stop after approval unless the developer asks to continue.
 - Do not read `.env*`, credential stores, or private keys.
@@ -27,13 +29,13 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 ## Steps
 
 1. [steps/01-decisions.md](steps/01-decisions.md): interview the developer one decision per turn. Follow [references/interview.md](references/interview.md) (adapted from mattpocock/skills, MIT; notice in [references/third-party-licenses.md](references/third-party-licenses.md)). Record each decision and settled term in the plan. In adopt mode, inspect the existing Straddle codebase first to draft inferred choices, assumptions, and open questions.
-2. [steps/02-sources.md](steps/02-sources.md): read the repository, the installed SDK source, and the current Straddle docs.
+2. [steps/02-sources.md](steps/02-sources.md): check the project dependencies, local SDK source if available, and current Straddle docs.
 3. [steps/03-write-plan.md](steps/03-write-plan.md): write the plan from [references/plan-template.md](references/plan-template.md).
 4. [steps/04-review.md](steps/04-review.md): check the plan file against the rules and fix it.
 5. [steps/05-handoff.md](steps/05-handoff.md): save the Draft visual before approval, give its local path, and summarize what changes and what needs a decision inline. Print the handoff and wait for review.
 6. [steps/06-show-me.md](steps/06-show-me.md): only after a `draft` handoff and explicit developer approval of the current, unblocked Markdown plan, record its approval hash and refresh `straddle-plan-visual.html` to Approved. Each Sandbox write still needs its own preview and approval.
 
-Each step file lists what it needs, its allowed tools, the next step, and its summary and marker.
+Each step lists its sources, permitted actions, next step, summary, and marker.
 
 ## Markers
 

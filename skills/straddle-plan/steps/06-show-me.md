@@ -1,7 +1,7 @@
 # Step 6: Record the approval and show the plan
 
 - **Needs:** a `draft` handoff and the developer's explicit approval of the current, unblocked `straddle-integration-plan.md` in a later message.
-- **Tools:** Read for `straddle-integration-plan.md`, `straddle-plan-visual.html`, `show-me.md`, `straddle-design.md`, and Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). In the plan, Edit only the two approval lines. Use Bash only for that reference's hash command and, when Companion is connected, the syncs in [Finish or disconnect](../references/companion.md#finish-or-disconnect). Write or Edit `straddle-plan-visual.html` at the repository root. No MCP calls or API requests.
+- **Tools:** Consult `straddle-integration-plan.md`, `straddle-plan-visual.html`, `show-me.md`, `straddle-design.md`, and Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). Run that reference's hash command. In the plan, Edit only the two approval lines. Write or Edit `straddle-plan-visual.html` at the repository root. Sync only when Companion is connected, as described in [Finish or disconnect](../references/companion.md#finish-or-disconnect). No MCP calls or API requests.
 - **Next:** direct Plan stops. In a [Straddle Wizard program](../../straddle-best-practices/references/wizard-program.md), continue only to the next eligible listed skill.
 
 Print this once, right after reading this file and before any other tool call:
@@ -32,8 +32,10 @@ On a repeat visit, regenerate only if the view is missing or stale. If the refre
 
 If Companion is connected, [refresh the pane](../references/companion.md#finish-or-disconnect) after recording approval and updating `straddle-plan-visual.html` so Wizard verifies the on-disk approval hash and displays **Approved**.
 
-Give the local path. Never open a browser or another app without explicit developer permission.
+Never open a browser or another app without explicit developer permission.
 
-Say the view authorizes nothing new. Approval covers only the listed code changes. Each Sandbox write still needs its own preview and approval. Give the actual file count. Outside a Wizard program, name Integrate and stop. In a program, start only the next eligible listed skill in this reply, which may be Migrate. Stop if Plan was last.
+In the closing reply, give the local path, the actual file count, and all three approval limits. For example:
 
-**Summary:** the recorded approval, the local path of `straddle-plan-visual.html`, and what happens next.
+> I recorded your approval in `straddle-integration-plan.md` and updated `<local path>/straddle-plan-visual.html`. The view grants no new permissions. Your approval covers only the listed code changes in `<count>` files. Each Sandbox write still needs its own preview and your approval.
+
+Outside a Wizard program, name Integrate as the next step and stop. In a program, start only the next eligible listed skill in this reply, which may be Migrate. Stop if Plan was last.

@@ -1,7 +1,7 @@
 # Step 3: Write the plan
 
 - **Needs:** summaries from steps 1 and 2, and the Decisions log and Glossary in `straddle-integration-plan.md`.
-- **Tools:** Read. Write and Edit only for `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision.
+- **Tools:** Read the project evidence and bundled references. Write and Edit only `straddle-integration-plan.md` and `straddle-plan-visual.html`. Change the HTML only to replace an Approved view with a Draft (unapproved) marked under revision.
 - **Next:** [04-review.md](04-review.md).
 
 Print this once, right after reading this file and before reading the template or any reference:
@@ -19,6 +19,8 @@ Keep the Decisions log and the Glossary the interview wrote. Take a changed deci
 Run steps 4 and 5 after every revision to check the plan and regenerate `straddle-plan-visual.html` before requesting approval.
 
 In adopt mode, keep `- Plan origin: adopted`; a baseline with no proposed code changes stays `- Plan state: Draft` while listing open questions and unverified assumptions under `## Unresolved decisions`. Keep each decision's source. Under `Repository evidence`, cite the existing file and line that owns each observed operation or transition. Reserve `File changes` for proposed edits; leave it empty if none are planned. The baseline has no approval hash. Even after approval, each Sandbox write needs its own preview and approval.
+
+If the project doesn't declare the SDK, cite the manifest and give the exact release to add. Wherever this plan calls for an SDK method, including the Sandbox tables, name it only if [step 2](02-sources.md) verified it in this project. Otherwise write `API operation: <operationId>; SDK method: verify after install`. An operation ID isn't an SDK method.
 
 The plan must cover:
 

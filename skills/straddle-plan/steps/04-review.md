@@ -7,10 +7,10 @@ STRADDLE_PROGRESS {"skill":"straddle-plan","step":"04-review"}
 ```
 
 - **Needs:** step 3 summary.
-- **Tools:** Read, Grep, Edit on `straddle-integration-plan.md` only.
+- **Tools:** Read, search, and edit only `straddle-integration-plan.md`.
 - **Next:** [05-handoff.md](05-handoff.md).
 
-Read `straddle-integration-plan.md` from disk with the Read tool now, even if you just wrote it, and check that copy rather than your memory of it. Read nothing else. Fix every item that fails:
+Read `straddle-integration-plan.md` from disk now, even if you just wrote it. Check that copy rather than your memory of it. Fix every item that fails:
 
 - [ ] Every Decisions row has an answer and a source, and none is still `open`. Each `Unresolved` row is also under Unresolved decisions, and each `assumption` is still marked as one.
 - [ ] The plan uses each Glossary term the way the Glossary defines it. A refund is only the payout `refundCharge` creates, never a cancelled or reversed charge.
@@ -25,7 +25,7 @@ Read `straddle-integration-plan.md` from disk with the Read tool now, even if yo
 - [ ] Every future write has a preview and approval line and runs in Sandbox.
 - [ ] No key, token, or `.env` content appears. The plan says keys come from `STRADDLE_API_KEY` in the environment.
 - [ ] Missing key or environment is planned as a configuration error before any request.
-- [ ] SDK method names cite the installed source or are marked `verify after install`.
+- [ ] Every SDK method name cites this project's installed source. Replace any unverified name with the API operation ID and `SDK method: verify after install`, including in the Sandbox tables.
 - [ ] The SDK is one of the five published ones at the version in the best-practices table.
 - [ ] After all corrections, the Status section has one `- Plan state: Draft` (or `- Plan state: Blocked` if any decision blocks implementation) and one `- Approval: none`. No prior approval or hash remains.
 

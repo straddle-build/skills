@@ -12,12 +12,17 @@ Money moves the other way from a charge. Straddle withdraws the payout's funds f
 
 ## States and transitions
 
-Payouts use the same status values as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. For holds, cancels, edits, and resubmits, the table in [charges.md](charges.md#states-and-transitions) applies, with the payout operations:
+Payouts use the same status values as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. Once a payout reaches `pending`, you can't stop it.
 
-- `updatePayout` changes `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`.
-- `holdPayout` needs `created` or `scheduled`. `releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
-- `resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
-- After `pending`, nothing stops it.
+The API contract allows `updatePayout` to change `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`. Straddle's docs also list `scheduled`; the contract doesn't, so don't rely on it.
+
+The API reference lists `created`, `scheduled`, and `on_hold` for `holdPayout`. The payouts guide and contract list only `created` and `scheduled`. Don't rely on holding a payout that's already `on_hold`.
+
+`releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
+
+`resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
+
+For payout holds, releases, and cancellations, API contract 1.0.4 and the API reference specify PUT. The [payouts guide](https://docs.straddle.com/guides/payments/payouts#release-a-hold) shows POST. Verify the method against your version's API contract before sending a request.
 
 Returns work differently from charges. A payout that the receiving bank returns moves to `failed`, with the return code in `status_details`, even after it reached `paid`. For a payout, `paid` means it reached its effective date, not that the receiving bank accepted the funds. Straddle's payment statuses guide applies the `failed` and `reversed` split to charges only, although the contract's payout status list also has `reversed`. The common credit returns are R02 (`closed_bank_account`), R03 and R04 (`invalid_bank_account`), and R23 (`payout_refused`: the receiver refused the credit). `status_details` and `status_history` work as they do for charges.
 
@@ -31,7 +36,7 @@ Returns work differently from charges. A payout that the receiving bank returns 
 
 ## Events and Sandbox outcomes
 
-- `payout.created.v1` on create, and `payout.event.v1` on create and on every status change, with the whole payout in `data` ([webhooks.md](webhooks.md)).
+- `payout.created.v1` fires on creation. `payout.event.v1` reports later changes and can also fire on creation. Subscribe to both. Each carries the whole payout in `data` ([webhooks.md](webhooks.md)).
 - Funding: `payout_withdrawal` before sending and `payout_return` after a failure or return.
 
 **Sandbox gap (ME-896), observed on one SaaS Sandbox account on 2026-09-30:** payouts didn't reach `paid`. Payouts created with every payout `sandbox_outcome` except `standard`, `on_hold_daily_limit`, and `cancelled_for_fraud_risk` moved `created` → `scheduled` → `pending` within a minute and stayed `pending` for more than 14 minutes. A payouts funding simulation returned `201` and listed them in a `payout_withdrawal` funding event, which also stayed `pending`. The day before, the same simulation returned `422` "Ledger account balance is zero". This is what those runs on that account showed, not a documented limit, so don't tell a developer that Sandbox payouts can or can't settle without a run on their own account showing it. Always test payout `paid`, `failed` after submission, and `reversed` handlers offline with recorded `payout.event.v1` payloads. A live Sandbox payout is optional, the Payout row in [sandbox-outcomes.md](sandbox-outcomes.md#what-your-app-must-handle), run with the developer's approval; record any status it doesn't reach as `not observed` in the test evidence.

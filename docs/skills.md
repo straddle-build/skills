@@ -31,7 +31,7 @@ Confirm that your agent lists `straddle-ask`. Ask "How do Straddle payment holds
 Use the straddle-ask skill to explain the difference between failed and reversed charges.
 ```
 
-Follow up in the same conversation with "What about payouts?" Ask uses Best Practices and [Docs MCP](https://docs.straddle.com/developer-tools/mcp/docs-search) to cite the rule and explain exceptions. It tells you what it couldn't verify if sources are missing or disagree.
+Follow up in the same conversation with "What about payouts?" Wizard's built-in Ask uses public [Docs MCP](https://docs.straddle.com/developer-tools/mcp/docs-search) search and the excerpts it receives. In your existing agent, Ask can also search the bundled Ask and Best Practices references. Ask cites its sources and tells you what it couldn't verify if sources are missing or disagree.
 
 Ask needs no project, Straddle API key, or API MCP connection. If a question needs account data or code changes, Ask suggests one next step without starting it. The skill doesn't change your agent's permissions.
 

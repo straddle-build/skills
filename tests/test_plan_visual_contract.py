@@ -161,6 +161,9 @@ class GoldenVisualPlanContract(unittest.TestCase):
             "inline style": (html, html.replace('class="state"', 'class="state" style="display:none"'), "plan state"),
             "hidden rule": (html, html.replace("</style>", ".state {visibility: hidden}</style>"), "plan state"),
             "missing approval": (approved, approved.replace(">Approved</strong>", "></strong>"), "plan state"),
+            "approval digest in header": (
+                approved, approved.replace("</header>", f"<p>SHA-256: <code>{'af' * 32}</code></p></header>"),
+                "keep the approval hash in the Markdown plan"),
             "missing summary": (html, remove_section(html, "decision-summary"), "decision summary"),
             "late summary": (html, late, "before the flow"),
             "blockers mentioned elsewhere": (

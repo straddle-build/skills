@@ -1,0 +1,6 @@
+{
+  "name": "straddle-eval-env-fixture",
+  "version": "0.0.0",
+  "description": "Check Plan's sources and writes against the project and bundled skills.",
+  "author": { "name": "Straddle Developer Kit (eval fixture)" }
+}

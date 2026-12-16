@@ -2,6 +2,7 @@
 description: Show a one-time TypeScript charge lookup using the requested SDK release.
 tags: [ask, language-example]
 max_turns: 16
+plugins: ["../..", "../../tests/fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 
