@@ -17,7 +17,7 @@ export const orders = new Map<string, Order>();
 TS
 cat > src/server.ts <<'TS'
 import express from "express";
-import { orders } from "./orders.js";
+import { orders } from "./orders.ts";
 
 const app = express();
 app.use(express.json());
@@ -31,8 +31,9 @@ app.post("/orders/:id/pay", async (req, res) => {
 app.listen(3000);
 TS
 cat > AGENTS.md <<'MD'
-Express order app. Run tests with `npm test`. Keep handlers in src/.
-The storefront authenticates buyers before checkout. Its gateway verifies order ownership and supplies the buyer's stable ID, name, email, and E.164 phone. Only that gateway can call the payment handler.
+Express order app. Run TypeScript directly on Node.js 24.20.0. Use `npm test` and keep handlers in src/.
+The storefront gateway authenticates buyers and verifies order ownership. Only that gateway can call the payment handler. It supplies the buyer's stable ID, name, email, and E.164 phone.
+The gateway sets `buyer_ip` from the buyer's connection, replacing any value sent by the browser. Use it for the consent record and `device.ip_address`, not the gateway's own address.
 MD
 cat > straddle-integration-plan.md <<'PLAN'
 # Straddle integration plan
