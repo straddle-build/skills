@@ -10,7 +10,7 @@ Print:
 STRADDLE_PROGRESS {"skill":"straddle-plan","step":"02-sources"}
 ```
 
-Step 1 read enough to ask nothing the repository answers. Now read what the plan must cite, in this order, and record where each fact came from.
+Read the sources below in order and record where each fact came from. Use the links in [step 1](01-decisions.md) to check one topic at a time. If a search saves a large result outside the project, narrow the search in the original files instead of opening the saved copy.
 
 1. **Repository.** What step 1 didn't read of the agent instructions, manifests, lockfiles, entry points, routes or handlers where payments belong, existing provider code, and tests. Find the test command.
 2. **Installed SDK.** Check the project's manifest and lockfile first. Never search outside the current repository for SDK source or follow links to external packages.
