@@ -1,4 +1,4 @@
-"""Check the Plan instructions Claude Code and Codex receive, including resumed interviews."""
+"""Check the Plan instructions Claude Code, Codex, and OMP receive, including resumed interviews."""
 import json
 import re
 import unittest
@@ -23,14 +23,14 @@ class CompanionContract(unittest.TestCase):
 
     def test_direct_plan_neither_launches_wizard_nor_grants_companion_tools(self):
         skill = (PLAN / "SKILL.md").read_text()
-        self.assertIn("explicitly asks for Wizard Companion in Claude Code or Codex", skill)
+        self.assertIn("explicitly asks for Wizard Companion in Claude Code, Codex, or OMP", skill)
         steps = {path.name: path.read_text() for path in (PLAN / "steps").glob("*.md")}
         for text in (skill, steps["01-decisions.md"]):
             self.assertIn("Never launch Wizard automatically or start a second agent", text)
             self.assertRegex(text, r"explicit(?:ly)? .*?\]\((?:\.\./)?references/companion\.md\)")
         for text in (skill, *steps.values()):
             self.assertNotRegex(text, r"\b(?:straddle-)?wizard companion (?:open|receive|check|sync)\b|"
-                                      r"\bMonitor\b|run_in_background")
+                                      r"\bMonitor\b|run_in_background|\bnotify\b|`bash`")
         tools = {name: next(line for line in text.splitlines() if line.startswith("- **Tools:**"))
                  for name, text in steps.items()}
         self.assertEqual({name for name, line in tools.items() if "Bash" in line}, {"02-sources.md", "06-show-me.md"})
@@ -72,6 +72,23 @@ class CompanionContract(unittest.TestCase):
         self.assertRegex(after, r"selects an option.*declines.*disconnects.*`codex queue`.*original Codex thread"
                                 r".*draft prompt.*check Companion or answer in chat")
 
+    def test_omp_receives_events_without_blocking_chat_or_reapplying_selections(self):
+        before, command, after = COMPANION.read_text().partition("`straddle-wizard companion open --client omp --json`")
+        self.assertTrue(command)
+        self.assertRegex(before, r"(?m)^> .*never exchange.*approvals for plans or Sandbox writes")
+        self.assertRegex(before, r"Oh My Pi \(OMP 19\.4\.9\).*macOS and Linux, not native Windows.*async `bash`"
+                                 r".*`notify`.*inherit `PI_SESSION_ID`.*`PI_TERMINAL_OWNER_PID`.*`OMP_BASH_SESSION`"
+                                 r".*native Windows.*in chat")
+        self.assertRegex(after, r"^\. Pass the current question JSON on stdin")
+        self.assertRegex(after, r"`fallback`.*Claude Code and OMP.*receiving immediately.*without waiting")
+        receiver = after.split("### OMP\n", 1)[1].split("\n## ", 1)[0]
+        self.assertRegex(receiver, r"(?m)^For `connected` or `fallback`, start one `bash` receiver")
+        self.assertIn("`straddle-wizard companion receive <runId> --client omp`", receiver)
+        self.assertIn(r"""`notify: '^\{"event":'`""", receiver)
+        self.assertRegex(receiver, r"`async: true`.*End the turn without calling `wait`.*draft prompt.*Restart.*timeout")
+        self.assertRegex(receiver, r"replays earlier stdout.*`declined` or `disconnected` event first.*"
+                                   r"Ignore replayed `selection` lines.*already handled")
+
     def test_flow_example_and_preview_identify_real_options(self):
         text = COMPANION.read_text()
         self.assertRegex(text, r"build `steps` from the files, endpoints, and providers.*repository")
@@ -100,14 +117,19 @@ class CompanionContract(unittest.TestCase):
         self.assertRegex(text, r"`straddle-wizard companion sync <runId> <revision> --client claude --json` in Claude "
                                r"Code, or `straddle-wizard companion sync <runId> <revision> --client codex --json` "
                                r"outside the sandbox in Codex")
+        self.assertIn("`straddle-wizard companion sync <runId> <revision> --client omp --json`", text)
+        self.assertRegex(text, r"`selection` event in Claude Code or OMP.*never in parallel")
         self.assertRegex(text, r"`selection`.*never in parallel")
-        self.assertRegex(text, r"Wizard notification.*selection in Codex.*check Companion in Codex.*"
+        self.assertRegex(text, r"Wizard notification.*selection in Codex.*check Companion in Codex or OMP\..*"
                                r"never in parallel:\s*1\. Read")
         read, check, edit, sync = re.findall(r"^\d+\. (.+)$", text, re.M)
         self.assertIn("Read `straddle-integration-plan.md`", read)
         self.assertIn("`straddle-wizard companion check <runId> <revision> --client claude --json` in Claude Code", check)
         self.assertIn("`straddle-wizard companion check <runId> <revision> --client codex --json` outside the sandbox "
                       "in Codex", check)
+        self.assertIn("`straddle-wizard companion check <runId> <revision> --client omp --json`", check)
+        self.assertIn("when verifying a `selection` event, the event", check)
+        self.assertIn("For a Codex notification or a manual check, use the selection from the check result", check)
         for field in ("valid: true", "revision", "questionId", "optionId", "optionLabel"):
             self.assertIn(field, check)
         self.assertRegex(edit, r"Edit `straddle-integration-plan.md` only if chat hasn't superseded the answer\."
