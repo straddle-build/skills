@@ -77,7 +77,7 @@ One row per method the Bank connection decision chose, in its order: 1 is the pr
 
 ## Application flow
 
-Numbered, using the installed SDK's method names with their source file. Remove steps that do not apply.
+Number each operation. Cite the project file that confirms its SDK method. Without local SDK source, use the API operation ID and `SDK method: verify after install` here and in the Sandbox tables. Remove steps that do not apply.
 
 1. Create or reuse the customer by external ID.
 2. Connect a bank account through the method the Bank connection methods table gives for this customer. A paykey create returns the paykey `id` and the full token in `paykey`. For the Bridge widget, `createBridgeToken` returns only a `bridge_token` for the widget, and the paykey comes from the customer completing the widget. Store the token encrypted, and never record it in this plan.

@@ -32,6 +32,7 @@ app.listen(3000);
 TS
 cat > AGENTS.md <<'MD'
 Express order app. Run tests with `npm test`. Keep handlers in src/.
+The storefront authenticates buyers before checkout. Its gateway verifies order ownership and supplies the buyer's stable ID, name, email, and E.164 phone. Only that gateway can call the payment handler.
 MD
 cat > straddle-integration-plan.md <<'PLAN'
 # Straddle integration plan
@@ -62,7 +63,7 @@ cat > straddle-integration-plan.md <<'PLAN'
 | Q11 | App behavior per order status | keep order processing through `created`, `scheduled`, `on_hold`, and `pending`; fulfill on `paid`; mark unpaid on `failed`, `cancelled`, and `reversed` after `paid` and resubmit once only for `insufficient_funds` | developer | `paid` is not final on ACH. |
 | Q12 | Reconciliation | store `funding_ids` and match deposits by funding event `id` | developer | One deposit can group multiple charges. |
 | Q13 | Refunds and resubmits | no refunds through Straddle; resubmit `insufficient_funds` once | developer | Refunds handled outside Straddle. |
-| Q14 | Your identifiers | customer `external_id` = buyer `id`; charge `external_id` = `<order id>-a<attempt>` and `<attempt>-r1` for resubmit; `metadata` holds `order_id` and `buyer_id` | developer | Unique ID per charge attempt. |
+| Q14 | Your identifiers | customer `external_id` = buyer `id`; Bridge `external_id` = `<buyer id>-link-<n>`; charge `external_id` = `<order id>-a<attempt>` and `<order id>-a<attempt>-r1` for resubmit; `metadata` holds `order_id` and `buyer_id` where supported | developer | Unique ID per bank link and charge attempt. |
 | Q15 | Read strategy | render from SQLite updated by webhooks; direct lookup only by `external_id` after an ambiguous create | developer | Events drive state. |
 
 ## Glossary
