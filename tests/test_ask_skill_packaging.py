@@ -36,6 +36,9 @@ class AskSkillPackagingTest(unittest.TestCase):
                 self.assertLessEqual(len(fields["description"]), 1024)
                 self.assertEqual(set(fields["metadata"]), metadata)
                 self.assertIsInstance(fields["metadata"]["version"], str)
+                if path == ASK:
+                    description_line = next(line for line in lines if line.startswith("description:"))
+                    self.assertNotIn(description_line.split(":", 1)[1].strip(), (">-", ">", "|", "|-"))
 
     def test_bundled_references_are_reachable_and_pass_offline_policy(self):
         references = {"references/topic-routing.md", "references/handoffs-and-boundaries.md"}

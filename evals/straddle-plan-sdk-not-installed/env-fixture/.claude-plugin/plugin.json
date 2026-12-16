@@ -1,0 +1,6 @@
+{
+  "name": "straddle-eval-env-fixture",
+  "version": "0.0.0",
+  "description": "Eval-only fixture: checks Read, Glob, and Grep tool calls against the actual workspace and trusted Straddle skill roots.",
+  "author": { "name": "Straddle Developer Kit (eval fixture)" }
+}
