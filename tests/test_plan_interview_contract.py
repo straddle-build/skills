@@ -319,6 +319,13 @@ class PlanInterviewContract(unittest.TestCase):
                    row.replace("Reopen reversed dues", "open"), row.replace("Q11", "Q12"),
                    row.replace("assumption | Funds returned.", "developer | Not an assumption."))
 
+    def test_missing_references_do_not_erase_the_sdk_saved_only_in_the_plan(self):
+        sdk = "| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |"
+        paused = "| | Reconciliation | open | | Can't read funding-and-reconciliation.md |"
+        self.plans(MISSING, "saved-sdk", sdk + "\n" + paused, paused,
+                   "| | SDK | open | | Can't read current versions. |\n" + paused,
+                   sdk.replace("1.0.4", "1.0.5"))
+
     def test_unreadable_reference_pauses_only_the_blocked_branch(self):
         log = ("| Q11 | App behavior per status | Reopen reversed dues | developer, accepted recommendation | Returned. |\n"
                "| | Reconciliation | open | | Can't read funding-and-reconciliation.md |")
