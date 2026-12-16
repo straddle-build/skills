@@ -79,8 +79,10 @@ class CompanionContract(unittest.TestCase):
         self.assertRegex(before, r"Oh My Pi \(OMP 19\.4\.9\).*macOS and Linux, not native Windows.*async `bash`"
                                  r".*`notify`.*inherit `PI_SESSION_ID`.*`PI_TERMINAL_OWNER_PID`.*`OMP_BASH_SESSION`"
                                  r".*native Windows.*in chat")
+        self.assertRegex(after, r"^\. Pass the current question JSON on stdin")
         self.assertRegex(after, r"`fallback`.*Claude Code and OMP.*receiving immediately.*without waiting")
         receiver = after.split("### OMP\n", 1)[1].split("\n## ", 1)[0]
+        self.assertRegex(receiver, r"(?m)^For `connected` or `fallback`, start one `bash` receiver")
         self.assertIn("`straddle-wizard companion receive <runId> --client omp`", receiver)
         self.assertIn(r"""`notify: '^\{"event":'`""", receiver)
         self.assertRegex(receiver, r"`async: true`.*End the turn without calling `wait`.*draft prompt.*Restart.*timeout")
@@ -118,7 +120,7 @@ class CompanionContract(unittest.TestCase):
         self.assertIn("`straddle-wizard companion sync <runId> <revision> --client omp --json`", text)
         self.assertRegex(text, r"`selection` event in Claude Code or OMP.*never in parallel")
         self.assertRegex(text, r"`selection`.*never in parallel")
-        self.assertRegex(text, r"Wizard notification.*selection in Codex.*check Companion in Codex.*"
+        self.assertRegex(text, r"Wizard notification.*selection in Codex.*check Companion in Codex or OMP\..*"
                                r"never in parallel:\s*1\. Read")
         read, check, edit, sync = re.findall(r"^\d+\. (.+)$", text, re.M)
         self.assertIn("Read `straddle-integration-plan.md`", read)
@@ -126,7 +128,8 @@ class CompanionContract(unittest.TestCase):
         self.assertIn("`straddle-wizard companion check <runId> <revision> --client codex --json` outside the sandbox "
                       "in Codex", check)
         self.assertIn("`straddle-wizard companion check <runId> <revision> --client omp --json`", check)
-        self.assertIn("in Claude Code or OMP, the event", check)
+        self.assertIn("when verifying a `selection` event, the event", check)
+        self.assertIn("For a Codex notification or a manual check, use the selection from the check result", check)
         for field in ("valid: true", "revision", "questionId", "optionId", "optionLabel"):
             self.assertIn(field, check)
         self.assertRegex(edit, r"Edit `straddle-integration-plan.md` only if chat hasn't superseded the answer\."
