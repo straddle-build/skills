@@ -12,13 +12,15 @@ Money moves the other way from a charge. Straddle withdraws the payout's funds f
 
 ## States and transitions
 
-Payouts use the same status values as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. For holds, cancels, edits, and resubmits, the table in [charges.md](charges.md#states-and-transitions) applies, with the payout operations:
+Payouts use the same status values as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. Once a payout reaches `pending`, you can't stop it.
 
-- `updatePayout` changes `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`. Straddle's docs also list `scheduled`; the contract doesn't, so don't rely on it.
-- The API reference lists `created`, `scheduled`, and `on_hold` for `holdPayout`. The payouts guide and contract list only `created` and `scheduled`. Don't rely on holding a payout that's already `on_hold`.
-- `releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
-- `resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
-- After `pending`, nothing stops it.
+The API contract allows `updatePayout` to change `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`. Straddle's docs also list `scheduled`; the contract doesn't, so don't rely on it.
+
+The API reference lists `created`, `scheduled`, and `on_hold` for `holdPayout`. The payouts guide and contract list only `created` and `scheduled`. Don't rely on holding a payout that's already `on_hold`.
+
+`releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
+
+`resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
 
 For payout holds, releases, and cancellations, API contract 1.0.4 and the API reference specify PUT. The [payouts guide](https://docs.straddle.com/guides/payments/payouts#release-a-hold) shows POST. Verify the method against your version's API contract before sending a request.
 

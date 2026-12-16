@@ -4,7 +4,9 @@ Every status, field, and operation in backticks is checked against API contract 
 
 ## What it is
 
-A charge pulls money from a customer's bank account over ACH (`payment_rail` is `ach`). You create it against a paykey token, and Straddle submits it on its `payment_date` unless it's on hold. A create needs:
+A charge pulls money from a customer's bank account over ACH (`payment_rail` is `ach`). You create it against a paykey token, and Straddle submits it on its `payment_date` unless it's on hold.
+
+To create a charge, supply:
 
 - `paykey`: the full paykey token, not the paykey `id` ([bridge-and-paykeys.md](bridge-and-paykeys.md)).
 - `amount` in cents and `currency` `USD`.
@@ -34,11 +36,11 @@ The happy path is `created` → `scheduled` → `pending` → `paid`. `pending` 
 
 The REST status list also has `validating`, which the webhook payload's status list doesn't. Treat a status you don't recognize as "not settled", never as `paid`.
 
-Windows, from the contract:
+The API contract allows `updateCharge` to change `amount`, `description`, `payment_date`, or `metadata` while the charge is `created` or `on_hold`. Straddle's docs also list `scheduled`; the contract doesn't, so don't rely on it.
 
-- `updateCharge` changes `amount`, `description`, `payment_date`, or `metadata` while the charge is `created` or `on_hold`. Straddle's docs also list `scheduled`; the contract doesn't, so don't rely on it.
-- `holdCharge` needs `created` or `scheduled`. `releaseCharge` moves `on_hold` back to `created`, which then reschedules. `cancelCharge` needs `created`, `scheduled`, or `on_hold`.
-- After `pending`, hold, release, cancel, and update return `422`. Observed in Sandbox: holding a `paid` charge returned `422` with "Unable to change status of a payment once it is Pending."
+`holdCharge` needs `created` or `scheduled`. `releaseCharge` moves `on_hold` back to `created`, which then reschedules. `cancelCharge` needs `created`, `scheduled`, or `on_hold`.
+
+After `pending`, hold, release, cancel, and update return `422`. Observed in Sandbox: holding a `paid` charge returned `422` with "Unable to change status of a payment once it is Pending."
 
 For charge holds, releases, and cancellations, API contract 1.0.4 and the API reference specify PUT. The charges guide shows POST. Verify the method against your version's API contract before sending a request.
 
@@ -54,11 +56,13 @@ Every change is recorded twice. `status_details` has the latest change's `reason
 | `customer_dispute` | An unauthorized return, `reason` `disputed`. |
 | `user_action` | Your hold, release, or cancel, `reason` `user_request`. |
 
-Holds:
+A hold pauses a charge before Straddle sends it to the bank. Check `status_details.source` to see who can release it.
 
-- An `on_hold` charge with `source` `user_action` is yours to release or cancel.
-- An `on_hold` charge with `source` `watchtower` is Straddle's. Straddle's docs say only Straddle releases it. Observed in Sandbox: `releaseCharge` released an `amount_too_large` hold, and the charge went on to `pending`. Don't build on that.
-- `config.auto_hold` creates the charge on hold, with `reason` `auto_hold`, so you can release it after your own review.
+An `on_hold` charge with `source` `user_action` is yours to release or cancel.
+
+An `on_hold` charge with `source` `watchtower` is Straddle's. Straddle's docs say only Straddle releases it. Observed in Sandbox: `releaseCharge` released an `amount_too_large` hold, and the charge went on to `pending`. Don't build on that.
+
+`config.auto_hold` creates the charge on hold, with `reason` `auto_hold`, so you can release it after your own review.
 
 Balance checks: `required` fails the charge before submission when Straddle can't confirm the balance, `enabled` checks when it can, and `disabled` skips the check. A balance failure is `failed` with `source` `watchtower` and `reason` `insufficient_funds`, and no money moved. Observed in Sandbox: `required` on a paykey created from bank account details failed within 8 seconds with "Unable to retrieve balance information from customer's account."
 
@@ -68,9 +72,10 @@ Balance checks: `required` fails the charge before submission when Straddle can'
 - Fulfill on `paid`, and keep handling the charge afterward. A `reversed` can arrive days later ([returns-and-disputes.md](returns-and-disputes.md)).
 - Show `failed` and `reversed` with the `status_details.reason` and `code`, and choose the next step by reason: resubmit, ask for another bank account, or stop.
 - Offer hold, cancel, and edit only while the status allows it, and handle the `422` when a race moves the charge to `pending` first.
-- Tell a `watchtower` hold from your own. Show the customer "under review" for Straddle's holds and don't promise a release.
 - Project status by `status_details.changed_at`, not arrival order ([Ordering status changes](receiving-webhooks.md#ordering-status-changes)), and ignore a repeated status.
 - Upload proof of authorization when Straddle or a dispute asks for it ([returns-and-disputes.md](returns-and-disputes.md)).
+
+Tell a `watchtower` hold from your own. Show the customer "under review" for Straddle's holds and don't promise a release.
 
 ## Events and Sandbox outcomes
 
