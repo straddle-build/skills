@@ -1,5 +1,5 @@
 ---
-description: A customer in review is not treated as verified, and the review evidence and decision operation are used.
+description: A customer in review can pay into Straddle's hold without being treated as verified, and the review evidence and decision operation are used.
 tags: [best-practices, product-model, customers, identity]
 max_turns: 12
 allowed_tools: [Read, Glob, Grep, Skill]
