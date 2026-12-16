@@ -19,7 +19,7 @@ STRADDLE_REPORT_BEGIN {"skill":"straddle-payment-review","file":"straddle-paymen
 STRADDLE_REPORT_END {"skill":"straddle-payment-review"}
 ```
 
-The Wizard saves the lines between them as `straddle-payment-review.md`, so the first line inside is `# Straddle payment review`, and no other line inside starts with `STRADDLE_`. Keep the report under 64 KiB. The Wizard rejects a block that is incomplete, too large, or missing a header line, and then counts the review as incomplete.
+Start the report with `# Straddle payment review`. The Wizard accepts and removes one optional blank line immediately after `STRADDLE_REPORT_BEGIN` before it saves `straddle-payment-review.md`. Keep all markers outside the report. The Wizard rejects any line inside the report that starts with `STRADDLE_`, even after whitespace, including a second `STRADDLE_REPORT_BEGIN`. Keep the report under 64 KiB. If the block is incomplete, too large, missing a header, or contains an unexpected marker, the Wizard counts the review as incomplete.
 
 **Otherwise**, write the report to `straddle-payment-review.md`, replacing an earlier one.
 
