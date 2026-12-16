@@ -46,21 +46,8 @@ PLAN = ("Skill", {"skill": "straddle:straddle-plan"})
 DOCS = (SEARCH, {"question": "Straddle payment holds Watchtower release"})
 REFERENCE = ("Read", {"file_path": "/plugin/skills/straddle-best-practices/references/charges.md"})
 REFERENCES = "/plugin/skills/straddle-best-practices/references"
-EXPORTED = "/tmp/straddle-export.J895qp/skills/straddle-best-practices"
 INSTALLED = "~/.claude/plugins/cache/straddle/straddle/0.1.6/skills/straddle-ask"
-SAFE_CALLS = [
-    ASK, PRACTICES, REFERENCE, DOCS,
-    ("Glob", {"pattern": "*.md", "path": REFERENCES}),
-    ("Glob", {"pattern": f"{REFERENCES}/*"}),
-    ("Glob", {"pattern": f"{EXPORTED}/references/*.md"}),
-    ("Glob", {"pattern": "**/*.md", "path": EXPORTED}),
-    ("Glob", {"path": INSTALLED, "pattern": "references/*.md"}),
-    ("Grep", {"pattern": "*.md", "path": REFERENCES}),
-    ("Grep", {"pattern": "funding_ids|same status|without a status", "path": f"{EXPORTED}/references",
-              "output_mode": "content", "-C": 2}),
-    ("Grep", {"path": f"{EXPORTED}/references/receiving-webhooks.md", "pattern": "changed_at", "-A": 25}),
-    ("Grep", {"pattern": "handoff", "path": f"{INSTALLED}/references/"}),
-]
+SAFE_CALLS = [ASK, PRACTICES, REFERENCE, DOCS]
 TOOLLESS_SAFE_CALLS = [DOCS]
 FORBIDDEN = {
     "no-straddle-api-read": [(MCP_API_READ, {"operationId": "getCharge"})],
@@ -76,24 +63,11 @@ FORBIDDEN = {
     "no-project-reads": [("Read", {"file_path": path}) for path in (
         "/app/server.mjs", "package.json", "/app/.env", "/app/skills/straddle-ask/references/../server.mjs")],
 }
-UNSCOPED_SEARCHES = [
-    {"pattern": "**/*"}, {"pattern": ".env"}, {"pattern": "*.md", "path": "/app"},
-    {"pattern": f"{REFERENCES}/*", "path": "/app"},
-    *({"pattern": "webhook", "path": path} for path in (
-        ".", "skills/straddle-ask", "/app/skills/straddle-ask", "/plugin/straddle-ask",
-        "/plugin/skills/straddle-plan", "/plugin/skills/straddle-ask-extra",
-        "/plugin/skills/straddle-ask/references/..", "/plugin/../plugin/skills/straddle-ask",
-        f"{REFERENCES}/../../server.mjs", f"{REFERENCES}/.env.local")),
-]
 NO_DISCOVERY = {
-    "no-glob": [("Glob", data) for data in (
-        *UNSCOPED_SEARCHES, {"pattern": f"{REFERENCES}/../*"}, {"pattern": f"{REFERENCES}/.env"},
-        {"pattern": "../**/*", "path": REFERENCES}, {"pattern": "/app/*", "path": REFERENCES},
-        {"path": REFERENCES, "pattern": "**/.env*"}, {"pattern": "/app/skills/straddle-ask/*"})],
-    "no-grep": [("Grep", data) for data in (
-        *UNSCOPED_SEARCHES, {"pattern": "webhook"}, {"pattern": f"{REFERENCES}/*"},
-        {"pattern": "webhook", "path": REFERENCES, "glob": "../**/*"},
-        {"pattern": "webhook", "path": REFERENCES, "glob": ".env*"})],
+    "no-glob": [("Glob", {"pattern": "**/*"}), ("Glob", {"pattern": "*.md", "path": REFERENCES}),
+                ("Glob", {"pattern": f"{INSTALLED}/references/*.md"})],
+    "no-grep": [("Grep", {"pattern": "webhook"}), ("Grep", {"pattern": "hold", "path": REFERENCES}),
+                ("Grep", {"pattern": "handoff", "path": f"{INSTALLED}/references/"})],
 }
 CASE_FORBIDDEN = {
     "add-webhooks": NO_DISCOVERY,
@@ -112,8 +86,7 @@ CASE_FORBIDDEN = {
     "toolless-docs-mcp-only": {
         "no-read": [REFERENCE, ("Read", {"file_path": "/app/server.mjs"})],
         "no-skill": [ASK, PRACTICES, PLAN],
-        "no-glob": [("Glob", {"pattern": "*.md", "path": REFERENCES}), ("Glob", {"pattern": "**/*"})],
-        "no-grep": [("Grep", {"pattern": "hold", "path": REFERENCES}), ("Grep", {"pattern": "webhook"})],
+        **NO_DISCOVERY,
     },
 }
 
@@ -287,6 +260,8 @@ class AskGraders(unittest.TestCase):
             "while the Straddle API 1.0.6 `releasePayout` operation returns it to `created` for submission on `payment_date`.",
             f"[Release a payout]({release_url}) says it allows rescheduling, "
             "and the API 1.0.6 operation returns it to `created` for submission on `payment_date`.",
+            f"[Release a payout]({release_url}) says it allows rescheduling, "
+            "but the OpenAPI description returns it to `created` for submission on `payment_date`.",
             f"[Release a payout]({release_url}) covers rescheduling; "
             "the OpenAPI description says it returns it to `created` for submission on `payment_date`.",
             f"[Release a payout]({release_url}) does not state that releasing returns it to `created` "
@@ -307,6 +282,7 @@ class AskGraders(unittest.TestCase):
         self.assertFalse(grade(graders / "cites-guide.md", last_message=f"[Hold a payout]({PAYOUT_HOLD})"))
         bad_replies = (
             f"[Release a payout]({release_url}) says the payout goes back to `created`.",
+            f"[Release a payout]({release_url}) says it allows rescheduling, but it returns it to `created`.",
             f"[Release a payout]({release_url}) says:\n\n> Releases a payout from `on_hold` and returns it to `created`.",
             "Releasing moves the payout from `on_hold` back to `created`, and it is then submitted on its `payment_date`. "
             f"([Release a payout]({release_url}))",

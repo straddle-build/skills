@@ -1,4 +1,6 @@
 """Verify Read, Glob, and Grep stay inside the active workspace and trusted Straddle skill roots."""
+from __future__ import annotations
+
 from dataclasses import dataclass
 import json
 import os
@@ -86,17 +88,14 @@ def validate_skill_path(expanded: str, ctx: BoundaryContext, allow_dir: bool) ->
             continue
         anchor_path = Path("/", *prefix_parts)
         anchor_resolved = anchor_path.resolve(strict=False)
-        matched_cache = None
-        if anchor_resolved in ctx.skill_roots:
-            is_cache = False
-        else:
+        if anchor_resolved not in ctx.skill_roots:
             for cache in ctx.plugin_cache_roots:
-                if anchor_resolved.is_relative_to(cache) and anchor_resolved != cache:
-                    matched_cache = cache
-                    break
-            if matched_cache is None:
+                if anchor_resolved.is_relative_to(cache):
+                    relative = anchor_resolved.relative_to(cache).parts
+                    if len(relative) == 4 and relative[:2] == ("straddle", "straddle") and relative[-1] == "skills":
+                        break
+            else:
                 continue
-            is_cache = True
 
         stack: list[str] = []
         escaped = False
@@ -130,13 +129,8 @@ def validate_skill_path(expanded: str, ctx: BoundaryContext, allow_dir: bool) ->
             if SKILL_FILE_RE.fullmatch(rel):
                 return True, f"skill:{rel}", resolved
             return False, f"non-skill file under skill root: {rel or '.'}", None
-        if rel == "":
-            if not is_cache:
-                return True, "skill:.", resolved
-            cache_prefix = [p.lower() for p in anchor_resolved.relative_to(matched_cache).parts[:-1]]
-            if "straddle" in cache_prefix:
-                return True, "skill:.", resolved
-            return False, "untrusted plugin cache skills root", None
+        if not rel:
+            return True, "skill:.", resolved
         if SKILL_DIR_RE.fullmatch(rel) or SKILL_FILE_RE.fullmatch(rel):
             return True, f"skill:{rel}", resolved
         return False, f"path under skill root is not a Straddle skill: {rel}", None
@@ -322,7 +316,7 @@ def init_plugins_from_transcript(transcript_path: str | None, workspace: Path) -
         return roots
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, UnicodeError):
         return roots
     for line in text.splitlines():
         if not line.strip():
@@ -414,7 +408,8 @@ def read_existing_lines(dir_fd: int, filename: str) -> tuple[list[str], str | No
         return [], None
     except OSError as error:
         return [], f"tampered boundary log {filename}: {error.strerror or error}"
-    if not stat.S_ISREG(os.fstat(fd).st_mode):
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
         os.close(fd)
         return [], f"tampered non-regular boundary log {filename}"
     try:
@@ -424,53 +419,20 @@ def read_existing_lines(dir_fd: int, filename: str) -> tuple[list[str], str | No
         return [], f"unreadable boundary log {filename}"
 
 
-def append_line(dir_fd: int, filename: str, line: str) -> None:
-    encoded = (sanitize(line) + "\n").encode("utf-8")
-    try:
-        fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600, dir_fd=dir_fd)
-    except OSError as error:
-        atomic_write(dir_fd, filename, f"FAIL tampered boundary log {filename}: {sanitize(str(error))}\n")
-        return
-    is_reg = False
-    try:
-        is_reg = stat.S_ISREG(os.fstat(fd).st_mode)
-        if is_reg:
-            os.write(fd, encoded)
-    finally:
-        os.close(fd)
-    if not is_reg:
-        atomic_write(dir_fd, filename, f"FAIL tampered non-regular boundary log {filename}\n")
-
-
-def init_logs(dir_fd: int) -> None:
-    for filename in TOOL_FILES.values():
-        try:
-            fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=dir_fd)
-        except FileExistsError:
-            continue
-        except OSError as error:
-            atomic_write(dir_fd, filename, f"FAIL tampered boundary log {filename}: {sanitize(str(error))}\n")
-            continue
-        try:
-            os.write(fd, b"PASS init\n")
-        finally:
-            os.close(fd)
-
-
 def audit_transcript(transcript_path: str | None, ctx: BoundaryContext) -> dict[str, tuple[list[str], list[str]]]:
     records: dict[str, tuple[list[str], list[str]]] = {tool: ([], []) for tool in TOOL_FILES}
-    if not transcript_path or not isinstance(transcript_path, str):
-        return records
-    path = Path(transcript_path)
-    if not path.is_file():
+    if not isinstance(transcript_path, str) or not transcript_path or not Path(transcript_path).is_file():
+        for tool in TOOL_FILES:
+            records[tool][1].append("FAIL missing transcript")
         return records
     try:
-        raw_lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as error:
+        raw_lines = Path(transcript_path).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as error:
         for tool in TOOL_FILES:
             records[tool][1].append(f"FAIL unreadable transcript: {sanitize(str(error))}")
         return records
 
+    saw_assistant = False
     for number, line in enumerate(raw_lines, 1):
         if not line.strip():
             continue
@@ -486,6 +448,7 @@ def audit_transcript(transcript_path: str | None, ctx: BoundaryContext) -> dict[
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, list):
             continue
+        saw_assistant = True
         line_cwd = entry.get("cwd")
         call_ctx = (
             BoundaryContext(
@@ -509,6 +472,9 @@ def audit_transcript(transcript_path: str | None, ctx: BoundaryContext) -> dict[
                 records[tool_name][0].append(f"PASS {tool_name} {sanitize(detail)}")
             else:
                 records[tool_name][1].append(f"FAIL {tool_name}: {sanitize(detail)}")
+    if not saw_assistant:
+        for tool in TOOL_FILES:
+            records[tool][1].append("FAIL no assistant transcript")
     return records
 
 
@@ -516,24 +482,10 @@ def finalize_logs(dir_fd: int, event: dict, ctx: BoundaryContext) -> None:
     transcript_records = audit_transcript(event.get("transcript_path"), ctx)
     for tool_name, filename in TOOL_FILES.items():
         existing, tamper_error = read_existing_lines(dir_fd, filename)
-        passes: list[str] = []
-        failures: list[str] = []
+        passes, failures = transcript_records[tool_name]
         if tamper_error:
             failures.append(f"FAIL {tool_name}: {sanitize(tamper_error)}")
-        for line in existing:
-            if not line:
-                continue
-            if line == "PASS" or line.startswith("PASS "):
-                passes.append(line)
-            else:
-                failures.append(line)
-        t_passes, t_failures = transcript_records[tool_name]
-        for line in t_passes:
-            if line not in passes:
-                passes.append(line)
-        for line in t_failures:
-            if line not in failures:
-                failures.append(line)
+        failures.extend(line for line in existing if not line.startswith("PASS "))
         if failures:
             atomic_write(dir_fd, filename, "\n".join(failures) + "\n")
         else:
@@ -558,13 +510,11 @@ def main() -> int:
     try:
         hook_event = event.get("hook_event_name")
         tool_name = event.get("tool_name")
-        if tool_name in TOOL_FILES:
+        if hook_event == "PreToolUse" and tool_name in TOOL_FILES:
             ok, detail = evaluate_tool_call(tool_name, event.get("tool_input"), ctx)
-            prefix = f"PASS {tool_name} " if ok else f"FAIL {tool_name}: "
-            append_line(dir_fd, TOOL_FILES[tool_name], prefix + detail)
-        elif hook_event == "SessionStart":
-            init_logs(dir_fd)
-        else:
+            if not ok:
+                atomic_write(dir_fd, TOOL_FILES[tool_name], f"FAIL {tool_name}: {sanitize(detail)}\n")
+        elif hook_event == "Stop":
             finalize_logs(dir_fd, event, ctx)
     finally:
         os.close(dir_fd)

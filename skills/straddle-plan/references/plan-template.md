@@ -9,7 +9,7 @@
 - Repository and branch:
 - Straddle skills version:
 - API contract version: 1.0.4, or the version the installed SDK targets
-- SDK package and exact installed version:
+- SDK package and version (installed, pinned but unverified, or release to add):
 
 ## Goal
 
@@ -149,7 +149,7 @@ Each row runs later, in Integrate or Test, only after its own preview and approv
 
 | Order | Operation | Executing tool | Account | External ID | Idempotency key source |
 | --- | --- | --- | --- | --- | --- |
-| | | SDK method / CLI command / permitted MCP operation | | | |
+| | | Verified SDK method / `SDK method: verify after install` with API operation ID / CLI command / permitted MCP operation | | | |
 
 ## Verification
 

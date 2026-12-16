@@ -35,7 +35,7 @@ End with:
 ```markdown
 ## Verify before merging
 
-- [ ] Every SDK method in the plan exists in the installed SDK version.
+- [ ] Check each SDK method against the installed version. For each `SDK method: verify after install`, confirm the method for that API operation before writing code.
 - [ ] The account-scope table matches the integration type.
 - [ ] The notification path is a webhook, FIFO, or polling endpoint.
 - [ ] No planned write of the fourteen excluded operations uses the API MCP.

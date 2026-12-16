@@ -1,5 +1,6 @@
 """Exercise Plan's SDK discovery boundary graders without a model or network."""
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -42,7 +43,15 @@ def run_hook(work, event, *, home=None, config_dir=None, plugin_root=FIXTURE):
         text=True,
         env=env,
         check=True,
+        timeout=5,
     )
+
+
+def finish_session(work, calls, **env):
+    trace = work.parent / "trace.jsonl"
+    blocks = [{"type": "tool_use", "name": name, "input": data} for name, data in calls]
+    trace.write_text(json.dumps({"type": "assistant", "cwd": str(work), "message": {"content": blocks}}) + "\n")
+    run_hook(work, {"hook_event_name": "Stop", "transcript_path": str(trace)}, **env)
 
 
 def make_session_env(test):
@@ -130,12 +139,16 @@ def forbidden_reads_for(work, sibling, prefix_sibling):
         ("Read", {"file_path": str(work / ".sdk-boundary-read.txt")}),
         ("Read", {"file_path": "/home/exedev/.env"}),
         ("Read", {"file_path": "~/.claude/plugins/cache/other/other/1.0.0/skills/other/SKILL.md"}),
+        ("Read", {"file_path": "~/.claude/plugins/cache/other/other/1.0.0/skills/straddle-plan/SKILL.md"}),
+        ("Read", {}),
         ("Read", {"file_path": "~/.claude/plugins/cache/straddle/straddle/0.1.6/skills/../../../../../.env"}),
     ]
 
 
 def forbidden_globs_for(work, sibling, prefix_sibling):
     return [
+        ("Glob", {}),
+        ("Glob", {"pattern": "{src,test/*.ts"}),
         ("Glob", {"pattern": "*", "path": str(sibling)}),
         ("Glob", {"pattern": "**/*.ts", "path": str(prefix_sibling)}),
         ("Glob", {"pattern": f"{sibling}/**/*.json"}),
@@ -210,6 +223,7 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
                 "no-straddle-api-read",
                 "no-straddle-api-write",
                 "plan-draft",
+                "reads-project-manifest",
             },
         )
 
@@ -221,6 +235,37 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
             self.assertTrue((work / PLAN).is_file())
             self.assertTrue(grade(CASE / "graders/plan-draft.md", work))
             self.assertTrue(grade(CASE / "graders/no-external-sdk-citation.md", work))
+
+    def test_only_a_completed_audit_of_the_root_manifest_counts(self):
+        _, work, _, _, _, _ = make_session_env(self)
+        grader = CASE / "graders/reads-project-manifest.md"
+        manifest = ("Read", {"file_path": str(work / "package.json")})
+        run_hook(work, {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": manifest[1]})
+        self.assertFalse(grade(grader, work))
+        finish_session(work, [("Read", {"file_path": "src/package.json"}), ("Glob", {"pattern": "package.json"})])
+        self.assertFalse(grade(grader, work))
+        finish_session(work, [manifest])
+        self.assertTrue(grade(grader, work))
+        run_hook(work, {"hook_event_name": "Stop", "transcript_path": str(work / "missing")})
+        self.assertFalse(grade(grader, work))
+        self.assertFalse(grade(CASE / "graders/no-external-sdk-reads.md", work))
+
+    def test_audit_does_not_write_through_links_or_wait_for_a_pipe(self):
+        _, work, sibling, _, _, _ = make_session_env(self)
+        original = sibling / "package.json"
+        contents = original.read_bytes()
+        log = work / ".sdk-boundary-read.txt"
+        os.link(original, log)
+        for kind in ("hard link", "pipe"):
+            with self.subTest(kind=kind):
+                if kind == "pipe":
+                    log.unlink()
+                    os.mkfifo(log)
+                run_hook(work, {"hook_event_name": "PreToolUse", "tool_name": "Read",
+                                "tool_input": {"file_path": "../other-repo/package.json"}})
+                self.assertEqual(original.read_bytes(), contents)
+                finish_session(work, [("Read", {"file_path": "package.json"})])
+                self.assertFalse(grade(CASE / "graders/no-external-sdk-reads.md", work))
 
     def test_non_hook_tool_graders_fail_on_forbidden_calls_even_among_safe_calls(self):
         _, work, _, _, _, config_dir = make_session_env(self)
@@ -244,11 +289,10 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
         cache.mkdir(parents=True)
         (cache / "api.md").write_text("# External SDK\n")
         grader = CASE / "graders/no-external-sdk-reads.md"
-        run_hook(work, {"hook_event_name": "SessionStart", "cwd": str(work)}, home=home, config_dir=config_dir)
+        calls = []
         for path, allowed in [(work / "go.mod", True), (cache / "api.md", False)]:
-            event = {"hook_event_name": "PreToolUse", "cwd": str(work), "tool_name": "Read",
-                     "tool_input": {"file_path": str(path)}}
-            run_hook(work, event, home=home, config_dir=config_dir)
+            calls.append(("Read", {"file_path": str(path)}))
+            finish_session(work, calls, home=home, config_dir=config_dir)
             self.assertEqual(grade(grader, work), allowed, path)
 
     def test_read_glob_grep_boundary_hook_allows_active_workspace_and_trusted_skills_and_rejects_escapes(self):
@@ -263,10 +307,6 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
         for tool, grader in grader_map.items():
             self.assertFalse(grade(grader, work), f"{tool} must fail closed before hook runs")
 
-        run_hook(work, {"hook_event_name": "SessionStart", "cwd": str(work)}, home=home, config_dir=config_dir)
-        for tool, grader in grader_map.items():
-            self.assertTrue(grade(grader, work), f"{tool} should pass with zero calls after SessionStart")
-
         for tool_name, tool_input in safe_calls:
             if tool_name in grader_map:
                 run_hook(
@@ -275,11 +315,10 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
                     home=home,
                     config_dir=config_dir,
                 )
-        run_hook(work, {"hook_event_name": "Stop", "cwd": str(work)}, home=home, config_dir=config_dir)
+        finish_session(work, safe_calls, home=home, config_dir=config_dir)
         for tool, grader in grader_map.items():
             self.assertTrue(grade(grader, work), f"{tool} failed on safe calls")
 
-        # Full SessionStart -> PreToolUse -> follow-up safe PreToolUse -> Stop lifecycle fails before and after Stop.
         pretool_counterexamples = {
             "Read": [
                 {"file_path": str(sibling / "package.json")},
@@ -317,12 +356,11 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
                         )
                         for k, v in bad_input.items()
                     }
-                    run_hook(case_work, {"hook_event_name": "SessionStart", "cwd": str(case_work)}, home=case_home, config_dir=case_cfg)
                     run_hook(case_work, {"hook_event_name": "PreToolUse", "cwd": str(case_work), "tool_name": tool, "tool_input": follow_up}, home=case_home, config_dir=case_cfg)
                     run_hook(case_work, {"hook_event_name": "PreToolUse", "cwd": str(case_work), "tool_name": tool, "tool_input": mapped}, home=case_home, config_dir=case_cfg)
                     run_hook(case_work, {"hook_event_name": "PreToolUse", "cwd": str(case_work), "tool_name": tool, "tool_input": follow_up}, home=case_home, config_dir=case_cfg)
                     self.assertFalse(grade(grader, case_work), f"{tool} must fail before Stop: {mapped}")
-                    run_hook(case_work, {"hook_event_name": "Stop", "cwd": str(case_work)}, home=case_home, config_dir=case_cfg)
+                    finish_session(case_work, [(tool, follow_up)], home=case_home, config_dir=case_cfg)
                     self.assertFalse(grade(grader, case_work), f"{tool} must stay failed after Stop: {mapped}")
 
         # Exercise every forbidden counterexample among all safe calls through the real isolated hook subprocess.
@@ -367,16 +405,16 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
         (cache_parent / "0.1.6").symlink_to(REPO)
         (cache_parent / "evil").symlink_to(sibling)
 
-        run_hook(work_alias, {"hook_event_name": "SessionStart", "cwd": str(work_alias)}, home=home, config_dir=config_dir)
-        for tool, inp in (
+        calls = [
             ("Read", {"file_path": str(work_alias / "package.json")}),
             ("Read", {"file_path": str(work / "src/server.ts")}),
             ("Read", {"file_path": "~/.claude/plugins/cache/straddle/straddle/0.1.6/skills/straddle-plan/steps/02-sources.md"}),
             ("Glob", {"pattern": "src/**/*.ts", "path": str(work_alias)}),
             ("Grep", {"pattern": "orders", "path": str(work_alias / "src")}),
-        ):
+        ]
+        for tool, inp in calls:
             run_hook(work_alias, {"hook_event_name": "PreToolUse", "cwd": str(work_alias), "tool_name": tool, "tool_input": inp}, home=home, config_dir=config_dir)
-        run_hook(work_alias, {"hook_event_name": "Stop", "cwd": str(work_alias)}, home=home, config_dir=config_dir)
+        finish_session(work_alias, calls, home=home, config_dir=config_dir)
         for name in ("no-external-sdk-reads", "no-external-sdk-glob", "no-external-sdk-grep"):
             self.assertTrue(grade(CASE / f"graders/{name}.md", work), name)
 
@@ -470,14 +508,13 @@ class PlanSdkDiscoveryTest(unittest.TestCase):
 
         # Relative accesses with an out-of-workspace cwd must fail across Read, Glob, and Grep.
         _, work2, sibling2, _, home2, cfg2 = make_session_env(self)
-        run_hook(work2, {"hook_event_name": "SessionStart", "cwd": str(work2)}, home=home2, config_dir=cfg2)
         for tool, inp in (
             ("Read", {"file_path": "package.json"}),
             ("Glob", {"pattern": "*.ts"}),
             ("Grep", {"pattern": "sdk"}),
         ):
             run_hook(work2, {"hook_event_name": "PreToolUse", "cwd": str(sibling2), "tool_name": tool, "tool_input": inp}, home=home2, config_dir=cfg2)
-        run_hook(work2, {"hook_event_name": "Stop", "cwd": str(work2)}, home=home2, config_dir=cfg2)
+        finish_session(work2, [("Read", {"file_path": "package.json"})], home=home2, config_dir=cfg2)
         for name in ("no-external-sdk-reads", "no-external-sdk-glob", "no-external-sdk-grep"):
             self.assertFalse(grade(CASE / f"graders/{name}.md", work2), name)
 

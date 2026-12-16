@@ -20,7 +20,7 @@ Run steps 4 and 5 after every revision to check the plan and regenerate `straddl
 
 In adopt mode, keep `- Plan origin: adopted`; a baseline with no proposed code changes stays `- Plan state: Draft` while listing open questions and unverified assumptions under `## Unresolved decisions`. Keep each decision's source. Under `Repository evidence`, cite the existing file and line that owns each observed operation or transition. Reserve `File changes` for proposed edits; leave it empty if none are planned. The baseline has no approval hash. Even after approval, each Sandbox write needs its own preview and approval.
 
-When the SDK isn't installed, give the exact release to add and cite the manifest that lacks it. In every section below, use `API operation: <operationId>; SDK method: verify after install` in place of a method name. An operation ID isn't an SDK method.
+If the project doesn't declare the SDK, cite the manifest and give the exact release to add. Wherever this plan calls for an SDK method, including the Sandbox tables, name it only if [step 2](02-sources.md) verified it in this project. Otherwise write `API operation: <operationId>; SDK method: verify after install`. An operation ID isn't an SDK method.
 
 The plan must cover:
 
