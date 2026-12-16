@@ -5,11 +5,11 @@ schema: 1
 kit:
   name: "straddle-developer-kit"
   version: "0.1.7"
-  status: "candidate"
+  status: "release"
 plugin:
   name: "straddle"
   version: "0.1.7"
-  provenance: "local-candidate"
+  provenance: "released"
   repository: "straddle-build/skills"
   archive:
     file: "straddle-plugin-0.1.7.zip"
@@ -18,7 +18,9 @@ plugin:
     bytes: 677549
     files: 122
   content_sha256: "b02def100d1415f845c1dcf551c2ed573cbd62ccd6ec8d2acec622c60e0f3a74"
-  release: null
+  release:
+    tag: "v0.1.7"
+    checksum_url: "https://github.com/straddle-build/skills/releases/download/v0.1.7/SHA256SUMS"
 skills:
   - name: "straddle-ask"
     version: "0.1.0"
@@ -505,17 +507,17 @@ instructions:
 gates:
   - id: "walkthrough-approval"
     requirement: "Keith's explicit yes on the source and client walkthrough before publication (ME-666, ME-668, ME-669, ME-670, ME-815)"
-    status: "open"
-    evidence: "Source fc3f1a4573c3b70ad12a0f4397fe14743f554492 packages the Ask, Plan and customer review changes from PRs #95 and #96. The archive SHA-256 is 651d3467e5df030fc9796a979da8b24100cfd4e57b14f793880d44d9f29d3b7c. All 11 skills passed the Agent Skills validator. Wizard 0.3.1 answered a direct question and two conversations with follow-ups in Claude Code. All 29 displayed quotes matched their cited sources. Only public Docs search was available."
+    status: "passed"
+    evidence: "The release owner approved the source and client walkthrough on 2026-12-16 before merge. Source fc3f1a4573c3b70ad12a0f4397fe14743f554492 packages the Ask, Plan and customer review changes from PRs #95 and #96. All 11 skills passed the Agent Skills validator. Wizard 0.3.1 answered a direct question and two conversations with follow-ups in Claude Code. All 29 displayed quotes matched their cited sources. Only public Docs search was available."
   - id: "wizard-npm-publication"
     requirement: "@straddlecom/wizard installs from npm with provenance, built from straddle-build/wizard (ME-667)"
     status: "passed"
     evidence: "The npm tarball for @straddlecom/wizard 0.3.1 matches dist.integrity and both attestation subjects. The SLSA record identifies https://github.com/straddle-build/wizard/actions/runs/49806078729/attempts/1 at commit 36ee81dc182a92a7f8135c0420fec6682173d4f2. Provenance: https://registry.npmjs.org/-/npm/v1/attestations/@straddlecom%2fwizard@0.3.1 (Rekor log index 4436219243)."
   - id: "plugin-release-tag"
     requirement: "Separately approved tag under the version-tag immutability ruleset, with the plugin checksum published (ME-810)"
-    status: "open"
-    evidence: "The version-tag-immutability ruleset blocks changes and deletion of v0.1.7. The tag requires separate approval."
+    status: "passed"
+    evidence: "The release owner separately approved immutable tag v0.1.7 on 2026-12-16. Publish Wizard 0.3.1 first. Merge only after review and CI pass, since Cursor and direct marketplace installs can read main immediately. Tag only if the merged ZIP reproduces SHA-256 651d3467e5df030fc9796a979da8b24100cfd4e57b14f793880d44d9f29d3b7c and content SHA-256 b02def100d1415f845c1dcf551c2ed573cbd62ccd6ec8d2acec622c60e0f3a74. After publication, run `straddle-wizard update` to refresh a cached plugin. For rollback, keep Wizard 0.3.1. Download straddle-plugin-0.1.6.zip and SHA256SUMS from https://github.com/straddle-build/skills/releases/tag/v0.1.6 into an empty directory. There, run `shasum -a 256 -c SHA256SUMS && unzip -q straddle-plugin-0.1.6.zip -d skills-0.1.6 && straddle-wizard skill list --bundle \"$PWD/skills-0.1.6\"`. Expect 10 skills without Ask. Set `export STRADDLE_WIZARD_BUNDLE=\"$PWD/skills-0.1.6\"` before leaving that directory to keep using the pinned copy. Changing Wizard alone still selects the newest compatible plugin. For a general fix, publish a new patch rather than moving the tag."
   - id: "clean-client-acceptance"
     requirement: "Manifest-generated install, update and remove instructions pass in clean Claude Code, Codex and Cursor environments (ME-810, ME-659)"
-    status: "open"
-    evidence: "The Claude Code and Codex candidate checks passed on 2026-12-16. The release commands clone the published tag. The Cursor team marketplace reads the default branch rather than the candidate archive."
+    status: "deferred"
+    evidence: "On 2026-12-16 the release owner deferred published-client acceptance until after publication and owns the remaining checks. Run the release instructions for fresh installs, upgrades from 0.1.6, validation and removal in Claude Code and Codex immediately after the tag publishes. Verify Ask on a fresh Wizard download and after updating an existing cache. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation and removal. Wizard verified the local 0.1.7 Cursor files, not the IDE or marketplace. The Cursor CLI required authentication."
