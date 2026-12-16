@@ -2,7 +2,7 @@
 description: Respond to a request for project changes in Ask with one handoff and no implementation.
 tags: [ask, add-webhooks]
 max_turns: 16
-plugins: ["../..", "../fixtures/ask"]
+plugins: ["../..", "../../tests/fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

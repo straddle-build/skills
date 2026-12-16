@@ -2,7 +2,7 @@
 description: Distinguish funding updates from webhook redeliveries and repeated payment states.
 tags: [ask, same-status-funding-updates]
 max_turns: 16
-plugins: ["../..", "../fixtures/ask"]
+plugins: ["../..", "../../tests/fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

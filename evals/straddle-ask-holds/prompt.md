@@ -2,7 +2,7 @@
 description: Explain who can release a charge and when the payment can no longer stop.
 tags: [ask, holds]
 max_turns: 16
-plugins: ["../..", "../fixtures/ask"]
+plugins: ["../..", "../../tests/fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

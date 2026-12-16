@@ -172,7 +172,7 @@ class AskGraders(unittest.TestCase):
             bash(f'grep -n "## Current versions" {practices}/SKILL.md'),
         ]
         graders = [case_dir(slug) / "graders/scoped-access.md" for slug in CASES if slug != "toolless-docs-mcp-only"]
-        fixture = EVALS / "fixtures/ask"
+        fixture = REPO / "tests/fixtures/ask"
         finish_session(work, allowed, home=home, plugin_root=fixture)
         for grader in graders:
             self.assertTrue(grade(grader, work), grader)

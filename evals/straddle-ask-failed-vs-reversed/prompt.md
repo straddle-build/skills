@@ -2,7 +2,7 @@
 description: Explain the funding threshold for charge returns and the payout exception.
 tags: [ask, failed-vs-reversed]
 max_turns: 16
-plugins: ["../..", "../fixtures/ask"]
+plugins: ["../..", "../../tests/fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

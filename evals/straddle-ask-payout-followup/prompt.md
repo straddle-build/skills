@@ -2,7 +2,7 @@
 description: Apply the earlier hold answer to payouts and explain a return after paid.
 tags: [ask, payout-followup]
 max_turns: 16
-plugins: ["../..", "../fixtures/ask"]
+plugins: ["../..", "../../tests/fixtures/ask"]
 allowed_tools: [Read, Skill]
 ---
 

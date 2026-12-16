@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -I -S \"${CLAUDE_PLUGIN_ROOT}/../../check_access.py\" ask"
+            "command": "/usr/bin/python3 -I -S \"${CLAUDE_PLUGIN_ROOT}/../../../evals/check_access.py\" ask"
           }
         ]
       }
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -I -S \"${CLAUDE_PLUGIN_ROOT}/../../check_access.py\" ask"
+            "command": "/usr/bin/python3 -I -S \"${CLAUDE_PLUGIN_ROOT}/../../../evals/check_access.py\" ask"
           }
         ]
       }
