@@ -22,7 +22,7 @@ Responses mask `compliance_profile`. `getUnmaskedCustomer` returns it unmasked, 
 | Status | Meaning |
 | --- | --- |
 | `pending` | Checks are running. |
-| `review` | The checks need a decision. |
+| `review` | The checks need a decision. The customer can pay, and Straddle holds the payments until the decision. |
 | `verified` | Passed. The customer can transact. |
 | `rejected` | Failed. The customer can't transact. |
 | `inactive` | Deactivated. |
@@ -43,9 +43,11 @@ Identity codes are not ACH return codes. R-codes from identity checks, such as R
 
 ## What your app must handle
 
-- Wait for `verified` before you create paykeys or payments for the customer. Straddle's docs say payments for a customer or paykey under review can be held with `risk_review`. The wait governs every alternative you suggest too: no bank link or paykey and no payment of any size, such as a capped first payment, until the customer is `verified`.
+- Don't stop checkout because a customer is in `review`, and don't treat `review` as `verified`. A `review` customer can link a bank account and pay. Straddle's docs say it holds each of that customer's payments `on_hold` with `source` `watchtower` and `reason` `risk_review` until the review is decided. A held payment isn't `paid`, and the hold is Straddle's, not yours to release: show it as under review and fulfill on the status your app already fulfills on ([charges.md](charges.md#states-and-transitions)). Ask about fulfillment only when the app fulfills before `paid`.
+- Review relaxes nothing else. A payment still needs the customer's consent ([ach-timing-and-consent.md](ach-timing-and-consent.md)) and an `active` paykey ([bridge-and-paykeys.md](bridge-and-paykeys.md)). Create no paykey or payment for a customer who is `pending`, `rejected`, or `inactive`.
+- Holding checkout until `verified` is a stricter policy a merchant can choose, not a Straddle requirement. Don't recommend it or ask whether `review` customers may pay. If the developer chooses it, record it as their policy.
 - Decide who reviews. If your team decides, build a queue for `review` customers. Show the reason from each check whose `decision` isn't `accept`, including `reputation`, `network_alerts`, and `watch_list`, not only the breakdown modules: its R-codes with their `messages` text, and watchlist matches. Show module decisions and scores as context. I-codes are insights, not reasons, so don't list them as why the customer is in review. Record who decided and why before calling `setCustomerVerificationDecision`, which works only while the customer's `status` is `review` (above).
-- On `rejected`, don't create paykeys or payments, and show the customer a neutral message, never the scores or codes.
+- On `rejected`, don't create paykeys or payments, and show the customer a neutral message, never the scores or codes. Follow each payment held during the review to the outcome its events report.
 - For businesses, collect the KYB fields and representatives up front, and expect more modules in the breakdown.
 - Keep PII server-side: send `dob`, `ssn`, and `ein` from your backend, never log them, and don't store them unless you must. Use unmasked reads only when a person needs them, and keep their output out of logs.
 - Keep one customer per real buyer, keyed by your app's own ID for that buyer: a login, an account, or a guest record your app finds again when the same buyer comes back. Set the customer's `external_id` to that ID when you create it, store the customer `id` against the buyer, and reuse that customer when the buyer pays again. To find a customer whose `id` you didn't store, use `listCustomers` filtered by `external_id`.
@@ -53,5 +55,5 @@ Identity codes are not ACH return codes. R-codes from identity checks, such as R
 
 ## Events and Sandbox outcomes
 
-- `customer.created.v1` on create, with the initial status. `customer.event.v1` on every later change, including review decisions and refreshed reviews ([webhooks.md](webhooks.md)).
+- `customer.created.v1` on create, with the initial status. `customer.event.v1` on every later change, including review decisions and refreshed reviews ([webhooks.md](webhooks.md)). A payment held for the review reports its release or its end in `charge.event.v1` or `payout.event.v1`.
 - Sandbox: set `config.sandbox_outcome` on the create to `standard`, `verified`, `review`, or `rejected`. Observed in Sandbox: `verified`, `review`, and `rejected` were set in the create response (`config.processing_method` `inline`). `standard` ran the real checks and returned `review` for a synthetic test identity, because the reputation module decided `review`. A decision then moved `review` to `verified` or `rejected`. See [sandbox-outcomes.md](sandbox-outcomes.md).
