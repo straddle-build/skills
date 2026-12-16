@@ -15,9 +15,12 @@ Money moves the other way from a charge. Straddle withdraws the payout's funds f
 Payouts use the same status values as charges: `created` → `scheduled` → `pending` → `paid`, with `on_hold`, `cancelled`, `failed`, and `reversed`. For holds, cancels, edits, and resubmits, the table in [charges.md](charges.md#states-and-transitions) applies, with the payout operations:
 
 - `updatePayout` changes `amount`, `description`, `payment_date`, or `metadata` while the payout is `created` or `on_hold`. Straddle's docs also list `scheduled`; the contract doesn't, so don't rely on it.
-- `holdPayout` needs `created` or `scheduled`. Straddle's API reference also lists `on_hold`, while the guide and contract restrict it to `created` or `scheduled`, so don't rely on holding an `on_hold` payout. `releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
+- The API reference lists `created`, `scheduled`, and `on_hold` for `holdPayout`. The payouts guide and contract list only `created` and `scheduled`. Don't rely on holding a payout that's already `on_hold`.
+- `releasePayout` moves `on_hold` back to `created`. `cancelPayout` needs `created`, `scheduled`, or `on_hold`.
 - `resubmitPayout` creates a new payout from a `failed`, `reversed`, or `cancelled` one.
 - After `pending`, nothing stops it.
+
+For payout holds and releases, the API reference lists PUT, but the payouts guide shows POST. Check the method for your API version before sending a request.
 
 Returns work differently from charges. A payout that the receiving bank returns moves to `failed`, with the return code in `status_details`, even after it reached `paid`. For a payout, `paid` means it reached its effective date, not that the receiving bank accepted the funds. Straddle's payment statuses guide applies the `failed` and `reversed` split to charges only, although the contract's payout status list also has `reversed`. The common credit returns are R02 (`closed_bank_account`), R03 and R04 (`invalid_bank_account`), and R23 (`payout_refused`: the receiver refused the credit). `status_details` and `status_history` work as they do for charges.
 
