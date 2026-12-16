@@ -1,5 +1,7 @@
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -7,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SESSION_STATE = ROOT / "skills/straddle-payment-review/scripts/session-state"
+NODE_STATE = ["node", str(SESSION_STATE.with_suffix(".mjs"))]
 SCAFFOLD = ROOT / "tests/fixtures/payment-review-session/scaffold.sh"
 IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -20,12 +23,12 @@ class SessionStateFromTheEvalScaffold(unittest.TestCase):
     """The session fixture scaffold snapshots the start state; compare reports what the session changed."""
 
     def setUp(self):
-        self.repo = Path(tempfile.mkdtemp())
+        self.repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
         run(["bash", str(SCAFFOLD)], self.repo)
         self.snapshot = json.loads((self.repo / ".straddle-wizard/session-baseline.json").read_text())["snapshot"]
 
     def compare(self):
-        return run([str(SESSION_STATE), "compare", self.snapshot], self.repo, check=False)
+        return run([*NODE_STATE, "compare", self.snapshot], self.repo, check=False)
 
     def changes(self):
         return self.compare().stdout.splitlines()[1:]
@@ -105,11 +108,115 @@ class ExactBytesAndUnsupportedState(unittest.TestCase):
     """Paths and symlink targets compare byte for byte; state the script can't fingerprint fails closed."""
 
     def setUp(self):
-        self.repo = Path(tempfile.mkdtemp())
+        self.repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
         run(["git", "init", "-q"], self.repo)
 
     def state(self, *args):
-        return run([str(SESSION_STATE), *args], self.repo, check=False)
+        return run([*NODE_STATE, *args], self.repo, check=False)
+
+    def test_empty_repository_needs_only_node_and_git(self):
+        tools = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name in ("node", "git"):
+            (tools / name).symlink_to(shutil.which(name))
+        env = {"PATH": str(tools)}
+        snapshot = run([*NODE_STATE, "snapshot"], self.repo, env=env).stdout.strip()
+        result = run([*NODE_STATE, "compare", snapshot], self.repo, env=env)
+        self.assertEqual(result.stdout, "code-hash " + hashlib.sha256(b"\n").hexdigest() + "\n")
+        self.assertEqual(run([str(SESSION_STATE), "compare", snapshot], self.repo).stdout, result.stdout)
+
+    def test_ignores_dependency_and_build_directories_but_not_files_with_the_same_names(self):
+        skipped = ("node_modules", "dist", "build", ".next", "vendor", "target", ".venv", "venv", "__pycache__",
+                   "bin", "obj", "coverage", ".turbo", ".cache", ".direnv", ".pnpm-store", ".yarn")
+        for directory in skipped:
+            path = self.repo / "app" / directory / "generated.ts"
+            path.parent.mkdir(parents=True)
+            path.write_text("generated\n")
+        (self.repo / "build").write_text("source\n")
+        (self.repo / "app/env").mkdir()
+        (self.repo / "app/env/pyvenv.cfg").touch()
+        (self.repo / "app/env/z.py").touch()
+        (self.repo / "app/env/lib.py").write_text("pass\n")
+        (self.repo / "env").mkdir()
+        (self.repo / "env/config.ts").write_text("settings\n")
+        run(["git", "add", "-f", "app"], self.repo)
+        run(["git", "commit", "-qm", "before exclusions"], self.repo)
+        run(["git", "init", "-q", "vendor/pay"], self.repo)
+        snapshot = self.state("snapshot").stdout.strip()
+        stored = run(["git", "ls-tree", "-r", "--name-only", snapshot], self.repo).stdout.splitlines()
+        self.assertEqual(stored, ["build", "env/config.ts"])
+        baseline = self.state("compare", snapshot).stdout
+        (self.repo / "app/env/lib.py").write_text("changed\n")
+        (self.repo / "app/dist/generated.ts").write_text("changed\n")
+        self.assertEqual(self.state("compare", snapshot).stdout, baseline)
+        shutil.rmtree(self.repo / "app/env")
+        self.assertEqual(self.state("compare", "HEAD").stdout.splitlines()[1:], ["added build", "added env/config.ts"])
+        (self.repo / "env/pyvenv.cfg").touch()
+        self.assertEqual(self.state("compare", snapshot).stdout.splitlines()[1:], [])
+
+    def test_a_symlink_is_not_a_virtual_environment_marker(self):
+        (self.repo / "env").mkdir()
+        (self.repo / "env/config.ts").touch()
+        (self.repo / "settings").touch()
+        (self.repo / "env/pyvenv.cfg").symlink_to("../settings")
+        snapshot = run([*NODE_STATE, "snapshot"], self.repo).stdout.strip()
+        stored = run(["git", "ls-tree", "-r", "--name-only", snapshot], self.repo).stdout.splitlines()
+        self.assertEqual(stored, ["env/config.ts", "env/pyvenv.cfg", "settings"])
+        (self.repo / "env/config.ts").write_text("changed\n")
+        self.assertEqual(run([*NODE_STATE, "compare", snapshot], self.repo).stdout.splitlines()[1:], ["modified env/config.ts"])
+
+    def test_compare_is_read_only_and_uses_utf8_path_order(self):
+        (self.repo / "\ue000").write_text("before\n")
+        (self.repo / "gone").touch()
+        run(["git", "add", "gone"], self.repo)
+        index = self.repo / ".git/index"
+        original = index.read_bytes()
+        snapshot = self.state("snapshot").stdout.strip()
+        self.assertEqual(index.read_bytes(), original)
+        (self.repo / "gone").unlink()
+        (self.repo / "\ue000").write_text("changed\n")
+        (self.repo / "\U00010000").write_text("new\n")
+        objects = run(["git", "count-objects", "-v"], self.repo).stdout
+        self.assertEqual(self.state("compare", snapshot).stdout.splitlines()[1:],
+                         ["deleted gone", "modified \ue000", "added \U00010000"])
+        self.assertEqual(run(["git", "count-objects", "-v"], self.repo).stdout, objects)
+        self.assertEqual(index.read_bytes(), original)
+
+    def test_refuses_unsafe_or_invalid_exclusions(self):
+        wizard = self.repo / ".straddle-wizard"
+        exclude = wizard / "payment-review-exclude"
+        wizard.symlink_to(self.repo)
+        self.assert_refused("regular file")
+        wizard.unlink()
+        wizard.mkdir()
+        exclude.symlink_to(self.repo / "missing")
+        self.assert_refused("regular file")
+        exclude.unlink()
+        exclude.write_bytes(b"private\r\n")
+        self.assert_refused("carriage return")
+        exclude.write_text("[\n")
+        self.assert_refused("payment-review-exclude")
+
+    def assert_refused(self, reason):
+        result = self.state("snapshot")
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn(reason, result.stderr)
+
+    @unittest.skipUnless(os.name == "posix" and os.uname().sysname == "Linux", "requires arbitrary filename bytes")
+    def test_invalid_utf8_cannot_alias_another_file(self):
+        (self.repo / "a").touch()
+        (self.repo / "\ufffd").write_text("different file\n")
+        with open(os.fsencode(self.repo) + b"/\xff", "wb") as invalid:
+            invalid.write(b"invalid path\n")
+        objects = run(["git", "count-objects", "-v"], self.repo).stdout
+        self.assert_refused("utf-8")
+        self.assertEqual(run(["git", "count-objects", "-v"], self.repo).stdout, objects)
+
+    def test_validates_all_paths_before_storing_symlink_targets(self):
+        (self.repo / "a").symlink_to("outside")
+        (self.repo / "z\nbad").touch()
+        objects = run(["git", "count-objects", "-v"], self.repo).stdout
+        self.assert_refused("unsupported path")
+        self.assertEqual(run(["git", "count-objects", "-v"], self.repo).stdout, objects)
 
     def test_whitespace_paths_and_symlink_newlines_survive_the_round_trip(self):
         for name in ("trailing ", " lead", "tab\tname"):
@@ -125,18 +232,25 @@ class ExactBytesAndUnsupportedState(unittest.TestCase):
     def test_nested_repository_fails_closed(self):
         (self.repo / "app.ts").write_text("x\n")
         snapshot = self.state("snapshot").stdout.strip()
-        run(["git", "init", "-q", "vendor/pay"], self.repo)
-        (self.repo / "vendor/pay/charge.ts").write_text("charge(req.body.amount)\n")
+        run(["git", "init", "-q", "packages/pay"], self.repo)
+        (self.repo / "packages/pay/charge.ts").write_text("charge(req.body.amount)\n")
         nested = self.state("compare", snapshot)
         self.assertEqual((nested.returncode, nested.stdout), (1, ""))
-        self.assertIn("vendor/pay", nested.stderr)
+        self.assertIn("submodule or nested repository at packages/pay/", nested.stderr)
+        run(["git", "update-index", "--add", "--cacheinfo", f"160000,{snapshot},vendor"], self.repo)
+        shutil.rmtree(self.repo / "packages")
+        self.assertEqual(run([*NODE_STATE, "compare", snapshot], self.repo).stdout.splitlines()[1:], [])
+        run(["git", "update-index", "--add", "--cacheinfo", f"160000,{snapshot},packages/pay"], self.repo)
+        self.assert_refused("submodule or nested repository at packages/pay")
+        (self.repo / "packages/pay").mkdir(parents=True)
+        self.assert_refused("submodule or nested repository at packages/pay")
 
     def test_a_selected_directory_git_would_misread_is_refused_before_anything_is_stored(self):
         # Each case: the selected directory, its file, and the root file Git reads instead if the path isn't checked.
         cases = (("outside\napp", "f.ts", "outside"), ('"o', 'x"', "o/x"), ("app\r", "f.ts", None), ("apps/shop", '"foo"', None))
         for directory, name, misread in cases:
             with self.subTest(directory=directory):
-                repo = Path(tempfile.mkdtemp())
+                repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
                 run(["git", "init", "-q"], repo)
                 (repo / directory).mkdir(parents=True)
                 (repo / directory / name).write_text("zqsentinel inside\n")
@@ -173,10 +287,10 @@ class ExactBytesAndUnsupportedState(unittest.TestCase):
         self.assertEqual(run(["git", "ls-tree", "-r", "--name-only", spaced], self.repo).stdout.splitlines(), ["pay.ts"])
 
     def test_a_symlinked_parent_directory_is_never_read_through(self):
-        outside = Path(tempfile.mkdtemp())
+        outside = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for target in (outside, self.repo / ".secrets"):
             with self.subTest(target=target.name):
-                repo = Path(tempfile.mkdtemp())
+                repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
                 run(["git", "init", "-q"], repo)
                 (repo / "src").mkdir()
                 (repo / "src/pay.ts").write_text("tracked public bytes\n")
@@ -213,6 +327,9 @@ class ExactBytesAndUnsupportedState(unittest.TestCase):
         for name in names:
             (self.repo / name).write_text("zqsentinel after\n")
         self.assertEqual(sorted(self.state("compare", snapshot).stdout.splitlines()[1:]), sorted(f"modified {n}" for n in kept))
+
+    def test_legacy_wrapper_refuses_an_invalid_node_even_without_exclusions(self):
+        snapshot = self.state("snapshot").stdout.strip()
         without_node = run([str(SESSION_STATE), "compare", snapshot], self.repo, check=False, env={"STRADDLE_NODE": "/nonexistent/node"})
         self.assertEqual((without_node.returncode, without_node.stdout), (1, ""))
         self.assertIn("Node.js", without_node.stderr)
@@ -222,7 +339,7 @@ class ConfiguredGitCommandsNeverRun(unittest.TestCase):
     """A repository whose config names filter, textconv, fsmonitor, pager, signing, and hook commands."""
 
     def test_snapshot_and_compare_run_none_of_them(self):
-        repo = Path(tempfile.mkdtemp())
+        repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
         run(["git", "init", "-q"], repo)
         run(["git", "commit", "-q", "--allow-empty", "-m", "start"], repo)
         (repo / ".gitattributes").write_text("*.ts filter=smoke diff=smoke\n")
