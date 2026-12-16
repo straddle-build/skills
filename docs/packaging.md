@@ -265,11 +265,13 @@ The plan template includes Lifecycle handling and draws Verification rows from t
 
 The transcripts also hold every skill file Plan loaded or read, as it was then: `SKILL.md` (the skill load message), `steps/01-decisions.md`, and `references/interview.md`. A change to any of them updates that message or tool result in each resumed case's `history.jsonl`. `straddle-plan-interview-missing-reference` links nothing, deletes the harness's own plugin copy under the run's config directory, and writes a project `.claude/settings.json` that denies reading any `skills/straddle-best-practices/` or `skills/straddle-plan/` path, so every copy of a reference is unreadable. Its `no-reference-content` grader fails a run whose trace shows any successful access to a reference: a Read of one at any offset, or a Grep or Glob whose results name one. That tells "couldn't read" from "read a copy".
 
-### Wizard Companion for Plan (ME-2258, ME-2259)
+### Wizard Companion for Plan (ME-2258, ME-2259, ME-2266)
 
-Wizard detects Companion support by the presence of [companion.md](../skills/straddle-plan/references/companion.md). Plan loads it only when a developer asks to connect in Claude Code or Codex. A Wizard handoff doesn't connect the panes.
+Wizard detects Companion support by the presence of [companion.md](../skills/straddle-plan/references/companion.md). Plan loads it only when a developer asks to connect in Claude Code, Codex, or Oh My Pi (OMP). A Wizard handoff doesn't connect the panes. Earlier plugin releases support only the clients listed in their own `companion.md`.
 
 Claude Code receives answers through `Monitor` or a background `straddle-wizard companion receive <runId> --client claude --once` command. On macOS and Linux, Codex CLI needs permission to run Companion commands outside the sandbox. Wizard uses `codex queue` to wake the original thread. Without permission, Plan continues in chat.
+
+On macOS and Linux, OMP 19.4.9 uses an async `bash` receiver with a `notify` regex to wake the session without replacing a draft prompt. When the developer declines or disconnects, OMP replays earlier output. Plan handles the decline or disconnect first and ignores selections it already processed.
 
 Developers can compare payment flows from their own repository and answer in either pane. Chat corrections take precedence. If the pane closes, Plan resumes the same question in chat. Only the developer can approve the plan in chat. Wizard verifies the saved approval hash before showing **Approved**.
 

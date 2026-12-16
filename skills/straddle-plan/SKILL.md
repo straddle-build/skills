@@ -21,7 +21,7 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - A correction or invalid approval voids the old approval immediately. Before revising the plan or asking a question, clear the recorded approval and replace any Approved view as [step 1](steps/01-decisions.md#before-asking-anything) directs. Repeat steps 3 to 5 after settling changes. Opening the view or confirming interview answers authorizes nothing.
 - No remote writes. Plan never creates, deletes, unmasks, or reveals anything, and never runs a bootstrap. It may read the Docs MCP and the installed SDK source.
 - Plan finds the facts in the repository, the installed SDK, and the references before asking for decisions. It doesn't pick the integration type, SDK, or notification path for the developer.
-- Never launch Wizard automatically or start a second agent. Only when the developer explicitly asks for Wizard Companion in Claude Code or Codex, follow [references/companion.md](references/companion.md) and disclose what the panes share before opening one. When invoked directly, stop after approval unless the developer asks to continue.
+- Never launch Wizard automatically or start a second agent. Only when the developer explicitly asks for Wizard Companion in Claude Code, Codex, or OMP, follow [references/companion.md](references/companion.md) and disclose what the panes share before opening one. When invoked directly, stop after approval unless the developer asks to continue.
 - Do not read `.env*`, credential stores, or private keys.
 
 ## Steps
