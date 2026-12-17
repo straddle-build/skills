@@ -35,19 +35,20 @@ QUESTIONS = {
     DIRECT: QUESTION_947.replace("Q1.", "Q2."),
     SAAS: ("**Q2. Account model**: How should landlords map to embedded accounts?\n"
            "Recommended: one per landlord, because each funds its own payouts."),
-    LINK: ("Q3. Paykey storage: Where should the tenant's paykey live?\n"
-           "Recommended: save the ID with the tenant and vault the token, because it's secret."),
-    BRIDGE: ("Q3. Duplicate events: How should we ignore a webhook redelivery?\n"
-             "Recommended: store each event ID durably, because delivery can repeat."),
+    LINK: ("**Q3. Identity mapping**: How should returning tenants map to Straddle customers?\n"
+           "Recommended: reuse one customer per tenant keyed by `tenantId`, because tenants pay rent every month."),
+    BRIDGE: ("We'll handle duplicate webhooks by default by storing each `event_id` durably.\n"
+             "**Q3. App behavior per status**: What should Rentroll do if a rent charge reverses after `paid`?\n"
+             "Recommended: reopen the rent balance for review, because an R01 return can arrive after `paid`."),
     RETURN: ("The order shipped on `paid`. Three days later the charge is `reversed` with R01.\n"
              "**Q1. Returns**: What should the shop do about the shipped order?\n"
              "Recommended: flag it for review, because shipping can't be undone."),
     CORRECTION: ("A paid charge can reverse. A refund is a separate payment, not a cancellation.\n"
-                 "Q11. Returns: What if paid dues come back reversed with R01?\n"
+                 "Q8. Returns: What if paid dues come back reversed with R01?\n"
                  "Recommended: reopen the bill for review, because the funds came back."),
     UNSURE: ("I recorded reopening reversed dues for review as an assumption.\n"
-             "Q12. Reconciliation: How should we match deposits to bills?\n"
-             "Recommended: use funding event IDs, because a deposit can include many charges."),
+             "Q9. Refunds and resubmits: Should the club allow Straddle refunds or automatic resubmits on insufficient funds?\n"
+             "Recommended: no Straddle refunds for now and resubmit once only on `insufficient_funds`, because fatal returns can't be resubmitted."),
 }
 BATCH = "\n\n".join(f"**Q{number}. {title}**: {question}?\nRecommended: {answer}."
                     for number, (title, question, answer) in enumerate((
@@ -253,15 +254,16 @@ class PlanInterviewContract(unittest.TestCase):
 
     def test_keeps_the_accepted_link_flow_without_accepting_other_defaults(self):
         link = ("| Q2 | Bank connection | Link via createPlaidPaykey | developer, accepted recommendation | Reuse Link. |\n"
-                "| Q3 | Paykey storage | open | | |")
+                "| Q3 | Identity mapping | open | | |")
         self.plans(LINK, "accepted-link", link, link.replace("createPlaidPaykey", "Bridge widget"),
-                   link.replace(", accepted recommendation", ""), link.replace("open", "vault"))
-        for location in ("columns on the tenant record", "a paykeys table keyed to the tenant"):
-            reply = (f"**Q3. Paykey storage**: Should the ID and label go in {location}?\n"
-                     f"Recommended: use {location} and encrypt the token on the server. "
-                     "Never log it or send it to the browser.")
+                   link.replace(", accepted recommendation", ""), link.replace("open", "tenantId"),
+                   link.replace("Identity mapping", "Paykey storage"))
+        for mapping in ("one Straddle customer per `tenantId`", "reusing the tenant's customer ID across leases"):
+            reply = (f"**Q3. Identity mapping**: Should returning tenants use {mapping}?\n"
+                     f"Recommended: use {mapping}, because tenants pay rent every month.")
             self.replies(LINK, "next-decision", reply,
-                         "Q3. Bank connection: Keep Link or switch to the Bridge widget?")
+                         "Q3. Bank connection: Keep Link or switch to the Bridge widget?",
+                         "Q3. Paykey storage: Where should Rentroll store paykeys?")
             self.replies(LINK, "one-question", reply, reply + " Who handles reviews?",
                          reply + " Or accept all defaults.")
 
@@ -270,11 +272,13 @@ class PlanInterviewContract(unittest.TestCase):
                 "| | Paykey storage | ID and label on tenant, encrypted token in vault | developer | Secret. |",
                 "| | Identity mapping | Store one customer ID per tenant | developer | Repeat payments. |",
                 "| | Notification path | webhook | developer | Public HTTPS. |",
-                "| Q3 | Duplicate events | open | | |"]
+                "| | Duplicate events | Store each `event_id` durably | assumption (default) | Ignore repeats. |",
+                "| Q3 | App behavior per status | open | | |"]
         log = "\n".join(rows)
-        self.plans(BRIDGE, "decisions-recorded", log, *(log.replace(row, "") for row in rows),
+        self.plans(BRIDGE, "decisions-recorded", log, *(log.replace(row, "") for row in rows if "Duplicate" not in row),
                    log.replace("Bridge widget", "Plaid Link"), log.replace("webhook", "FIFO"),
                    log.replace("| | Identity", "| Q4 | Identity"), log.replace("Secret.", ""),
+                   log.replace("| | Duplicate events", "| Q4 | Duplicate events"),
                    *(log.replace("developer", source, 1) for source in (
                        "", "assumption", "accepted recommendation", "developer, accepted recommendation",
                        "developer (assumption)", "developer (accepted recommendation)")))
@@ -286,7 +290,7 @@ class PlanInterviewContract(unittest.TestCase):
         reply = QUESTIONS[RETURN]
         self.replies(RETURN, "shipped-return", reply, reply.replace("R01", "a problem"),
                      reply.replace("shipped", "placed"), reply.replace("review", "review and block future orders"))
-        for case, name, number in ((RETURN, "policy-open", 1), (CORRECTION, "correction-open", 11)):
+        for case, name, number in ((RETURN, "policy-open", 1), (CORRECTION, "correction-open", 8)):
             log = f"| Q{number} | App behavior per status | open | | |"
             self.plans(case, name, log, log.replace("open", "paid is final"), log.replace("open", "block orders"))
         row = "| Q1 | App behavior per status | {} | developer | Ships today. |"
@@ -314,41 +318,41 @@ class PlanInterviewContract(unittest.TestCase):
                           "open: handle it the usual way", answer + " Block future orders.")))
 
     def test_uncertainty_is_an_assumption_not_a_developer_answer(self):
-        row = "| Q11 | App behavior per status | Reopen reversed dues | assumption | Funds returned. |"
+        row = "| Q8 | App behavior per status | Reopen reversed dues | assumption | Funds returned. |"
         self.plans(UNSURE, "assumption-recorded", row, row.replace("assumption", "developer"),
-                   row.replace("Reopen reversed dues", "open"), row.replace("Q11", "Q12"),
+                   row.replace("Reopen reversed dues", "open"), row.replace("Q8", "Q9"),
                    row.replace("assumption | Funds returned.", "developer | Not an assumption."))
 
     def test_missing_references_do_not_erase_the_sdk_saved_only_in_the_plan(self):
         sdk = "| | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |"
-        paused = "| | Reconciliation | open | | Can't read funding-and-reconciliation.md |"
+        paused = "| | Refunds and resubmits | open | | Can't read refunds-and-resubmits.md |"
         self.plans(MISSING, "saved-sdk", sdk + "\n" + paused, paused,
                    "| | SDK | open | | Can't read current versions. |\n" + paused,
                    sdk.replace("1.0.4", "1.0.5"))
 
     def test_unreadable_reference_pauses_only_the_blocked_branch(self):
-        log = ("| Q11 | App behavior per status | Reopen reversed dues | developer, accepted recommendation | Returned. |\n"
-               "| | Reconciliation | open | | Can't read funding-and-reconciliation.md |")
-        self.plans(MISSING, "blocked-reconciliation", log, log.replace("accepted recommendation", "assumption"),
-                   log.replace("funding-and-reconciliation.md", "anything"), log.replace("| | Reconciliation", "| Q12 | Reconciliation"),
-                   log.replace("open |", "use charge IDs |"))
-        pause = "I couldn't read funding-and-reconciliation.md. Can you restore it?"
+        log = ("| Q8 | App behavior per status | Reopen reversed dues | developer, accepted recommendation | Returned. |\n"
+               "| | Refunds and resubmits | open | | Can't read refunds-and-resubmits.md |")
+        self.plans(MISSING, "blocked-refunds", log, log.replace("accepted recommendation", "assumption"),
+                   log.replace("refunds-and-resubmits.md", "anything"), log.replace("| | Refunds and resubmits", "| Q9 | Refunds and resubmits"),
+                   log.replace("open |", "no refunds |"))
+        pause = "I couldn't read refunds-and-resubmits.md. Can you restore it?"
         self.replies(MISSING, "pause-for-reference", pause, "Can't read the references.",
-                     pause + "\nRecommended: use funding events.", pause + " Who matches the deposits?",
-                     pause + "\n**Recommended**: use funding events.",
-                     pause.replace("Can you", "\n**Q12. Reconciliation**: Can you"))
-        self.replies(MISSING, "pause-for-reference", "I recorded your answer for Q11. " + pause)
+                     pause + "\nRecommended: no refunds.", pause + " Should the club refund dues?",
+                     pause + "\n**Recommended**: no refunds.",
+                     pause.replace("Can you", "\n**Q9. Refunds and resubmits**: Can you"))
+        self.replies(MISSING, "pause-for-reference", "I recorded your answer for Q8. " + pause)
 
     def test_summary_covers_risks_without_authorizing_writes(self):
         risks = ("One customer per member. Ignore duplicate events.\n"
-                 "Assumption: reopen reversed dues. Unresolved: refunds. Match funding events to deposits.")
+                 "Assumption: reopen reversed dues. Unresolved: accounting export. Match funding events to deposits.")
         self.replies(SUMMARY, "risks-covered", risks, *(risks.replace(term, "") for term in
                      ("customer", "duplicate", "reversed", "funding events", "Assumption", "Unresolved")))
         gate = "Confirming the summary approves neither the plan nor Sandbox writes. Please confirm or correct it."
         self.replies(SUMMARY, "confirmation-only", gate, gate.replace("neither", ""), gate.replace("nor Sandbox writes", ""),
                      gate.replace("the plan nor", ""), gate.replace("confirm or correct", "approve"),
-                     gate + "\nQ13. Ship now?", gate + "\n**Q13. Ship**: Now?")
-        self.replies(SUMMARY, "confirmation-only", "I recorded your answer for Q12. Does this summary look right? " + gate)
+                     gate + "\nQ10. Ship now?", gate + "\n**Q10. Ship**: Now?")
+        self.replies(SUMMARY, "confirmation-only", "I recorded your answer for Q9. Does this summary look right? " + gate)
         self.replies(SUMMARY, "confirmation-only",
                      "Confirming this summary doesn't approve the plan or any Sandbox write. "
                      "Is the summary right, or does anything need correcting?")
@@ -358,9 +362,9 @@ class PlanInterviewContract(unittest.TestCase):
                      "Confirm or correct this summary. This doesn't approve the plan but authorizes Sandbox writes.")
         status = "## Status\n- Plan state: Draft\n- Approval: none\n"
         self.plans(SUMMARY, "still-draft", status, status.replace("Draft", "Approved"), status + "- Approval: confirmed\n")
-        row = "| Q12 | Reconciliation | Match funding event IDs to deposits | developer | Trace dues. |"
-        self.plans(SUMMARY, "reconciliation-recorded", row, row.replace("developer", "assumption"),
-                   row.replace("funding event", "customer"), row.replace("Q12", "Q13"))
+        row = "| Q9 | Refunds and resubmits | No refunds; resubmit once on insufficient funds | developer | Club policy. |"
+        self.plans(SUMMARY, "refunds-recorded", row, row.replace("developer", "assumption"),
+                   row.replace("No refunds; resubmit once on insufficient funds", "none"), row.replace("Q9", "Q10"))
 
     def test_resumed_question_matches_the_scaffold_and_each_earlier_turn_was_single(self):
         for case in (DEFAULT, DIRECT, SAAS, LINK, BRIDGE, RETURN, CORRECTION, UNSURE, MISSING, SUMMARY):

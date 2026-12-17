@@ -12,7 +12,7 @@ STRADDLE_PROGRESS {"skill":"straddle-plan","step":"06-show-me"}
 
 ## Check the Markdown plan
 
-Read the plan from disk. Never infer approval from the HTML, a program line, silence, opening the view, or confirming interview answers. In a reopened Wizard session, an earlier conversational yes doesn't count.
+Read the plan from disk. Never infer approval from the HTML, a program line, silence, opening the view, confirming interview answers, or leaving `assumption (default)` rows in the plan. In a reopened Wizard session, an earlier conversational yes doesn't count.
 
 If `Plan origin: adopted` and any Decisions source is `inferred from <file:line>` or `assumption`, stop before hashing or recording approval. In [step 1](01-decisions.md), record only the choices the developer confirmed and ask about the rest. Run steps 2 to 5 again and request approval of that revised draft, even if the developer confirmed the choices and approved the previous draft in the same message.
 
@@ -20,7 +20,7 @@ If `Plan origin: adopted` and any Decisions source is `inferred from <file:line>
 - If the plan is already `Approved`, accept only a valid recorded approval with a matching hash. If nothing changed and the developer requested no correction, don't ask again or edit the Markdown. Check the view and finish below.
 - A correction, invalid approval, or change since the `draft` handoff requires a fresh review. Return to step 1 for changed decisions or [step 3](03-write-plan.md) for other edits. Clear approval and regenerate both files through step 5. Never apply an earlier yes to the revision.
 
-Only after the developer explicitly approves this reviewed Draft in their own words, follow [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). Set `- Plan state: Approved`, compute the hash, and write `- Approval: <YYYY-MM-DD>, "<developer's words>", recorded by straddle-plan, sha256 <hash>`. Change nothing else. If the hash or edit fails, stop and report the failure. Don't label the view Approved.
+Only after the developer explicitly approves this reviewed Draft in their own words, follow [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval). Approving the reviewed Markdown plan approves the reviewed defaults shown in it alongside the developer's answers, covering only the listed code changes. Set `- Plan state: Approved`, compute the hash, and write `- Approval: <YYYY-MM-DD>, "<developer's words>", recorded by straddle-plan, sha256 <hash>`. Change nothing else. If the hash or edit fails, stop and report the failure. Don't label the view Approved.
 
 This holds equally for an adopted baseline (`Plan origin: adopted`): `Plan state: Approved` and `Approval: ... sha256 <hash>` are recorded only here, after explicit developer approval of the current plan. Because the hash excludes only `^- Plan state:` and `^- Approval:`, `- Plan origin: adopted` is covered by the approval hash.
 

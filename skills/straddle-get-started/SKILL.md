@@ -1,6 +1,6 @@
 ---
 name: straddle-get-started
-description: "Orient a developer who wants to add Straddle to an app. Use when they ask where to begin, which SDK, product, or integration model fits, or whether to try an editable Sandbox example before planning a full integration. Recommend documentation and the next skill. Changes nothing. Use straddle-quickstart to build the example."
+description: "Orient a developer who wants to add Straddle to an app. Use when they ask where to begin, which SDK, product, or integration model fits, or whether to try an editable Sandbox example before planning a full integration. Defaults payment updates to HTTP POST webhooks (with FIFO and polling endpoints under Advanced), and recommends documentation and the next skill. Changes nothing. Use straddle-quickstart to build the example."
 metadata:
   version: "0.1.0"
 ---
@@ -16,7 +16,7 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 ## Boundaries
 
 - Read-only. Get Started writes no file, installs nothing, changes no client or MCP configuration, and sends no Straddle API request. Docs MCP search needs no credential and is allowed.
-- Repository facts come from files you read. Product, integration model, SDK, and notification path come from the developer. A framework or language narrows the SDK options; it never decides the product or integration model.
+- Repository facts come from files you read. Product, integration model, and SDK come from the developer. Notification path defaults to an HTTP POST webhook endpoint unless existing repository receivers, an outbound-only constraint, or an explicit developer choice calls for FIFO or polling under Advanced. A framework or language narrows the SDK options; it never decides the product or integration model.
 - Configuration first, offline. [Step 1](steps/01-begin.md) checks the key (`straddle auth status --agent`) and the environment before anything else, without `straddle doctor`, which sends a request. When either is missing, name it, ask the developer for it or point to [straddle-setup](../straddle-setup/SKILL.md), and stop. A question that needs an authenticated request (for example "which accounts do I have") goes to [straddle-setup](../straddle-setup/SKILL.md); never answer it with an empty or guessed result.
 - SDK packages and versions come from the Current versions table in [straddle-best-practices](../straddle-best-practices/SKILL.md).
 

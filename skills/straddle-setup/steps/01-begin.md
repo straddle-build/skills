@@ -12,7 +12,7 @@ STRADDLE_PROGRESS {"skill":"straddle-setup","step":"01-begin"}
 
 Read [straddle-best-practices](../../straddle-best-practices/SKILL.md) and keep its rules in force for the rest of the run.
 
-Note anything the developer already told you: environment, integration type (direct, SaaS, or marketplace), SDK language, notification path, acting account, or CLI output they pasted. Treat those as developer input, and still check them against offline tool output where a tool can confirm them.
+Note anything the developer already told you: environment, integration type (direct, SaaS, or marketplace), SDK language, notification path, acting account, or CLI output they pasted. Treat those as developer input, and still check them against offline tool output where a tool can confirm them. If Straddle Wizard context notes that payment updates use the Wizard's webhook default rather than a developer choice, keep that distinction instead of recording it as a developer answer.
 
 If a `straddle-integration-plan.md` or an earlier `straddle-setup.md` exists in the repository, read it for context. Do not treat an earlier result as current. Every check in this run is fresh, and step 5 replaces `straddle-setup.md`.
 

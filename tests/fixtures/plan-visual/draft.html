@@ -94,7 +94,7 @@
       <dt>What changes</dt><dd>Link a bank account at checkout and record one charge per order.</dd>
       <dt>What needs a decision</dt><dd>Confirm whether the order ID stays the same on retry.</dd>
       <dt>Confirmed choices</dt><dd>Direct charges, the Bridge widget, and signed webhooks.</dd>
-      <dt>Assumptions</dt><dd>The checkout keeps the same order ID if the shopper retries.</dd>
+      <dt>Recommendations and assumptions</dt><dd>The checkout keeps the same order ID if the shopper retries.</dd>
       <dt>Blockers</dt><dd>None.</dd>
     </dl>
   </section>
@@ -110,7 +110,7 @@
       <table aria-label="Proposed changes">
         <thead><tr><th>Transition</th><th>Owning file</th><th>State</th></tr></thead>
         <tbody>
-          <tr><td>Customer</td><td><code>src/straddle/customers.mjs</code></td><td>Wait for <code>verified</code>. Pause on <code>review</code> or <code>rejected</code>.</td></tr>
+          <tr><td>Customer</td><td><code>src/straddle/customers.mjs</code></td><td>Allow checkout on <code>review</code> (Straddle holds payment); fulfill on <code>paid</code>; block <code>rejected</code>.</td></tr>
           <tr><td>Bank link</td><td><code>src/straddle/paykeys.mjs</code></td><td>Accept an <code>active</code> paykey only.</td></tr>
           <tr><td>Charge</td><td><code>src/straddle/charges.mjs</code></td><td>Track the order through <code>pending</code>, <code>paid</code>, or <code>failed</code>.</td></tr>
           <tr><td>Status</td><td><code>src/straddle/webhooks.mjs</code></td><td>Record a return on <code>reversed</code>, including <code>R01</code>.</td></tr>
@@ -124,7 +124,7 @@
       <table aria-label="Proposed write controls">
         <thead><tr><th>Operation</th><th>Idempotency key source</th><th><code>external_id</code></th><th>Account scope</th><th>Risk controls</th></tr></thead>
         <tbody>
-          <tr><td>Create customer</td><td>Customer ID with <code>cust-</code> prefix</td><td>Shopper ID</td><td>Omit <code>Straddle-Account-Id</code></td><td>Use the SDK for this excluded operation. Pause checkout during review.</td></tr>
+          <tr><td>Create customer</td><td>Customer ID with <code>cust-</code> prefix</td><td>Shopper ID</td><td>Omit <code>Straddle-Account-Id</code></td><td>Use the SDK for this excluded operation. Customers in <code>review</code> can check out while Straddle holds the payment; block <code>rejected</code> customers.</td></tr>
           <tr><td>Create Bridge token</td><td>Link attempt ID</td><td>Shopper ID</td><td>Omit <code>Straddle-Account-Id</code></td><td>Keep the full paykey encrypted. Never charge with a masked value.</td></tr>
           <tr><td>Create charge</td><td>Order ID with <code>chg-</code> prefix</td><td>Order ID</td><td>Omit <code>Straddle-Account-Id</code></td><td>Use the SDK for this excluded operation. Reuse the key on retry. Flag a return for review.</td></tr>
         </tbody>

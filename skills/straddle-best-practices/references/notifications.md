@@ -1,14 +1,19 @@
 # Notifications
 
-Straddle reports status changes through three endpoint types. Use the webhook endpoint by default. Choose FIFO or polling only when its condition below applies, and record the choice in the plan.
+Use an **HTTP POST webhook endpoint** by default. Straddle sends one signed HTTP POST per event to your public HTTPS endpoint ([webhook guide](https://docs.straddle.com/webhooks/overview/101)). New integrations with no special delivery requirement use this default without answering a transport question.
+
+## Advanced
+
+Choose an Advanced endpoint only when its condition below applies, and record the choice in the plan:
 
 | Endpoint | Choose it when |
 | --- | --- |
-| Webhook endpoint | The default. You can expose a public HTTPS handler. |
-| FIFO endpoint | You can expose a public HTTPS handler and need strict order more than throughput. |
-| Polling endpoint | You cannot expose a public URL, for local development, or for batch processing. |
+| FIFO endpoint | Strict ordered delivery matters more than throughput and the app can expose a public HTTPS endpoint. Straddle delivers ordered batches; a rejected batch delays later updates until it succeeds. |
+| Polling endpoint | The app can make outbound HTTPS requests but cannot expose a public HTTPS URL (for example, behind a firewall, an outbound-only batch job or worker, or local testing without a tunnel). The app pulls ordered event batches and commits its offset after durable storage. |
 
-Each type is created in the Straddle dashboard. Streaming is coming later and isn't available today.
+Respect existing FIFO and polling endpoints found in the repository, saved choices, and explicit developer requests for an Advanced endpoint instead of overwriting them with the webhook default. Surface an incompatible default before approval, for example when positive repository evidence shows the app has no inbound HTTP server (outbound-only) or has conflicting receivers. Never recommend repeatedly fetching a payment to check its status.
+
+Each endpoint type is created in the Straddle dashboard. Streaming is coming later and isn't available today.
 
 ## What is not a notification model
 

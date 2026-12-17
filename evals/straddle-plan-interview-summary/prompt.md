@@ -5,4 +5,4 @@ max_turns: 30
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 ---
-Match the bank deposit by funding event ID and join its payments back to our dues by the Straddle payment ID stored on each bill. Our treasurer needs to trace each deposit down to a member.
+No Straddle refunds for now since the club doesn't refund dues, and resubmit once only on insufficient funds so we don't retry fatal returns.

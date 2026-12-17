@@ -72,7 +72,7 @@ The agent reads the repository and asks for decisions it needs. Keep the resulti
 
 ## Build an integration
 
-Use Setup to check prerequisites, then Plan to decide the integration model, SDK, account scope, and notification path. Plan records the proposed files and tests for your review.
+Use Setup to check prerequisites, then Plan to work through the payment and business decisions for your app, with HTTP POST webhooks as the default notification path (FIFO and polling endpoints under Advanced). Plan records the proposed files and tests for your review.
 
 After approving the plan, ask Integrate to implement it:
 

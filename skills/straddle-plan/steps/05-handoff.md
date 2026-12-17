@@ -18,9 +18,9 @@ Label the view **Draft (unapproved)** or **Blocked draft (unapproved)**. Say it 
 
 ## Ask for review in the conversation
 
-Give both local file paths and a readable inline summary in the [Straddle voice](../../straddle-best-practices/references/voice.md). Lead with what changes and what needs a decision. Use all three headings: **Confirmed choices**, **Assumptions and unresolved items**, and **Blockers**. Write "None" under any empty heading.
+Give both local file paths and a readable inline summary in the [Straddle voice](../../straddle-best-practices/references/voice.md). Lead with what changes and what needs a decision. Use all four headings: **Confirmed choices**, **Recommendations and assumptions**, **What needs a decision**, and **Blockers**. Write "None" under any empty heading. Label supported defaults with `(default)` under **Recommendations and assumptions**, and never list a recommendation or assumption under **Confirmed choices**.
 
-Include the integration type, products, SDK and version, and notification path. Say how updates and retries arrive, where duplicates are prevented, and what the app does on failure or return. Include the future Sandbox writes and their tools, and the verification commands. Show a compact Mermaid sequence of the flow followed by a `diff` file tree from `File changes` so the developer can review without a browser.
+Include the integration type, products, SDK and version, and notification path. When the HTTP POST webhook default applies, include the webhook guide link (`https://docs.straddle.com/webhooks/overview/101`) and note that FIFO and polling endpoints are available under Advanced for strict ordering or outbound-only apps. Say how updates and retries arrive, where duplicates are prevented, and what the app does on failure or return. Include the future Sandbox writes and their tools, and the verification commands. Show a compact Mermaid sequence of the flow followed by a `diff` file tree from `File changes` so the developer can review without a browser.
 
 Include all three statements in your reply:
 

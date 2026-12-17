@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Sync straddle-plan SKILL.md, 01-decisions.md, and interview.md into interview eval histories."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAN = ROOT / "skills" / "straddle-plan"
+TARGETS = {
+    "skills/straddle-plan/steps/01-decisions.md": PLAN / "steps" / "01-decisions.md",
+    "skills/straddle-plan/references/interview.md": PLAN / "references" / "interview.md",
+}
+
+
+def skill_body(path: Path) -> str:
+    return path.read_text().split("\n---\n", 1)[1].lstrip("\n")
+
+
+def numbered(path: Path) -> str:
+    return "\n".join(f"{n}\t{line}" for n, line in enumerate(path.read_text().splitlines(), 1))
+
+
+def sync_history(path: Path, body: str, files: dict[str, str]) -> str:
+    events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    reads: dict[str, str] = {}
+    for event in events:
+        content = event.get("message", {}).get("content")
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            btype = block.get("type")
+            if btype == "tool_use" and block.get("name") == "Read":
+                fpath = str(block.get("input", {}).get("file_path", ""))
+                for suffix in files:
+                    if fpath.endswith(suffix):
+                        reads[block["id"]] = suffix
+            elif btype == "tool_result" and block.get("tool_use_id") in reads:
+                block["content"] = files[reads[block["tool_use_id"]]]
+            elif btype == "text" and block.get("text", "").startswith("Base directory for this skill:"):
+                prefix, sep, _ = block["text"].partition("\n\n")
+                block["text"] = f"{prefix}{sep}{body}"
+    return "\n".join(json.dumps(event, ensure_ascii=False) for event in events) + "\n"
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="fail if any history.jsonl is out of sync")
+    args = parser.parse_args(argv)
+
+    body = skill_body(PLAN / "SKILL.md")
+    files = {suffix: numbered(path) for suffix, path in TARGETS.items()}
+    histories = sorted((ROOT / "evals").glob("straddle-plan-interview-*/history.jsonl"))
+    if not histories:
+        print("sync-plan-histories: no interview history.jsonl files found", file=sys.stderr)
+        return 1
+
+    dirty = []
+    for path in histories:
+        updated = sync_history(path, body, files)
+        if path.read_text() != updated:
+            dirty.append(path)
+            if not args.check:
+                path.write_text(updated)
+
+    rel = [p.relative_to(ROOT).as_posix() for p in dirty]
+    if args.check:
+        for item in rel:
+            print(f"out of sync: {item}")
+        print(f"sync-plan-histories: {len(dirty)} of {len(histories)} out of sync", file=sys.stderr)
+        return 1 if dirty else 0
+
+    print(f"sync-plan-histories: updated {len(dirty)} of {len(histories)} history file(s)", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
