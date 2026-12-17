@@ -1,8 +1,8 @@
 ---
 name: straddle-go-live
-description: Production-readiness review for a Straddle integration that already works in Sandbox. Use when a developer asks whether they are ready to go live, launch, switch to production, flip the production key, or ship Straddle payments to real customers, or asks for a go-live or launch checklist. Checks configuration, code, Sandbox evidence, and dashboard setup with file:line evidence and returns ready or not_ready. It never creates, changes, or deletes production resources and never authorizes production writes.
+description: "Review production readiness for a Straddle integration that works in Sandbox. Use when a developer asks whether they are ready to go live, launch, switch to production, flip the production key, or ship Straddle payments to real customers, or asks for a launch checklist. Check configuration, code, Sandbox evidence, and dashboard setup. Report gaps with file and line evidence. Never make or authorize production writes."
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
 ---
 
 # Straddle Go Live
@@ -20,6 +20,11 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - **Configuration first, offline.** Before anything that can reach Straddle, including `straddle doctor` (which sends a request to the API host before it checks credentials), confirm offline that a credential is present (`straddle auth status --json` or the developer) and that the developer has stated the environment. When either is missing, stop that check with a configuration error naming what is missing. Never report a check as passed that did not run.
 - **Production reads only on request.** Go Live sends no production request by default. If the developer asks to confirm the production key works, show the exact read, the host it resolves to, and the account scope, and run it only after an explicit yes. Writes are never offered.
 - **Local writes.** Only the report, `straddle-go-live-report.md` at the repository root, in step 6.
+
+## Gotchas
+
+- Match Sandbox evidence to the current plan hash. A passing run for an earlier plan doesn't cover the changes.
+- Report an unverified production setting as a gap. Don't send a small live charge to check it.
 
 ## Steps
 

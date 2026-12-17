@@ -166,6 +166,19 @@ Sandbox scenarios: the rows of the scenario matrix in the best-practices `sandbo
 | Happy path | customer `verified`, paykey `active`, charge `paid` | `paid` | Fulfillment |
 | Return after paid | charge `reversed_insufficient_funds`, with Test's timed funding sweep row | `paid`, then `reversed` with R01 | Clawback after fulfillment |
 
+## Payment regression tests
+
+Write the command and one browser suite choice as a list:
+
+```markdown
+- Regression command: <standalone command without Wizard or an agent>
+- Browser suite: existing <tool> | new, approved (<tool>) | open (waiting for developer permission) | not added (developer declined) | not applicable (no browser payment path)
+```
+
+| Behavior to protect | Test file | Kind (unit, handler, browser) | Break to demonstrate |
+| --- | --- | --- | --- |
+| | | | |
+
 ## Unresolved decisions
 
 - None yet. Each open item (including open questions or unverified assumptions from baseline adoption) names Plan's recommended answer and whether it blocks implementation.

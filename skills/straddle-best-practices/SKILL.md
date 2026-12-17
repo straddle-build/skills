@@ -1,6 +1,6 @@
 ---
 name: straddle-best-practices
-description: "Shared rules for every Straddle integration task. Use when you plan, build, test, review, or debug code that touches the Straddle API, Straddle SDKs, the Straddle CLI, API MCP or Docs MCP, Straddle-Account-Id, Pay by Bank, Bridge, paykeys, charges, payouts, webhooks, or Sandbox testing. Other Straddle skills cite this reference library. Standalone payment and developer questions belong to straddle-ask. Best Practices runs no Straddle operations. Requests to run, preview, or implement an operation belong to straddle-integrate. Audits of existing integrations belong to straddle-audit."
+description: "Apply shared rules for Straddle integrations. Use when you plan, build, test, review, or debug code that touches the Straddle API, SDKs, CLI, API MCP or Docs MCP, Straddle-Account-Id, Pay by Bank, Bridge, paykeys, charges, payouts, webhooks, or Sandbox testing. Standalone payment and developer questions belong to straddle-ask. Never run Straddle operations from this reference. Use straddle-integrate for an approved implementation and straddle-audit for existing integrations."
 metadata:
   version: "0.1.0"
 ---
@@ -10,6 +10,13 @@ metadata:
 These rules apply to every Straddle integration and every Straddle skill. Read the relevant reference before planning, writing, testing, or reviewing code. For a standalone Straddle question, use [Ask Straddle](../straddle-ask/SKILL.md), which cites these references and the public docs.
 
 Every Straddle skill also follows [voice.md](references/voice.md) for developer-facing replies, [show-me.md](references/show-me.md) for visuals, and [wizard-program.md](references/wizard-program.md) when the Straddle Wizard runs the skills in one session.
+
+For a plan review, use [Straddle design for generated views](references/straddle-design.md). See [third-party licenses](references/third-party-licenses.md) for adapted guidance.
+
+## Gotchas
+
+- Pass the full paykey token to the SDK on the server. A paykey ID or a masked value can't fund a payment.
+- Calculate `payment_date` in US Eastern time. A UTC date can schedule today's payment for tomorrow.
 
 ## Current versions
 

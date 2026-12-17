@@ -146,6 +146,141 @@ class PolicyLintTest(unittest.TestCase):
                          [("links.md", 5, "links")])
 
 
+class SkillSpecTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.skill = self.root / "skills" / "straddle-example"
+        self.skill.mkdir(parents=True)
+        self.page = self.skill / "SKILL.md"
+        self.description = "Build a checkout. Use when trying Straddle. Not for production."
+        self.header = (f'---\nname: straddle-example\ndescription: "{self.description}"\n'
+                       'metadata:\n  version: "0.1.0"\n---\n')
+        self.body = "# Checkout\n\n## Gotchas\n\n- Verify the webhook signature before processing an event.\n"
+
+    def rules(self, header=None, body=None):
+        self.page.write_text((self.header if header is None else header) + (self.body if body is None else body))
+        return {d.rule for d in validator.lint_skill_spec(self.skill, self.root)}
+
+    def test_version_is_a_quoted_release_or_prerelease(self):
+        for version in ('"01.0.0"', '"1.0.0-rc..1"', '"1.0.0-01"'):
+            with self.subTest(version=version):
+                self.assertEqual(self.rules(self.header.replace('"0.1.0"', version)), {"skill-frontmatter"})
+        self.assertEqual(self.rules(self.header.replace('"0.1.0"', "'1.0.0-rc.1'")), set())
+
+    def test_every_shipped_skill_conforms(self):
+        for skill in (REPO / "skills").iterdir():
+            if skill.is_dir():
+                with self.subTest(skill=skill.name):
+                    self.assertEqual(validator.lint_skill_spec(skill, REPO), [])
+
+    def test_package_mode_alone_checks_skill_structure(self):
+        self.page.write_text(self.header + "# Checkout\n")
+        self.assertEqual(run_cli("--offline", self.page), (0, []))
+        code, lines = run_cli("--offline", cwd=self.root)
+        self.assertEqual(code, 1)
+        self.assertTrue(any("skills/straddle-example/SKILL.md:1: skill-gotchas:" in line for line in lines))
+
+    def test_frontmatter_rejects_unportable_fields_and_values(self):
+        for old, new in (
+            ("name:", "model: example\nname:"),
+            ("name:", "name: another\nname:"),
+            ("straddle-example", "another"),
+            (self.description, ""),
+            (self.description, self.description + "a" * 1024),
+            ("metadata:", 'compatibility: ""\nmetadata:'),
+            ("metadata:", f'compatibility: {"x" * 501}\nmetadata:'),
+            ('"0.1.0"', "0.1.0"),
+            ('"0.1.0"', '"latest"'),
+            ('"0.1.0"', '"0.1.0"\n  version: "1.0.0"'),
+            ("metadata:", "metadata:\n  active: true"),
+            ("metadata:", "metadata:\n  retries: 1"),
+            ("metadata:", "metadata:\n  3: example"),
+            ("metadata:", "metadata:\n  items: [one, two]"),
+        ):
+            with self.subTest(value=new):
+                self.assertIn("skill-frontmatter", self.rules(self.header.replace(old, new)))
+        extra = ('license: MIT\nallowed-tools: Read Grep\ncompatibility: ' + 'x' * 500 +
+                 '\nmetadata:\n  author: team\n  active: "true"')
+        self.assertEqual(self.rules(self.header.replace("metadata:", extra)), set())
+
+    def test_name_must_be_a_lowercase_slug_even_if_it_matches_its_folder(self):
+        for name in ("a--b", "-leading", "trailing-", "UPPER", "x" * 65):
+            with self.subTest(name=name):
+                self.skill = self.skill.rename(self.skill.with_name(name))
+                self.page = self.skill / "SKILL.md"
+                self.assertIn("skill-frontmatter", self.rules(self.header.replace("straddle-example", name)))
+
+    def test_description_needs_an_action_trigger_and_boundary(self):
+        for description in ("Checkout example. Use when trying Straddle. Not for production.",
+                            "Build a checkout. Not for production.", "Build a checkout. Use for Straddle."):
+            with self.subTest(description=description):
+                self.assertEqual(self.rules(self.header.replace(self.description, description)), {"skill-description"})
+
+    def test_size_includes_frontmatter(self):
+        padding = "\n" * (500 - len((self.header + self.body).splitlines()))
+        self.assertEqual(self.rules(body=self.body + padding), set())
+        self.assertEqual(self.rules(body=self.body + padding + "\n"), {"skill-size"})
+
+    def test_size_limits_words_even_under_the_line_limit(self):
+        words = 5000 - len((self.header + self.body).split())
+        self.assertEqual(self.rules(body=self.body + "word " * words + "\n"), set())
+        self.assertEqual(self.rules(body=self.body + "word " * (words + 1) + "\n"), {"skill-size"})
+
+    def test_gotchas_must_have_a_visible_bullet_in_the_section(self):
+        for body in ("```\n## Gotchas\n- example\n```\n", "## Gotchas\n-   \n## Steps\n- Begin\n",
+                     "## Gotchas\n~~~\n- example\n~~~\n"):
+            with self.subTest(body=body):
+                self.assertEqual(self.rules(body=body), {"skill-gotchas"})
+
+    def test_link_to_an_index_does_not_cover_its_children(self):
+        guide = self.skill / "references" / "providers" / "bank.md"
+        guide.parent.mkdir(parents=True)
+        (guide.parent.parent / "index.md").write_text("[Bank](providers/bank.md)\n")
+        guide.write_text("# Bank\n")
+        body = self.body + "\n[Providers](references/index.md)\n"
+        link = "[Bank](references/providers/bank.md#bank)"
+        self.assertEqual(self.rules(body=body + f"\n`{link}`\n"), {"skill-links"})
+        self.assertEqual(self.rules(body=body + f"\n{link}\n"), set())
+
+    def test_steps_need_consecutive_names_fields_and_an_exact_marker(self):
+        steps = self.skill / "steps"
+        steps.mkdir()
+        self.assertEqual(self.rules(), {"skill-steps"})
+        fields = "- **Needs:** input\n- **Tools:** Read\n- **Next:** stop\n"
+        for stem in ("begin", "01-Begin", "02-begin", "01-begin"):
+            path = steps / f"{stem}.md"
+            body = self.body + f"\n[Begin](steps/{path.name})\n"
+            marker = f'STRADDLE_PROGRESS {{"skill":"straddle-example","step":"{stem}"}}'
+            text = fields + f"\n```text\n{marker}\n```\n"
+            path.write_text(text)
+            if stem != "01-begin":
+                self.assertEqual(self.rules(body=body), {"skill-steps"})
+                path.unlink()
+                continue
+            self.assertEqual(self.rules(body=body), set())
+            for missing in ("**Needs:**", "**Tools:**", "**Next:**", stem, "straddle-example", marker):
+                with self.subTest(missing=missing):
+                    path.write_text(text.replace(missing, "wrong"))
+                    self.assertEqual(self.rules(body=body), {"skill-steps"})
+
+    def test_scripts_require_executable_shebang_and_no_interactive_input(self):
+        script = self.skill / "scripts" / "review"
+        script.parent.mkdir()
+        body = self.body + "\n[Review](scripts/review)\n"
+        script.write_text("#!/bin/sh\necho ok\n")
+        script.chmod(0o644)
+        self.assertEqual(self.rules(body=body), {"skill-scripts"})
+        script.chmod(0o755)
+        self.assertEqual(self.rules(body=body), set())
+        script.write_text("echo ok\n")
+        self.assertEqual(self.rules(body=body), {"skill-scripts"})
+        for line in ("read -p 'Name?' name", "read -rp 'Next?' next", "read x </dev/tty", "input('Name?')",
+                     "getpass.getpass()", "require('node:readline')", "process.stdin.on('data', prompt)"):
+            with self.subTest(line=line):
+                script.write_text("#!/usr/bin/env sh\n" + line + "\n")
+                self.assertEqual(self.rules(body=body), {"skill-scripts"})
+
+
 class PackageTest(unittest.TestCase):
     def setUp(self):
         self.remote = lambda url: 200

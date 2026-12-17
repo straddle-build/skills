@@ -20,6 +20,12 @@ On the awaiting-approval path, this step runs twice, once in each turn, and both
    - In Sandbox, run one permitted read per created resource through `straddle_api_read`, for example `GET /v1/accounts/{account_id}` or `GET /v1/charges/{id}`. Pass the acting account where required and record each status code. Report a `401` as an authentication failure without guessing its cause.
 3. **Exclusion routing.** Record the tool that executed each of the fourteen excluded operations this run used. Every one must be the SDK or CLI. All seven unmask and reveal operations are blocked server-side in both Sandbox and Production; creation and delete exclusions are enforced by the skill workflow.
 
+## Compare app and Sandbox results
+
+For required verification, check every required flow. For an experiment, check only the selected case. Match each app record and acting account to the resource ID in the delivered event and the Straddle record from the approved operation or permitted read. Compare what the buyer saw and what the app stored with the plan. A successful HTTP response or signed sample alone proves none of those effects.
+
+Use `passed` when the evidence matches the agreed behavior, `failed` for an observed mismatch and `unverified` for a missing entry point, skipped step or missing evidence. A bank decline can be a passing check. For returns, compare the order after the R01 with the agreed policy. For customer review, report the customer, payment and app states independently. Never fill gaps with expected behavior or a prior run's observations.
+
 Never call `straddle_api_read` or `straddle_api_write` for any of the fourteen excluded operations, or for anything outside the public contract.
 
-**Summary for step 6:** discovery result, authenticated results per read, and the routing table.
+**Summary for step 6:** discovery, authenticated reads, routing and a result for each app flow with the IDs and observations that support it.

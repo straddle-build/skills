@@ -210,9 +210,11 @@ function compare(before, now) {
 
 function main(args) {
   const [command, ref] = args;
+  const usage = 'usage: session-state snapshot | session-state compare <snapshot>';
+  if (command === '--help' || command === '-h') return usage;
   const write = command === 'snapshot';
   if (write ? args.length !== 1 : command !== 'compare' || args.length !== 2) {
-    throw new Error('usage: session-state snapshot | session-state compare <snapshot>');
+    throw new Error(usage);
   }
   const prefix = git(['rev-parse', '--show-prefix'], { error: 'not inside a Git repository' });
   const patterns = exclusions();

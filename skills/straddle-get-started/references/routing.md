@@ -43,6 +43,7 @@ The published docs are at `https://straddle-build-straddle-openapi.apidocumentat
 
 | Situation | Next skill |
 | --- | --- |
+| Try a Sandbox payment in an editable example app | [straddle-quickstart](../../straddle-quickstart/SKILL.md) in an empty folder, without changing the existing app |
 | No Straddle code, no provider to replace | [straddle-setup](../../straddle-setup/SKILL.md), then [straddle-plan](../../straddle-plan/SKILL.md) |
 | Existing provider code (Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, or Other) to replace or run beside | [straddle-migrate](../../straddle-migrate/SKILL.md) |
 | Straddle code already present and the developer reports a problem or wants a review | [straddle-audit](../../straddle-audit/SKILL.md) |

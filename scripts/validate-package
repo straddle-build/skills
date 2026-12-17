@@ -34,6 +34,7 @@ REQUIRED_SKILLS = (
     "straddle-integrate",
     "straddle-test",
     "straddle-get-started",
+    "straddle-quickstart",
     "straddle-migrate",
     "straddle-go-live",
     "straddle-audit",
@@ -400,6 +401,8 @@ def plain_scalar_error(raw):
     """Why a strict YAML parser, such as the skills installer's, would reject or misread this unquoted value."""
     raw = raw.strip()
     if raw[:1] in ("'", '"'):
+        if len(raw) < 2 or raw[-1] != raw[0]:
+            return f"has an unterminated {raw[0]} quote"
         return None
     if ": " in raw or raw.endswith(":"):
         return "contains ': ', which YAML reads as a nested mapping"
@@ -410,7 +413,18 @@ def plain_scalar_error(raw):
     return None
 
 
-def parse_frontmatter(lines):
+YAML_NON_STRING = re.compile(
+    r"~|null|true|false|yes|no|on|off|[-+]?(?:\.inf|\.nan|0x[\da-f_]+|0o[0-7_]+|0b[01_]+|"
+    r"(?:\d[\d_]*(?:\.[\d_]*)?|\.\d+)(?:e[-+]?\d+)?)|\d{4}-\d\d?-\d\d?(?:[T ].*)?", re.I)
+
+
+VERSION_NUMBER = r"(?:0|[1-9][0-9]*)"
+PRERELEASE_ID = rf"(?:{VERSION_NUMBER}|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)"
+QUOTED_VERSION = re.compile(
+    rf"""(["']){VERSION_NUMBER}\.{VERSION_NUMBER}\.{VERSION_NUMBER}(?:-{PRERELEASE_ID}(?:\.{PRERELEASE_ID})*)?\1""")
+
+
+def parse_frontmatter(lines, *, skill_spec=False):
     """Return (mapping, error) for the frontmatter lines.
 
     A value strict YAML would reject is reported as the error but still parsed, so readers that only need the
@@ -426,6 +440,8 @@ def parse_frontmatter(lines):
         if not match:
             return data, (index, f"unsupported frontmatter syntax: {line.strip()!r}")
         key, value = match.group(1), (match.group(2) or "").strip()
+        if skill_spec and key in data:
+            return data, (index, f"duplicate field {key}")
         start = index
         index += 1
         block = []
@@ -436,6 +452,8 @@ def parse_frontmatter(lines):
             parts = [b.strip() for b in block]
             data[key] = ("\n" if value.startswith("|") else " ").join(parts).strip()
         elif value:
+            if skill_spec and (YAML_NON_STRING.fullmatch(value) or any(b.strip() for b in block)):
+                return data, (start, f"{key} must be a string on one line or a block scalar")
             problem = plain_scalar_error(value)
             if problem and strict_error is None:
                 strict_error = (start, f"{key} {problem}; quote the value or use a '>-' block scalar")
@@ -450,6 +468,14 @@ def parse_frontmatter(lines):
                 child_match = re.match(r"^\s+([A-Za-z0-9_.-]+):\s+(.*)$", child)
                 if not child_match:
                     return data, (index, f"unsupported nested frontmatter syntax: {child.strip()!r}")
+                if skill_spec:
+                    field, raw = child_match.group(1), child_match.group(2).strip()
+                    if field in nested:
+                        return data, (start + offset, f"duplicate field {key}.{field}")
+                    if not raw or YAML_NON_STRING.fullmatch(field) or YAML_NON_STRING.fullmatch(raw):
+                        return data, (start + offset, f"{key} must map string keys to string values")
+                    if field == "version" and not QUOTED_VERSION.fullmatch(raw):
+                        return data, (start + offset, "metadata.version must be a quoted semantic version")
                 problem = plain_scalar_error(child_match.group(2))
                 if problem and strict_error is None:
                     strict_error = (start + offset, f"{child_match.group(1)} {problem}; quote the value")
@@ -465,6 +491,10 @@ def check_frontmatter(rel, text, skill_dir):
     data, error = parse_frontmatter(lines)
     if error:
         return [Diagnostic(rel, error[0] + 2, "frontmatter", error[1])]
+    return [Diagnostic(rel, 1, "frontmatter", message) for message in frontmatter_errors(data, skill_dir)]
+
+
+def frontmatter_errors(data, skill_dir):
     found = []
     name = data.get("name")
     if not isinstance(name, str) or not name:
@@ -485,7 +515,7 @@ def check_frontmatter(rel, text, skill_dir):
         found.append("metadata.version is required")
     elif not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", version):
         found.append(f"metadata.version {version!r} must be a semantic version")
-    return [Diagnostic(rel, 1, "frontmatter", message) for message in found]
+    return found
 
 
 # ---------------------------------------------------------------------------
@@ -823,6 +853,99 @@ def lint_links(rel, path, units, checked_hosts, allowlist, remote):
     return found
 
 
+SKILL_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+SKILL_ACTION = re.compile(r"^(?:Answer|Apply|Audit|Build|Check|Implement|Migrate|Orient|Plan|Review|Run|Verify|Write)\b")
+SKILL_TRIGGER = re.compile(r"\bUse (?:when|for|it when)\b")
+SKILL_BOUNDARY = re.compile(r"\b(?:Not for|Does not|Doesn't|Never|Changes nothing|[Oo]nly|Do not)\b")
+INTERACTIVE_SCRIPT = re.compile(
+    r"\breadline\b|\bprocess\s*\.\s*stdin\b|/dev/tty\b|\binput\s*\(|\bgetpass\b|"
+    r"\bread\s+(?:-\w+\s+)*-\w*p|(?:^|[;&|]\s*)read(?:\s+-[a-zA-Z0-9]+)*\s+[A-Za-z_][A-Za-z0-9_]*", re.M)
+
+
+def has_gotchas(units):
+    in_section = False
+    for kind, unit in units:
+        if kind != "prose":
+            continue
+        line = unit[0].text.partition("\n")[0].strip()
+        if re.match(r"^#{1,2}\s", line):
+            in_section = line == "## Gotchas"
+        elif in_section and re.match(r"^[-*+]\s+\S", line):
+            return True
+    return False
+
+
+def lint_skill_spec(skill_dir: Path, root: Path) -> list[Diagnostic]:
+    page = skill_dir / "SKILL.md"
+    rel = page.relative_to(root).as_posix()
+    if not page.is_file():
+        return [Diagnostic(rel, 1, "skill-frontmatter", "missing SKILL.md")]
+    text = page.read_text()
+    lines, body = split_frontmatter(text)
+    found = []
+    if len(text.splitlines()) > 500:
+        found.append(Diagnostic(rel, 501, "skill-size", "move detail out of SKILL.md to stay within 500 lines"))
+    if len(text.split()) > 5000:
+        found.append(Diagnostic(rel, 1, "skill-size", "move detail out of SKILL.md to stay within 5000 words"))
+    if lines is None:
+        found.append(Diagnostic(rel, 1, "skill-frontmatter", "SKILL.md must start with YAML frontmatter"))
+    else:
+        fields, error = parse_frontmatter(lines, skill_spec=True)
+        if error:
+            found.append(Diagnostic(rel, error[0] + 2, "skill-frontmatter", error[1]))
+        else:
+            errors = frontmatter_errors(fields, skill_dir.name)
+            for field in fields.keys() - SKILL_FIELDS:
+                errors.append(f"unsupported field {field}")
+            for field in ("license", "compatibility", "allowed-tools"):
+                if field in fields and (not isinstance(fields[field], str) or not fields[field].strip()):
+                    errors.append(f"{field} must be a non-empty string")
+            if isinstance(fields.get("compatibility"), str) and len(fields["compatibility"]) > 500:
+                errors.append("compatibility must be at most 500 characters")
+            found.extend(Diagnostic(rel, 1, "skill-frontmatter", message) for message in errors)
+            description = fields.get("description")
+            if isinstance(description, str) and not (SKILL_ACTION.match(description)
+                    and SKILL_TRIGGER.search(description) and SKILL_BOUNDARY.search(description)):
+                found.append(Diagnostic(rel, 1, "skill-description",
+                                        "start with an action, include 'Use when' or 'Use for', and state a boundary"))
+
+    units = list(markdown_units(body))
+    if not has_gotchas(units):
+        found.append(Diagnostic(rel, 1, "skill-gotchas", "include ## Gotchas with a non-empty bullet"))
+    links = {Path(urllib.parse.unquote(target.partition("#")[0])) for _, target in extract_links(rel, units)}
+    for folder in ("steps", "references", "scripts"):
+        directory = skill_dir / folder
+        if not directory.is_dir():
+            continue
+        files = sorted(p for p in directory.rglob("*") if p.is_file())
+        if folder == "steps" and not files:
+            found.append(Diagnostic(rel, 1, "skill-steps", "steps must start with 01-<slug>.md"))
+        for number, path in enumerate(files, 1):
+            owned = path.relative_to(skill_dir)
+            if owned not in links:
+                found.append(Diagnostic(rel, 1, "skill-links", f"link directly to {owned.as_posix()}"))
+            file_rel = path.relative_to(root).as_posix()
+            if folder == "steps":
+                if number > 99 or path.parent != directory or not re.fullmatch(fr"{number:02d}-[a-z0-9-]+\.md", path.name):
+                    found.append(Diagnostic(file_rel, 1, "skill-steps", f"expected steps/{number:02d}-<slug>.md"))
+                step = path.read_text()
+                for field in ("**Needs:**", "**Tools:**", "**Next:**"):
+                    if field not in step:
+                        found.append(Diagnostic(file_rel, 1, "skill-steps", f"missing {field}"))
+                marker = f'STRADDLE_PROGRESS {{"skill":"{skill_dir.name}","step":"{path.stem}"}}'
+                if marker not in step.splitlines():
+                    found.append(Diagnostic(file_rel, 1, "skill-steps", f"expected {marker}"))
+            elif folder == "scripts":
+                script = path.read_text()
+                if not path.stat().st_mode & 0o111 or not re.match(r"^#![ \t]*/\S+", script):
+                    found.append(Diagnostic(file_rel, 1, "skill-scripts", "script needs a shebang and executable mode"))
+                prompt = INTERACTIVE_SCRIPT.search(script)
+                if prompt:
+                    found.append(Diagnostic(file_rel, script.count("\n", 0, prompt.start()) + 1, "skill-scripts",
+                                            "use arguments instead of interactive input"))
+    return found
+
+
 def fetch_status(url, timeout=20):
     """Final HTTP status after redirects: HEAD first, GET when HEAD is refused. One retry for network errors."""
     last = "network error"
@@ -883,6 +1006,8 @@ def main(argv):
         package = Package(root, remote)
         package.check()
         diagnostics += package.diagnostics
+        for skill_dir in sorted((root / "skills").glob("*/")):
+            diagnostics += lint_skill_spec(skill_dir, root)
         targets = lint_scope(root)
     for path in targets:
         rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else path.as_posix()

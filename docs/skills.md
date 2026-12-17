@@ -2,7 +2,7 @@
 
 Use Ask Straddle for a question about payments or the API. For work on an integration, start from your application directory so the agent reads the code and SDK you use.
 
-[Install the skills or plugin](../README.md#install) before starting. The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.2) includes nine skills. The default branch also includes [Ask Straddle](#ask-a-straddle-question) and [Payment Review](#review-changes-from-a-wizard-session).
+[Install the skills or plugin](../README.md#install) before starting. The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.2) includes nine skills. The default branch also includes [Ask Straddle](#ask-a-straddle-question), [Quickstart](#try-a-sandbox-payment), and [Payment Review](#review-changes-from-a-wizard-session).
 
 ## Choose a skill
 
@@ -11,6 +11,7 @@ Each skill has a defined task and an output you can inspect.
 | Your task | Skill | Result |
 | --- | --- | --- |
 | Ask how a payment, webhook, or SDK works | [Ask Straddle](../skills/straddle-ask/SKILL.md) | An answer with sources, or a statement of what the agent couldn't verify |
+| Try a Sandbox payment in an editable example app | [Quickstart](../skills/straddle-quickstart/SKILL.md) | Local source, a start command, and `straddle-quickstart.md` |
 | Check your tools, SDK, environment, and MCP connections | [Setup](../skills/straddle-setup/SKILL.md) | `straddle-setup.md` with readiness and next actions |
 | Choose products, integration model, SDK, and documentation | [Get Started](../skills/straddle-get-started/SKILL.md) | An orientation report and the next skill to run |
 | Decide how Straddle fits your application | [Plan](../skills/straddle-plan/SKILL.md) | `straddle-integration-plan.md` with decisions, files, and tests |
@@ -34,6 +35,18 @@ Use the straddle-ask skill to explain the difference between failed and reversed
 Follow up in the same conversation with "What about payouts?" Wizard's built-in Ask uses public [Docs MCP](https://docs.straddle.com/developer-tools/mcp/docs-search) search and the excerpts it receives. In your existing agent, Ask can also search the bundled Ask and Best Practices references. Ask cites its sources and tells you what it couldn't verify if sources are missing or disagree.
 
 Ask needs no project, Straddle API key, or API MCP connection. If a question needs account data or code changes, Ask suggests one next step without starting it. The skill doesn't change your agent's permissions.
+
+## Try a Sandbox payment
+
+Start with an empty folder and [configure Sandbox](../README.md#check-your-application) for the Straddle CLI and your app. Ask your agent to build an example in your own words:
+
+```text
+Use straddle-quickstart to build a checkout where customers pay my bike shop for a repair.
+```
+
+Open the local URL the agent gives you. You drive the checkout and approve each Sandbox write after you see the preview. The app shows what changed locally, what Straddle recorded, and what's still pending.
+
+To try a change, ask Quickstart again in the same folder. It edits the existing source and updates `straddle-quickstart.md` with the start command and changes. The example isn't production-ready. To add payments to your own app, [plan an integration](#build-an-integration) in that project.
 
 ## Run a skill
 
@@ -67,7 +80,9 @@ After approving the plan, ask Integrate to implement it:
 Use the straddle-integrate skill to implement the approved straddle-integration-plan.md.
 ```
 
-Integrate changes the files the plan names. Before creating Sandbox resources, it shows the target, account, operation, payload summary, and idempotency key for approval. The final report records both code changes and the requests that ran.
+Integrate changes only the files the plan names. It adds payment regression tests to your project and shows which break each test catches. You can rerun the command under `## Tests` in `straddle-integration-report.md` without Wizard, an agent, credentials, or live transactions.
+
+Before creating Sandbox resources, Integrate shows the target, account, operation, payload summary, and idempotency key for approval. The report records both code changes and the requests that ran.
 
 ## Add Straddle beside another provider
 
@@ -83,7 +98,7 @@ Provider guides cover Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Paylia
 
 ## Verify an integration
 
-Test follows the verification section of an approved integration or migration plan. It records offline checks, observed Sandbox behavior, and scenarios that still need work.
+Test reruns the plan's offline checks and exercises the approved payment flow through your running app. It matches the app's response to the delivered event and Straddle record in `straddle-test-evidence.md`. A skipped bank connection or missing required result leaves verification incomplete.
 
 Name the plan to test, especially when the application has both kinds:
 
@@ -94,6 +109,16 @@ Use the straddle-test skill to verify the approved straddle-integration-plan.md.
 Sandbox writes receive their own preview and approval. If a check fails, use its evidence to direct the next Integrate change, then run Test again.
 
 Go Live reviews configuration, code, Sandbox evidence, and operational setup. Its output supports your launch decision; you make the production change separately.
+
+## Try a payment outcome
+
+With an approved plan, ask Test to try one outcome now or in a later session. You don't need to repeat Plan or Integrate. For example:
+
+```text
+Try a Sandbox return after I ship the order.
+```
+
+Choose an [outcome](../skills/straddle-test/references/outcome-catalog.md) or describe it in your own words. Test explains what to expect, what you need and what will change. You approve each Sandbox write before it runs. Test adds the result to `straddle-test-experiments.md` without changing required verification or Wizard progress.
 
 ## Investigate existing code
 

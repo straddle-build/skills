@@ -1,8 +1,8 @@
 ---
 name: straddle-payment-review
-description: Advisory, read-only payment-path checklist review of the code a Straddle Wizard session wrote. Use when the Straddle Wizard launches the payment review after Test, or a developer asks for a payment-path review of the Straddle changes made in this Wizard session. Computes the session's changes from `.straddle-wizard/session-baseline.json`, checks money-moving routes against the app's own authorization and ownership model, server-side amounts, webhook verification, secret exposure, CSRF, error recovery, Sandbox shortcuts, and refund guards, applies the Audit safety, notification, and SDK checks to the diff, and reports severity and file:line in `straddle-payment-review.md`, which the Wizard writes from the printed report in a Wizard review. Not a security audit. Never edits code.
+description: "Review the payment code a Straddle Wizard session changed. Use when Wizard launches a payment review after Test or a developer asks for a payment-path review of this session's changes. Check authorization, ownership, server-side amounts, webhook verification, secrets, CSRF, error recovery, Sandbox shortcuts, and refund guards. Report findings with severity and file locations in straddle-payment-review.md. Never edit code. Not for security certification or a full integration audit."
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
 ---
 
 # Straddle Payment Review
@@ -20,6 +20,11 @@ Read [straddle-best-practices](../straddle-best-practices/SKILL.md) first. Its r
 - **No mutation, no network.** In a Wizard review, the Wizard has already written the scope and hashes, so compute nothing. Read files with your read tools. Where a shell is your only way to read files (Codex, which the Wizard starts in its read-only sandbox), run only read-only commands that print files or search them, such as `cat`, `ls`, `rg`, `grep`, and `sed -n`, and never a Git command, package manager, build, test, or app code. Outside a Wizard review, run only this skill's `node scripts/session-state.mjs compare <snapshot>`, `git cat-file blob <snapshot>:<path>`, and the plan hash command. Never run `snapshot`, `git diff`, `git show`, `git status`, or `git hash-object`. They can write objects or run configured filter, textconv, or fsmonitor commands. No install, build, test run, app code, or anything that writes. No Straddle request, CLI call, MCP call, or web fetch.
 - **Session scope.** Report a risk only when the session's changes caused it. Read unchanged auth, session, configuration, and caller code to judge the changed code, but a risk that lives entirely in unchanged code is not a finding, however bad it looks.
 - **No secret values.** Never open `.env*`, private keys, or credential stores. Name a leaked key, signing secret, or paykey token by its file:line and kind, never by its value.
+
+## Gotchas
+
+- Outside a Wizard review, compare against the saved snapshot with the [Node.js script](scripts/session-state.mjs) or its [shell wrapper](scripts/session-state). A comparison against the last commit can include edits made before the session.
+- If the baseline is missing, report `incomplete`. Taking a new snapshot now would hide the session's changes.
 
 ## Steps
 

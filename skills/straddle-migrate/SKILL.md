@@ -1,8 +1,8 @@
 ---
 name: straddle-migrate
-description: Code-only, additive migration of an application from another payment or bank-data provider to Straddle. Use when a developer wants to replace, move off, or run Straddle beside Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, or any other ACH or bank-linking provider (including hand-rolled NACHA code), or asks to "switch to Straddle" or "port our payments". Writes straddle-migration-plan.md first, edits only the files the approved plan lists, keeps the old provider code, and never transfers customer data.
+description: "Migrate payment code to Straddle alongside an existing provider. Use when a developer wants to replace, move off, or run Straddle beside Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, or another ACH or bank-linking provider, including custom NACHA code. Write straddle-migration-plan.md first. Edit only the files the approved plan lists. Never transfer customer data or remove the old provider."
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
 ---
 
 # Straddle Migrate
@@ -24,9 +24,23 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - **Configuration first, offline.** [Step 1](steps/01-begin.md) checks the key (`straddle auth status --agent`) and the environment before anything else, with no Straddle request. When either is missing, name it, ask the developer for it or point to [straddle-setup](../straddle-setup/SKILL.md), and stop before planning.
 - **Config errors, not no-ops.** New Straddle code fails with a configuration error naming the missing key or environment before any request. It never silently falls back to the old provider or to Sandbox.
 
+## Gotchas
+
+- Keep handling returns and refunds through the provider that took the payment, even after new payments switch to Straddle.
+- Ask how customers will link again and authorize payments. Don't reuse another provider's bank tokens or assume consent transfers.
+
 ## Supported providers
 
-Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, and Other. [references/providers.md](references/providers.md) gives the Straddle vocabulary and what every migration has in common, and links one file per provider. Each provider file covers how to find the provider in a repository, how its objects, statuses, returns, consent, idempotency, and notifications map to Straddle, what never moves, and the provider's common migration pitfalls. Read only the file for the provider being migrated.
+Start with the [provider mapping](references/providers.md), then read only the guide for the provider being migrated. Each guide covers the code to look for and how to map objects, statuses, returns, consent, idempotency, and notifications.
+
+- [Stripe](references/providers/stripe.md)
+- [Plaid](references/providers/plaid.md)
+- [Moov](references/providers/moov.md)
+- [Modern Treasury](references/providers/modern-treasury.md)
+- [Dwolla](references/providers/dwolla.md)
+- [Paya](references/providers/paya.md)
+- [Payliance](references/providers/payliance.md)
+- [Other providers or custom NACHA code](references/providers/other.md)
 
 ## Steps
 

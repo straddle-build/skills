@@ -23,6 +23,17 @@ def run(args, cwd, check=True, env=None):
                           env={**os.environ, **IDENTITY, **(env or {})})
 
 
+class SessionStateHelp(unittest.TestCase):
+    def test_help_does_not_require_a_repository(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            for flag in ("--help", "-h"):
+                with self.subTest(flag=flag):
+                    result = run([*NODE_STATE, flag], cwd)
+                    self.assertIn("session-state snapshot", result.stdout)
+                    self.assertIn("session-state compare <snapshot>", result.stdout)
+                    self.assertEqual(result.stderr, "")
+
+
 class SessionStateFromTheFixture(unittest.TestCase):
     """The start state is snapshotted from the fixture; compare reports what the session changed."""
 

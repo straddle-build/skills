@@ -1,8 +1,8 @@
 ---
 name: straddle-get-started
-description: First-contact orientation for adding Straddle to a repository. Use when a developer asks how to start with Straddle, which Straddle product, integration model (direct, SaaS, or marketplace), SDK, or docs fit their app, or says something like "add bank payments with Straddle" or "where do I begin", even before any Straddle code exists. Reads the repository, asks the product, integration model, and SDK choices instead of guessing them, defaults payment updates to HTTP POST webhooks (with FIFO and polling endpoints under Advanced), and routes to the right docs and the next Straddle skill. Changes nothing.
+description: "Orient a developer who wants to add Straddle to an app. Use when they ask where to begin, which SDK, product, or integration model fits, or whether to try an editable Sandbox example before planning a full integration. Defaults payment updates to HTTP POST webhooks (with FIFO and polling endpoints under Advanced), and recommends documentation and the next skill. Changes nothing. Use straddle-quickstart to build the example."
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
 ---
 
 # Straddle Get Started
@@ -20,19 +20,24 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - Configuration first, offline. [Step 1](steps/01-begin.md) checks the key (`straddle auth status --agent`) and the environment before anything else, without `straddle doctor`, which sends a request. When either is missing, name it, ask the developer for it or point to [straddle-setup](../straddle-setup/SKILL.md), and stop. A question that needs an authenticated request (for example "which accounts do I have") goes to [straddle-setup](../straddle-setup/SKILL.md); never answer it with an empty or guessed result.
 - SDK packages and versions come from the Current versions table in [straddle-best-practices](../straddle-best-practices/SKILL.md).
 
+## Gotchas
+
+- A seller table doesn't tell you who owns the customer relationship. Ask before recommending account headers.
+- If the developer only wants to try a payment, recommend [Quickstart](../straddle-quickstart/SKILL.md). Don't create a folder or start the example yourself.
+
 ## Steps
 
-Run the steps in order. Each step file lists what it needs, the tools it may use, the summary it passes on, and its marker.
+For an editable Sandbox example, run step 1's offline check, then go straight to [step 4](steps/04-route.md) for the short handoff. Skip the repository survey and integration choices. For integration advice, run all five steps in order.
 
 1. [steps/01-begin.md](steps/01-begin.md): check the key and environment offline, then record what the developer already decided.
 2. [steps/02-repository.md](steps/02-repository.md): gather repository facts with file evidence.
 3. [steps/03-choices.md](steps/03-choices.md): ask the choices the repository cannot answer.
 4. [steps/04-route.md](steps/04-route.md): map the choices to SDK, documentation, and the next skill using [references/routing.md](references/routing.md).
-5. [steps/05-report.md](steps/05-report.md): write the orientation report and the handoff marker.
+5. [steps/05-report.md](steps/05-report.md): give the orientation report in chat and print the handoff marker.
 
 ## Markers
 
-Print each marker on its own line, exactly as shown, with one-line JSON. Open one step file at a time, in order, even when the request already answers the step's questions or the step needs no tools. Read the step file, then print its `STRADDLE_PROGRESS` marker immediately, before any other tool call, including reading a reference or the next step file. Do the step's work, and only then open the next step file. Do not read ahead, read several step files in one call or command, save markers up, or print them after the work or in the final report.
+Print each marker on its own line, exactly as shown, with one-line JSON. Open one step file at a time in the order for the selected route. Read the step file, then print its `STRADDLE_PROGRESS` marker immediately, before any other tool call, including reading a reference or the next step file. Do the step's work before opening the next step file.
 
 ```text
 STRADDLE_PROGRESS {"skill":"straddle-get-started","step":"02-repository"}
@@ -40,4 +45,4 @@ STRADDLE_ABORT {"skill":"straddle-get-started","step":"03-choices","reason":"dev
 STRADDLE_HANDOFF {"skill":"straddle-get-started","status":"routed","report":"<one-paragraph summary>"}
 ```
 
-`status` is `routed` when every choice is answered and a next skill is named, `needs_input` when a choice is still open, or `blocked` when a prerequisite stops routing (for example a missing key or environment in step 1, or no published SDK for the service's language). Emit `STRADDLE_ABORT` only when the developer stops the run.
+Use `routed` for the Quickstart handoff or when every integration choice is answered and a next skill is named. Use `needs_input` when an integration choice is still open or `blocked` when a prerequisite stops routing. Emit `STRADDLE_ABORT` only when the developer stops the run.

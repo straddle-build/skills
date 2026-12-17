@@ -9,6 +9,11 @@ metadata:
 
 Answer in the conversation. Ask needs no project, Straddle credentials, or environment selection.
 
+## Gotchas
+
+- Remove payment IDs and account details from the search question. A public rule can't explain what happened to a specific payment.
+- Check the event guide before naming a transition. A list of possible statuses doesn't say which one comes next.
+
 ## Keep the question private
 
 Before any lookup, separate the public question from the developer's data.
