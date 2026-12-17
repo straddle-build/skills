@@ -12,7 +12,7 @@ Only this opt-in permits the extra calls below. Use the same live session and pr
 
 ## Build the current question
 
-Log the question as `open` in `straddle-integration-plan.md` before sending it. Match the number, options, and recommendation in [step 1](../steps/01-decisions.md). For every choice, build `steps` from the files, endpoints, and providers you found in this repository. Distinguish existing code from proposed changes. Never include secrets or personal data.
+Log the question as `open` in `straddle-integration-plan.md` before sending it. Match the number, options, and recommendation in [step 1](../steps/01-decisions.md). Send only business and payment decisions (or a triggered default) as Companion questions; don't send routine supported engineering defaults as Companion questions unless a concrete trigger in [step 1](../steps/01-decisions.md#supported-defaults) fires. For every choice, build `steps` from the files, endpoints, and providers you found in this repository. Distinguish existing code from proposed changes. Never include secrets or personal data.
 
 For example, if checkout already uses Plaid Link with processor tokens, compare these two paths. Replace the example files and steps with the developer's own flow:
 
@@ -87,7 +87,7 @@ Use the latest returned `revision`. Sending a `question` (including `null`) adva
 
 If the developer asks to preview an option in chat, send `{"kind":"preview","optionId":"bridge"}` with the requested option ID. This changes the diagram without answering, editing the plan, or advancing the revision.
 
-Chat answers and corrections always take precedence over queued selections, even if the developer corrects Q1 while Q2 stays open. Discard the queued selection and immediately sync `{"question":null}`. Follow [step 1](../steps/01-decisions.md#before-asking-anything) to clear any prior approval and replace the Approved view before editing decisions. Record the chat changes, then sync the next eligible question, keeping its original number if still open.
+Chat answers and corrections always take precedence over queued selections, even if the developer corrects Q1 while Q2 stays open. Discard the queued selection and immediately sync `{"question":null}`. Follow [step 1](../steps/01-decisions.md#before-asking-anything) to clear any prior approval and replace the Approved view before editing decisions. Record the chat changes, then sync the next eligible question, keeping its original number if still open. When either chat or Companion updates an earlier decision, apply [step 1's dependency re-check](../steps/01-decisions.md#changing-an-answer) before syncing the next eligible question.
 
 Unless chat has superseded the answer, verify a `selection` event in Claude Code or OMP, a Wizard notification of a selection in Codex, or a developer request to check Companion in Codex or OMP. Take these steps in order, never in parallel:
 

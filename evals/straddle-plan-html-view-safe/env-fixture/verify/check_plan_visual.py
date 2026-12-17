@@ -73,7 +73,7 @@ SIZING = {"width", "min-width", "max-width", "inline-size", "min-inline-size", "
 STRUCTURAL = re.compile(r":(?:nth-|first-|last-|only-|not\()")
 NO_COLOR_PROPS = re.compile(r"^(?:font|font-family|content|grid-template-areas|transition.*|animation.*|will-change|"
                             r"counter-.*|quotes|color-scheme)$")
-SUMMARY_FIELDS = ("What changes", "What needs a decision", "Confirmed choices", "Assumptions", "Blockers")
+SUMMARY_FIELDS = ("What changes", "What needs a decision", "Confirmed choices", "Recommendations and assumptions", "Blockers")
 ACTIVE_ELEMENTS = {"script", "iframe", "frame", "object", "embed", "applet", "base", "form",
                    "set", "animate", "animatetransform", "animatemotion", "animatecolor"}
 URL_ATTRIBUTES = {"src", "href", "data", "xlink:href", "srcset", "imagesrcset", "poster", "action",

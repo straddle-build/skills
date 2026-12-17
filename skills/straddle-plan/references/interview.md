@@ -10,9 +10,9 @@ source: mattpocock/skills at d81f3a1 (MIT, Copyright (c) 2026 Matt Pocock; notic
 
 Map the integration as a **design tree**. Each decision can open or rule out other branches. The **frontier** is the set of open decisions whose prerequisites are settled. Use it to pick one question, not as a questionnaire.
 
-Find the facts yourself. Read the repository, installed SDK, and relevant Straddle references before you ask. Leave the decisions to the developer.
+Find the facts yourself. Read the repository, installed SDK, and relevant Straddle references before you ask. Focus the interview on the business and payment decisions the developer's business must make (who pays whom, who bears the risk, fulfillment and reversal policies). Record routine supported engineering defaults unnumbered with `assumption (default)` as step 1 directs, and ask about them only when a concrete trigger holds.
 
-Ask **one question per turn** about the highest-impact decision on the frontier. Explain the concrete tradeoff, recommend an answer, then wait. Don't bundle independent choices under one number or offer to accept a list of defaults. Use this format:
+Ask **one question per turn** about the highest-impact open business decision (or triggered default) on the frontier. Explain the concrete tradeoff, recommend an answer, then wait. Don't bundle independent choices under one number or offer to accept a list of defaults. Use this format:
 
 ```text
 **Q<n>. <question title>**: <focused question explaining what needs to be decided and the concrete tradeoff>?

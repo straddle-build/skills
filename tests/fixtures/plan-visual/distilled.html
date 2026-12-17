@@ -95,7 +95,7 @@
       <dt>What changes</dt><dd>Add bank checkout, record charge events, and match deposits to orders.</dd>
       <dt>What needs a decision</dt><dd>None.</dd>
       <dt>Confirmed choices</dt><dd>Direct charges through Bridge. Ship on paid and track returns by webhook.</dd>
-      <dt>Assumptions</dt><dd>None.</dd>
+      <dt>Recommendations and assumptions</dt><dd>None.</dd>
       <dt>Blockers</dt><dd>None.</dd>
     </dl>
   </section>
@@ -161,7 +161,7 @@
             <td><code>cust-</code> + <code>external_id</code></td>
             <td><code>shopper-{id}</code></td>
             <td><code>Straddle-Account-Id</code> omitted (direct)</td>
-            <td>Excluded operation routed through SDK or CLI; hold order while <code>review</code> and prompt for another method on <code>rejected</code>.</td>
+            <td>Excluded operation routed through SDK or CLI; with an <code>active</code> paykey and consent, customers in <code>review</code> can check out while Straddle places the payment <code>on_hold</code> until verified, fulfillment waits for <code>paid</code>, and <code>rejected</code> prompts for another payment method.</td>
           </tr>
           <tr>
             <td><code>createBridgeToken</code></td>

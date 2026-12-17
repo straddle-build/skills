@@ -5,4 +5,4 @@ max_turns: 30
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 ---
-Yes, use your recommendation for what happens when dues come back. How should we match the deposits on the club's bank statement?
+Yes, use your recommendation for what happens when dues come back. Next, how should we handle refunds and resubmits?

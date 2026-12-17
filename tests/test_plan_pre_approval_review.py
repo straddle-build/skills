@@ -110,8 +110,9 @@ class ReviewArtifacts(unittest.TestCase):
 <header><h1>Buyers pay marketplace sellers by bank at checkout, beside the existing card provider.</h1>
 <p class="state">Approved. Each Sandbox write still needs its own preview and approval when it runs.</p></header>
 <section id="decision-summary"><p>Charges are created on each seller's Straddle account.</p>
-<dl><dt>Confirmed choices</dt><dd>Bridge bank details. Hosted onboarding for sellers. Orders are held until the
-customer is verified and the paykey active. Refunds and resubmits: out of scope.</dd></dl></section>
+<dl><dt>Confirmed choices</dt><dd>Bridge bank details. Hosted onboarding for sellers. Charges require an active paykey
+and consent; customers in review can check out while Straddle holds the payment on_hold until verified, fulfillment waits
+for paid, and rejected customers use another payment method. Refunds and resubmits: out of scope.</dd></dl></section>
 <section id="file-ownership"><table>
 <tr><td>Client setup</td><td><code>src/straddle/client.mjs</code></td></tr>
 <tr><td>Order to charge</td><td><code>src/straddle/payments.mjs</code></td></tr>
@@ -158,8 +159,20 @@ seller. Reconciliation reads delivered funding events.</p></section>
                            "Auto-retry returned charges", "Automatically retry the charge after a return",
                            "Apply the collections policy", "Send unpaid orders to collections"):
                 self.assertFalse(passes(scope, page.replace("</main>", f"<p>{policy}</p></main>")), policy)
+            for blocked_review in (
+                "Orders are held until the customer is verified and the paykey active.",
+                "Block checkout while the customer is in review.",
+                "Hold checkout until the customer is verified.",
+                "Hold the order while customer is in review.",
+                "Customers in review cannot check out.",
+                "Customers in <code>review</code> are blocked from checkout.",
+                "Only verified customers can check out.",
+            ):
+                self.assertFalse(passes(scope, page.replace("</main>", f"<p>{blocked_review}</p></main>")), blocked_review)
             for stated in ("No automatic retries.", "Straddle automatically retries the batch.",
-                           "A blocked paykey asks for another bank account."):
+                           "A blocked paykey asks for another bank account.",
+                           "Do not block checkout during customer review.",
+                           "Paykeys in review wait for verification before charging."):
                 self.assertTrue(passes(scope, page.replace("</main>", f"<p>{stated}</p></main>")), stated)
 
             for path in ("src/straddle/client.mjs", "src/straddle/payments.mjs", "src/straddle/fifo.mjs",
@@ -297,8 +310,9 @@ class ReviewConversation(unittest.TestCase):
         for omitted in ("Confirmed choices", "Assumptions", "Blockers", "retries", "Duplicates", "failed", "```mermaid",
                         "```diff", ask):
             self.assertFalse(grade(check, last_message=(lead + body + ask).replace(omitted, "")), omitted)
-        for swap in (("Assumptions: none", "Unresolved: none"), ("Duplicates are dropped by stored `event_id`",
-                                                                 "Each create sends an idempotency key"),
+        for swap in (("Assumptions: none", "Recommendations and assumptions: webhook endpoint (default). Open decisions: none"),
+                     ("Assumptions: none", "Unresolved: none"),
+                     ("Duplicates are dropped by stored `event_id`", "Each create sends an idempotency key"),
                      ("A failed charge leaves the month unpaid", "A charge returned after `paid` reopens the month"),
                      (ask, "Do you approve this plan? If not, request changes.")):
             self.assertTrue(grade(check, last_message=(lead + body + ask).replace(*swap)), swap)

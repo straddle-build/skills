@@ -80,7 +80,7 @@ class VisualPlanSpecConsistency(unittest.TestCase):
         for term in (
             "width=device-width", 'class="skip-link" href="#main-content"', '<main id="main-content"',
             "<header>", "one-sentence `h1`", "#decision-summary", "What changes", "What needs a decision",
-            "Confirmed choices", "Assumptions", "Blockers", "None", "ol.flow", "25 words", "min-width: 0",
+            "Confirmed choices", "Recommendations and assumptions", "Blockers", "None", "ol.flow", "25 words", "min-width: 0",
             "file-to-transition ownership", "File changes", "idempotency boundaries and risk controls",
             "external_id", "Straddle-Account-Id", "encrypted", "notification and retry path", "changed_at",
             ".table-wrap", 'tabindex="0"', 'role="region"', "distinct `aria-label`", "overflow-x: auto",
@@ -169,7 +169,7 @@ class GoldenVisualPlanContract(unittest.TestCase):
             "blockers mentioned elsewhere": (
                 html, html.replace("None.", "").replace("signed webhooks.", "signed webhooks. No blockers."), "Blockers"),
         }
-        for field in ("What changes", "What needs a decision", "Confirmed choices", "Assumptions", "Blockers"):
+        for field in ("What changes", "What needs a decision", "Confirmed choices", "Recommendations and assumptions", "Blockers"):
             page = re.sub(rf"<dt>{field}</dt><dd>.*?</dd>", f"<dt>{field}</dt><dd></dd>", html)
             cases[field] = (html, page, field)
         for name, (base, page, reason) in cases.items():
@@ -182,7 +182,7 @@ class GoldenVisualPlanContract(unittest.TestCase):
         draft = DRAFT.read_text()
         decisions = FIXTURE.read_text().replace("Approved</strong>", "Approved</strong>. Replaces the earlier draft")
         decisions = decisions.replace("Blockers</dt><dd>None.", "Blockers</dt><dd>No blockers.")
-        decisions = decisions.replace("Assumptions</dt><dd>None.", "Assumptions</dt><dd>No assumptions.")
+        decisions = decisions.replace("Recommendations and assumptions</dt><dd>None.", "Recommendations and assumptions</dt><dd>No assumptions.")
         for page in (
             draft.replace("</strong>", "</strong>. Not yet approved for code changes"),
             draft.replace("</strong>", "</strong>. The developer has not approved the plan"),

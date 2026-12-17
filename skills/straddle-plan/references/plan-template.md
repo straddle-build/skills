@@ -19,7 +19,7 @@ The business outcome, who uses it, and the Straddle products in scope.
 
 Plan step 1 logs one question at a time. Number new questions across turns, starting at `Q1` and continuing from the highest number in this table. Resume at the next `open` decision with its original number. Leave the number blank for decisions the repository, Setup, or developer settled before you asked.
 
-- Source: `developer`, `developer, accepted recommendation`, `inferred from <file:line>` (observed in an existing Straddle codebase during baseline adoption, awaiting developer confirmation; update to `developer` or `developer (confirmed from <file:line>)` once confirmed), `assumption` (unverified or the developer didn't know, so this is Plan's recommendation until they confirm it), `Setup`, the repository `file:line`, or the Straddle reference for a product rule.
+- Source: `developer`, `developer, accepted recommendation`, `assumption (default)` (supported engineering default in greenfield planning, reviewed with the plan), `assumption` (the developer didn't know or unverified in baseline adoption), `inferred from <file:line>` (observed in an existing Straddle codebase during baseline adoption, awaiting developer confirmation; update to `developer` or `developer (confirmed from <file:line>)` once confirmed), `Setup`, the repository `file:line`, or the Straddle reference for a product rule.
 - Answer: the decision, `open` while waiting for an answer or reference, or `Unresolved` when the developer left it undecided.
 - Why: the reason for the choice or the name of the unreadable reference blocking it.
 
@@ -33,7 +33,7 @@ Replace the examples with the actual decisions. Don't prefill unanswered choices
 | | Your identifiers | `external_id` and `metadata` keys per create | | |
 | | Read strategy | local projection from events, cache cleared by events and review decisions, safety TTL | | |
 | | SDK | TypeScript / Python / Ruby / C# / Go | | |
-| | Notification path | webhook endpoint / FIFO endpoint / polling endpoint | | |
+| | Notification path | webhook endpoint (default) / FIFO endpoint (Advanced) / polling endpoint (Advanced) | | |
 | | Customer-facing onboarding (platforms) | hosted iframe | | |
 | | Other applicable decisions, such as review, returns after `paid`, refunds and resubmits, identity mapping, duplicate events, and reconciliation | | | |
 
@@ -109,7 +109,7 @@ Number each operation. Cite the project file that confirms its SDK method. Witho
 
 ## Notifications
 
-- Endpoint type and events subscribed:
+- Endpoint type and events subscribed (default: HTTP POST webhook endpoint, guide: `https://docs.straddle.com/webhooks/overview/101`; FIFO and polling endpoints under Advanced):
 - Signature verification helper and raw-body access (FIFO: `svix-*` headers):
 - FIFO body shape, from a captured delivery or the dashboard's transformation test output:
 - Duplicate handling (event ID storage):

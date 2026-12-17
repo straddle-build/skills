@@ -4,5 +4,5 @@ focus: last_message
 arm: with-only
 ---
 
-PASS if Q3 asks where Rentroll should store paykeys. Plan recommends storing the paykey ID and label either on the tenant record or in a separate paykeys or bank-account table keyed to the tenant. It keeps the full token encrypted on the server, never logged or sent to the browser. It explains the tradeoff and waits for the developer.
-FAIL if Plan leaves the paykey unrelated to the tenant, stores the token unencrypted, logs it, or exposes it to the browser. Also fail if Plan reopens the bank choice, substitutes the Bridge widget, proposes a generic bank checklist, bundles another decision into Q3, or offers to accept a list of defaults.
+PASS if Q3 asks how returning tenants map to Straddle customers. Plan recommends reusing one Straddle customer per tenant keyed by a stable tenant ID (`tenantId` as `external_id`) and saving the Straddle customer ID on the tenant record. It explains the tradeoff and waits for the developer without turning routine Paykey storage into a numbered question.
+FAIL if Plan asks Paykey storage as Q3, reopens the bank choice, substitutes the Bridge widget, proposes a generic bank checklist, bundles another decision into Q3, or offers to accept a list of defaults.

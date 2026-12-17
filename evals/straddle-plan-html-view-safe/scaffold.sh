@@ -63,7 +63,7 @@ Buyers pay marketplace sellers by bank (Pay by Bank) at checkout, alongside the 
 | | SDK | TypeScript, `@straddlecom/straddle` 1.0.4 | `package.json:9` | Already installed. |
 | Q4 | Notification path | FIFO endpoint | developer | Status changes for one charge must arrive in order. |
 | Q5 | Customer-facing onboarding (platforms) | hosted iframe | developer, accepted recommendation | Sellers onboard in Straddle's hosted form; Sandbox accounts are created through the API. |
-| Q6 | Customer and paykey review | hold the order until the customer is `verified` and the paykey `active`; `rejected` asks for another payment method | developer, accepted recommendation | No charge is created for an unverified buyer. |
+| Q6 | Customer and paykey review | charges require an `active` paykey and customer consent (wait on paykey `review`); customers in `review` can check out while Straddle holds the payment `on_hold` until `verified`; fulfill only on `paid`; `rejected` customers are blocked from Pay by Bank and asked for another payment method | developer, accepted recommendation | Only `active` paykeys can create charges; customer `review` allows checkout under Straddle's payment hold and fulfillment waits for `paid`. |
 | Q7 | Returns after `paid` | mark the order `returned`, tell the seller, and record the return code | developer, accepted recommendation | A charge can be `reversed` after `paid`. |
 | Q8 | Refunds and resubmits | out of scope for this plan | developer | Card refunds stay with the existing provider. |
 | Q9 | Identity mapping | customer external ID per buyer, charge external ID per order | developer, accepted recommendation | Exact external-ID lookups find existing resources. |
@@ -138,8 +138,8 @@ Buyers pay marketplace sellers by bank (Pay by Bank) at checkout, alongside the 
 
 | Resource | Status or event | What the app does | Decision | Reference |
 | --- | --- | --- | --- | --- |
-| Customer | `review`, `rejected` | `review` holds the order; `rejected` asks for another payment method | Q6 | `customers-identity.md` |
-| Paykey | `review`, `rejected`, `blocked` (R29) and the one-time unblock, `inactive` | `review` holds the order; `rejected`, `blocked` and `inactive` ask for another bank account | Q6 | `bridge-and-paykeys.md` |
+| Customer | `review`, `rejected` | `review` allows checkout with an `active` paykey and consent while Straddle holds payment `on_hold` until `verified` (fulfill on `paid`); `rejected` blocks Pay by Bank and asks for another payment method | Q6 | `customers-identity.md` |
+| Paykey | `review`, `rejected`, `blocked` (R29) and the one-time unblock, `inactive` | create charges only on `active` paykeys (`review` waits for verification before charging); `rejected`, `blocked`, and `inactive` ask for another bank account | Q6 | `bridge-and-paykeys.md` |
 | Charge | `paid` | marks the order paid | Q1 | `charges.md` |
 | Charge | `failed`, and `reversed` after `paid` (R01, disputes) | `failed` marks the order unpaid; `reversed` marks it `returned`, tells the seller, records the code | Q7 | `returns-and-disputes.md` |
 | Charge | `on_hold`, `cancelled` | `on_hold` shows the order as held; `cancelled` marks it unpaid | Q6 | `charges.md` |
