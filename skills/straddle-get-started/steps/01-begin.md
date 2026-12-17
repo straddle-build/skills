@@ -42,7 +42,9 @@ List what the developer already said, in their words, for each of these. Anythin
 - product: accept bank payments (Pay by Bank charges), send payouts, onboard businesses onto a platform (hosted onboarding), or a combination
 - integration model: direct account, SaaS platform, or marketplace
 - SDK language
-- notification path: webhook endpoint (the default), FIFO endpoint, or polling endpoint
+- notification path: webhook endpoint (default unless the developer names FIFO or polling under Advanced, or repository evidence requires another path)
 - whether an existing payment provider is being replaced
+
+If the prompt carries Straddle Wizard context, record entries under `Developer choices from the Straddle Wizard:` with source `developer`. Treat `Payment updates: webhook endpoint, the Wizard's default; the developer didn't choose it.` as `default` (still check repository constraints in step 2), and verify `Payment updates: <type>, found in the repo (...); the developer didn't choose it.` in step 2 instead of replacing it with the webhook default.
 
 **Summary for step 2:** key and environment present, the stated decisions, and the unanswered list.

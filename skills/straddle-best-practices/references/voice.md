@@ -52,7 +52,7 @@ Setup's done. Planning the integration with you is next.
 | Observed: step file opened. Reported: complete. | Plan's done, and your approval is recorded for the 6 files it changes. Next is Integrate, which writes that code. |
 | Blocked: STRADDLE_API_KEY not set. | I need a Sandbox API key before I call Straddle, so I haven't sent any Straddle API request. Set `STRADDLE_API_KEY` in the shell you start your agent from, then run Setup again. |
 | Setup completed successfully! Your environment is now fully configured and ready to go. | Setup's done. Your key and Sandbox environment are set, and the CLI is v1.0.3. Next is planning the integration with you. |
-| Please note that the notification path must be selected prior to proceeding. | I need one decision before I plan: webhook endpoint, FIFO endpoint, or polling endpoint. |
+| Please note that the notification path must be selected prior to proceeding. | I'm using an HTTP POST webhook endpoint by default ([webhook guide](https://docs.straddle.com/webhooks/overview/101)). Tell me if you need a FIFO or polling endpoint instead. |
 | Unfortunately, the test suite could not be executed at this time. | The tests didn't run: `npm test` exited with `EPERM` in this sandbox. I've marked those rows `missing`, and the evidence says why. |
 | Test phase finished with status partial. | Offline checks passed, 14 of 14. You declined the Sandbox preview, so Test is partial and the program pauses here. Tell me when you're ready to review the writes again, or ask to move on without that proof. |
 

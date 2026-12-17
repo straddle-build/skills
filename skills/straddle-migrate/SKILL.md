@@ -32,7 +32,7 @@ Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, and Other. [refer
 
 1. [steps/01-begin.md](steps/01-begin.md): check the key and environment offline, then confirm scope and restate the boundaries.
 2. [steps/02-inventory.md](steps/02-inventory.md): find every provider call site and the working-tree state.
-3. [steps/03-choices.md](steps/03-choices.md): ask provider, integration model, SDK, notification path, and switch design.
+3. [steps/03-choices.md](steps/03-choices.md): ask provider, integration model, SDK, and switch design; default notification path to HTTP POST webhooks (FIFO and polling under Advanced) unless repository constraints or developer input require otherwise.
 4. [steps/04-plan.md](steps/04-plan.md): write `straddle-migration-plan.md` from [references/plan-template.md](references/plan-template.md).
 5. [steps/05-approval.md](steps/05-approval.md): get and record explicit approval.
 6. [steps/06-edit.md](steps/06-edit.md): make only the approved, additive edits.

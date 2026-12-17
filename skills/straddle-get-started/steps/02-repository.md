@@ -17,6 +17,7 @@ Collect only facts you can cite as `path` or `path:line`:
 3. **Existing payment provider code.** Imports or SDK dependencies for Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, or any hand-rolled ACH/NACHA code (treat that as "Other").
 4. **Hints about the business shape**, such as seller, merchant, tenant, or sub-account models, and a README description. Record these as hints for the questions in step 3, never as the answer.
 5. **Existing plan files**: `straddle-integration-plan.md`, `straddle-migration-plan.md`. Read them if present.
+6. **Existing notification receivers and runtime shape.** Look for existing Straddle webhook, FIFO, or polling endpoint receivers, any status-polling loop on Straddle resource reads, and positive evidence that the app is outbound-only with no inbound HTTP server (for example, a batch, SFTP, or cron worker with no HTTP entry point). Don't assume outbound-only merely because a framework wasn't detected or the repo is greenfield.
 
 When nothing matches a category, say so. Do not guess a framework from folder names alone.
 

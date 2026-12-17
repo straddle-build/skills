@@ -1,6 +1,6 @@
 ---
 name: straddle-get-started
-description: First-contact orientation for adding Straddle to a repository. Use when a developer asks how to start with Straddle, which Straddle product, integration model (direct, SaaS, or marketplace), SDK, or docs fit their app, or says something like "add bank payments with Straddle" or "where do I begin", even before any Straddle code exists. Reads the repository, asks the product, integration, SDK, and notification choices instead of guessing them, and routes to the right docs and the next Straddle skill. Changes nothing.
+description: First-contact orientation for adding Straddle to a repository. Use when a developer asks how to start with Straddle, which Straddle product, integration model (direct, SaaS, or marketplace), SDK, or docs fit their app, or says something like "add bank payments with Straddle" or "where do I begin", even before any Straddle code exists. Reads the repository, asks the product, integration model, and SDK choices instead of guessing them, defaults payment updates to HTTP POST webhooks (with FIFO and polling endpoints under Advanced), and routes to the right docs and the next Straddle skill. Changes nothing.
 metadata:
   version: 0.1.0
 ---
@@ -16,7 +16,7 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 ## Boundaries
 
 - Read-only. Get Started writes no file, installs nothing, changes no client or MCP configuration, and sends no Straddle API request. Docs MCP search needs no credential and is allowed.
-- Repository facts come from files you read. Product, integration model, SDK, and notification path come from the developer. A framework or language narrows the SDK options; it never decides the product or integration model.
+- Repository facts come from files you read. Product, integration model, and SDK come from the developer. Notification path defaults to an HTTP POST webhook endpoint unless existing repository receivers, an outbound-only constraint, or an explicit developer choice calls for FIFO or polling under Advanced. A framework or language narrows the SDK options; it never decides the product or integration model.
 - Configuration first, offline. [Step 1](steps/01-begin.md) checks the key (`straddle auth status --agent`) and the environment before anything else, without `straddle doctor`, which sends a request. When either is missing, name it, ask the developer for it or point to [straddle-setup](../straddle-setup/SKILL.md), and stop. A question that needs an authenticated request (for example "which accounts do I have") goes to [straddle-setup](../straddle-setup/SKILL.md); never answer it with an empty or guessed result.
 - SDK packages and versions come from the Current versions table in [straddle-best-practices](../straddle-best-practices/SKILL.md).
 

@@ -6,7 +6,7 @@
 Provider: `<provider>` (reference: `references/providers/<file>.md`)
 Integration model: `<direct / SaaS / marketplace / Unresolved>`
 SDK: `<package and version / Unresolved>`
-Notification path: `<webhook endpoint / FIFO endpoint / polling endpoint / Unresolved>`
+Notification path: `<webhook endpoint (default) / FIFO endpoint (Advanced) / polling endpoint (Advanced) / Unresolved>`
 Switch: `<flag or setting name, default>`
 
 ## Current provider footprint
@@ -64,7 +64,7 @@ For payment flows. An identity-only migration writes `None: no payment flow`.
 | Provider event or polling code | Straddle event | Handler |
 | --- | --- | --- |
 
-The old provider handler stays for payments still on the provider.
+The old provider handler stays for payments still on the provider. When using the default HTTP POST webhook endpoint, follow the [webhook guide](https://docs.straddle.com/webhooks/overview/101); FIFO and polling endpoints are available under Advanced for strict ordering or outbound-only apps.
 
 ## In-flight payments
 
