@@ -13,7 +13,7 @@ HEADER = """# Straddle quickstart
 
 Status: ready | partial (<reason>) | blocked (<reason>)
 Idea: <one line, the developer's words, no personal data>
-Who gets paid: <the developer's business | merchants on the developer's platform | both>
+Who gets paid: <the developer's business | merchants on the developer's platform | both | a named payee, such as a contractor>
 App: <start command>, <local URL>
 Target: Straddle Sandbox"""
 

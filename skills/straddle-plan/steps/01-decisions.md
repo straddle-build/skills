@@ -98,7 +98,7 @@ Record every valid answer in the Decisions log, even if the developer volunteers
 | --- | --- |
 | answers | their answer, source `developer`, and their reason or the evidence it rests on |
 | accepts the recommendation | the full answer as you gave it, source `developer, accepted recommendation`. Ask only about what remains open. For example, keep any accepted resubmit conditions when you reach Refunds and resubmits. |
-| doesn't know | briefly explain why the recommendation matters or its tradeoff. Record your recommendation with source `assumption`, say so, and move to the next open decision. |
+| doesn't know | briefly explain why the recommendation matters or its tradeoff. Record your recommendation with source `assumption`, say so, and move to the next open decision. Leave adding a browser suite to an existing app `Unresolved` without explicit developer permission. |
 | confirms an inferred choice from baseline adoption | the confirmed answer, source `developer` (or `developer (confirmed from <file:line>)`), and the reason |
 | contradicts the product model or code | don't record the incorrect answer. Cite the reference or `file:line`, explain the conflict with a concrete scenario, and re-ask only that question with a corrected recommendation. |
 | hasn't decided, and can't answer now | `Unresolved`, and add it to Unresolved decisions with your recommendation |

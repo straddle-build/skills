@@ -885,6 +885,8 @@ def lint_skill_spec(skill_dir: Path, root: Path) -> list[Diagnostic]:
     found = []
     if len(text.splitlines()) > 500:
         found.append(Diagnostic(rel, 501, "skill-size", "move detail out of SKILL.md to stay within 500 lines"))
+    if len(text.split()) > 5000:
+        found.append(Diagnostic(rel, 1, "skill-size", "move detail out of SKILL.md to stay within 5000 words"))
     if lines is None:
         found.append(Diagnostic(rel, 1, "skill-frontmatter", "SKILL.md must start with YAML frontmatter"))
     else:

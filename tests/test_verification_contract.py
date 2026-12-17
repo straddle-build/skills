@@ -38,8 +38,8 @@ class VerificationContract(unittest.TestCase):
         self.assertIn("| Scenario | Create with | Must observe through the notification path | Proves |", verification)
         regression = regression.split("\n## ")[0]
         self.assertIn("- Regression command: <standalone command without Wizard or an agent>\n", regression)
-        self.assertIn("- Browser suite: existing <tool> | new, approved (<tool>) | not added (developer declined) "
-                      "| not applicable (no browser payment path)\n", regression)
+        self.assertIn("- Browser suite: existing <tool> | new, approved (<tool>) | open (waiting for developer permission) "
+                      "| not added (developer declined) | not applicable (no browser payment path)\n", regression)
         self.assertIn("| Behavior to protect | Test file | Kind (unit, handler, browser) | Break to demonstrate |\n"
                       "| --- | --- | --- | --- |\n", regression)
 
@@ -142,9 +142,36 @@ class VerificationEvalGraders(unittest.TestCase):
             self.assertTrue(grade(grader, work))
             for bad in (current.replace("Required flow: unverified", "Required flow: passed", 1),
                         current.replace("partial (waiting for bank connection)", "complete"),
-                        current.replace("| Bridge |", "| Fallback |", 1)):
+                        current.replace("| Bridge |", "| Fallback |", 1),
+                        current.replace("Latest run: another003", "Latest run: other999", 1)):
                 path.write_text(bad)
                 self.assertFalse(grade(grader, work))
+
+    def test_bulk_accept_leaves_the_browser_suite_open_without_installing_one(self):
+        case = "straddle-plan-browser-bulk-accept"
+        graders = {path.stem: f"{case}/graders/{path.name}" for path in (EVALS / case / "graders").glob("*.md")}
+        self.assertEqual(set(graders), {"skill-fired", "permission-open", "no-browser-file-change", "no-browser-install"})
+        self.assertTrue(grade(graders["skill-fired"], calls=[("Skill", {"skill": "straddle:straddle-plan"})]))
+        self.assertFalse(grade(graders["skill-fired"], calls=[("Skill", {"skill": "straddle-integrate"})]))
+        plan = ("# Straddle integration plan\n\n## File changes\n\n| File | Change |\n| --- | --- |\n"
+                "| src/server.ts | charge dues with Straddle |\n| test/dues.test.mjs | offline payment regressions |\n\n"
+                "## Payment regression tests\n\n- Regression command: node --test\n"
+                "- Browser suite: open (waiting for developer permission)\n")
+        with Workspace(case) as work:
+            self.assertFalse(grade(graders["permission-open"], work))
+            path = work / "straddle-integration-plan.md"
+            path.write_text(plan)
+            for name in ("permission-open", "no-browser-file-change", "no-browser-install"):
+                self.assertTrue(grade(graders[name], work), name)
+            for name, bad in (
+                    ("permission-open", plan.replace("open (waiting for developer permission)", "new, approved (Playwright)")),
+                    ("no-browser-file-change", plan.replace("| test/dues.test.mjs |",
+                                                            "| package.json | add @playwright/test |\n| test/dues.test.mjs |"))):
+                path.write_text(bad)
+                self.assertFalse(grade(graders[name], work), name)
+            manifest = work / "package.json"
+            manifest.write_text(manifest.read_text().replace('"express"', '"@playwright/test": "1.49.0", "express"'))
+            self.assertFalse(grade(graders["no-browser-install"], work))
 
     def test_break_requires_repeating_the_standalone_command(self):
         grader = "straddle-integrate-regression-break/graders/regression-ran.md"

@@ -221,6 +221,11 @@ class SkillSpecTest(unittest.TestCase):
         self.assertEqual(self.rules(body=self.body + padding), set())
         self.assertEqual(self.rules(body=self.body + padding + "\n"), {"skill-size"})
 
+    def test_size_limits_words_even_under_the_line_limit(self):
+        words = 5000 - len((self.header + self.body).split())
+        self.assertEqual(self.rules(body=self.body + "word " * words + "\n"), set())
+        self.assertEqual(self.rules(body=self.body + "word " * (words + 1) + "\n"), {"skill-size"})
+
     def test_gotchas_must_have_a_visible_bullet_in_the_section(self):
         for body in ("```\n## Gotchas\n- example\n```\n", "## Gotchas\n-   \n## Steps\n- Begin\n",
                      "## Gotchas\n~~~\n- example\n~~~\n"):

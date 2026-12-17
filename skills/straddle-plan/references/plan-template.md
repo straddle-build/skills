@@ -172,7 +172,7 @@ Write the command and one browser suite choice as a list:
 
 ```markdown
 - Regression command: <standalone command without Wizard or an agent>
-- Browser suite: existing <tool> | new, approved (<tool>) | not added (developer declined) | not applicable (no browser payment path)
+- Browser suite: existing <tool> | new, approved (<tool>) | open (waiting for developer permission) | not added (developer declined) | not applicable (no browser payment path)
 ```
 
 | Behavior to protect | Test file | Kind (unit, handler, browser) | Break to demonstrate |

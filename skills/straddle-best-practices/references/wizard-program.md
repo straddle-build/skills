@@ -83,6 +83,8 @@ Each step records its state in a file at the repository root, starting with a sm
 
 `Plan hash` is the plan's approval hash, computed with the same command as the `Approval` line in Integrate's [Recorded approval](../../straddle-integrate/steps/01-begin.md#recorded-approval), on the plan file the step used. A report counts only for the current hash of the plan its `Plan:` line names. A report with any other `Plan hash` is for an older plan, so that step hasn't finished for this one. Only the approval lines go into a plan. Every later step records its result in its own file, because any other edit to a plan changes its hash. Never write a key, token, or other secret value into any of these files.
 
+Test evidence written before `### Running-app checks` existed may carry `Status: complete` without that section. The Wizard preserves it so existing saved runs stay readable. A new Test run and Go Live both still require current running-app proof: Go Live counts that older evidence as `unproven` and sends the developer back to Test.
+
 ## When the program ends
 
 After Go Live's handoff, close with a short summary: each step and its result, the files above, and the Sandbox test charge ID from the evidence file's `Test charge:` line, so the developer can find it in the Sandbox dashboard. Name what's still open, such as a partial Test or the Go Live gaps. Don't start anything new.

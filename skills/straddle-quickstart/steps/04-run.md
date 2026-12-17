@@ -8,7 +8,7 @@ STRADDLE_PROGRESS {"skill":"straddle-quickstart","step":"04-run"}
 - **Tools:** Read the example. Start its local process and make a read-only local HTTP request. No Sandbox writes.
 - **Next:** [Hand off the example](05-handoff.md).
 
-If step 1 confirmed `STRADDLE_API_KEY` and explicit Sandbox configuration in the server's process environment, start the app from the example folder on a free loopback port. Don't stop another process to free a port. Confirm the process stays up, its startup configuration checks pass, and the exact local URL serves the expected first screen. Don't submit a form to check readiness.
+If step 1 confirmed `STRADDLE_API_KEY` in the server's process environment and Sandbox through `STRADDLE_ENVIRONMENT`, `STRADDLE_BASE_URL`, or the developer's explicit choice in this run, start the app from the example folder on a free loopback port. When the choice came from chat, prefix the start command with `STRADDLE_ENVIRONMENT=sandbox` and give the developer that exact command. Don't stop another process to free a port. Confirm the process stays up, its startup configuration checks pass, and the exact local URL serves the expected first screen. Don't submit a form to check readiness.
 
 If step 1 found only a saved Straddle CLI login without `STRADDLE_API_KEY` in the app server's process environment, skip the live startup check because the server rightly rejects a missing key at startup. Verify the local build and offline checks instead, give the exact terminal command for the developer to start the server with `STRADDLE_ENVIRONMENT=sandbox` and `STRADDLE_API_KEY` set in their shell, and report `partial` in step 5 until the server runs with those variables.
 
