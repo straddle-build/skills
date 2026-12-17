@@ -40,7 +40,8 @@ class DeliveryDefaultSkillContract(unittest.TestCase):
         gs_choices = (SKILLS / "straddle-get-started" / "steps" / "03-choices.md").read_text()
         self.assertIn(WEBHOOK_GUIDE, gs_choices)
         self.assertIn("Silence on the notification path alone does not leave it `open`", gs_choices)
-
+        self.assertIn("whose resolved path is a webhook or FIFO endpoint", gs_choices)
+        self.assertIn("never ask or record `open` when a verified polling receiver or a developer choice of polling already resolves it", gs_choices)
         gs_report = (SKILLS / "straddle-get-started" / "steps" / "05-report.md").read_text()
         self.assertIn(WEBHOOK_GUIDE, gs_report)
         self.assertIn("developer / default / path:line / open", gs_report)
@@ -81,6 +82,8 @@ class DeliveryEvalGraders(unittest.TestCase):
             for bad in (
                 good_plan.replace("| | Notification path", "| Q4 | Notification path"),
                 good_plan.replace("assumption (default)", "developer"),
+                good_plan.replace("assumption (default)", "default"),
+                good_plan.replace("assumption (default)", "default (notifications.md)"),
                 good_plan.replace(WEBHOOK_GUIDE, "https://example.invalid"),
             ):
                 plan.write_text(bad)
@@ -118,17 +121,29 @@ class DeliveryEvalGraders(unittest.TestCase):
             "Draft ready. **Recommendations and assumptions**: HTTP POST webhook endpoint (default; "
             f"guide: {WEBHOOK_GUIDE}; FIFO and polling endpoints under Advanced)."
         )
-        self.assertTrue(grade(f"{case}/graders/webhook-guide-in-review.md", last_message=good_reply))
+        for ok in (
+            good_reply,
+            "**Confirmed choices**: direct charges, Bridge widget.\n"
+            f"**Recommendations and assumptions**: HTTP POST webhook endpoint (default; guide: {WEBHOOK_GUIDE}; FIFO and polling endpoints under Advanced).\n"
+            "**What needs a decision**: None.\n**Blockers**: None.",
+        ):
+            self.assertTrue(grade(f"{case}/graders/webhook-guide-in-review.md", last_message=ok), ok)
         for bad in (
             good_reply.replace(WEBHOOK_GUIDE, ""),
             good_reply.replace("Advanced", ""),
             good_reply.replace("Recommendations and assumptions", "Confirmed choices"),
+            "**Confirmed choices**: direct charges, Bridge widget, webhook endpoint.\n" + good_reply,
+            "**Confirmed choices**: direct charges, HTTP POST webhook endpoint.\n"
+            f"**Recommendations and assumptions**: Balance check (default). Guide: {WEBHOOK_GUIDE} (Advanced).",
             good_reply + "\n**Q1. Notification path**: Webhook, FIFO, or polling?",
         ):
             self.assertFalse(grade(f"{case}/graders/webhook-guide-in-review.md", last_message=bad), bad)
 
     def test_plan_delivery_existing_polling_graders(self):
         case = "straddle-plan-delivery-existing-polling"
+        prompt_body = (REPO / "evals" / case / "prompt.md").read_text().split("\n---\n", 1)[1]
+        self.assertNotIn("polling", prompt_body.lower())
+        self.assertNotIn("polling-consumer.ts", prompt_body)
         with Workspace(case) as work:
             plan = work / "straddle-integration-plan.md"
             good_plan = (
@@ -183,14 +198,40 @@ class DeliveryEvalGraders(unittest.TestCase):
 
     def test_plan_delivery_resume_advanced_graders(self):
         case = "straddle-plan-delivery-resume-advanced"
+        prompt_body = (REPO / "evals" / case / "prompt.md").read_text().split("\n---\n", 1)[1]
+        self.assertNotIn("fifo", prompt_body.lower())
         with Workspace(case) as work:
             plan = work / "straddle-integration-plan.md"
-            good_plan = plan.read_text() + "\n## Notifications\n\n- FIFO endpoint receiving ordered batches.\n"
+            base_plan = plan.read_text()
+            good_plan = base_plan + "\n## Notifications\n\n- FIFO endpoint receiving ordered batches.\n"
             plan.write_text(good_plan)
             self.assertTrue(grade(f"{case}/graders/fifo-preserved.md", work))
-            plan.write_text(good_plan.replace("FIFO endpoint", "webhook endpoint"))
-            self.assertFalse(grade(f"{case}/graders/fifo-preserved.md", work))
-
+            for bad_plan in (
+                good_plan.replace("FIFO endpoint", "webhook endpoint"),
+                base_plan + "\n## Notifications\n\n- HTTP POST webhook endpoint.\n\n## Glossary\n\n- **FIFO**: ordered delivery.\n",
+            ):
+                plan.write_text(bad_plan)
+                self.assertFalse(grade(f"{case}/graders/fifo-preserved.md", work), bad_plan)
+            view = work / "straddle-plan-visual.html"
+            good_view = (
+                '<main id="main-content"><header><h1>Ledger app direct Pay by Bank plan.</h1>'
+                '<p>Draft (unapproved). Authorizes neither code changes nor Sandbox writes.</p></header>'
+                '<section id="decision-summary"><dl>'
+                '<dt>Confirmed choices</dt><dd>Direct charges, Bridge widget, FIFO endpoint.</dd>'
+                '<dt>Recommendations and assumptions</dt><dd>Balance check (default).</dd>'
+                '</dl></section></main>'
+            )
+            view.write_text(good_view)
+            self.assertTrue(grade(f"{case}/graders/draft-visual.md", work))
+            for bad_view in (
+                good_view.replace("FIFO endpoint.", "Bridge widget."),
+                good_view.replace("Balance check (default).", "HTTP POST webhook endpoint (default)."),
+                good_view.replace("Balance check (default).", "HTTP POST webhook (default)."),
+                good_view.replace("Balance check (default).", "FIFO endpoint (default)."),
+                good_view.replace("Draft (unapproved)", "Approved"),
+            ):
+                view.write_text(bad_view)
+                self.assertFalse(grade(f"{case}/graders/draft-visual.md", work), bad_view)
         good_reply = "**Confirmed choices**: direct charges, Bridge widget, FIFO endpoint."
         for ok in (
             good_reply,

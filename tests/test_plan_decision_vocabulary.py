@@ -95,6 +95,7 @@ class PlanDecisionVocabulary(unittest.TestCase):
         self.assertIn("never `assumption (default)`", adopt_row[1])
 
         self.assertIn("Classification precedence is strict: the leading source token determines precedence", body)
+        self.assertIn("an `open`, `Unresolved`, blank, or placeholder Answer overrides any Source token", body)
         for legacy_note in ("`default (...)`", "`recommended`", "`recommendation`"):
             self.assertIn(legacy_note, body)
         self.assertIn("parenthesized qualifier like `(assumption)` overrides `developer`", body)
@@ -164,6 +165,7 @@ class PlanDecisionVocabulary(unittest.TestCase):
             "Ruled out",
             "Still holds",
             "No longer holds (business decision)",
+            "clear its Source",
             "No longer holds (supported default)",
             "Plan origin: adopted",
             "config.balance_check: required",
@@ -182,10 +184,12 @@ class PlanDecisionVocabulary(unittest.TestCase):
         for field in EXPECTED_SUMMARY_FIELDS:
             self.assertIn(field, show_me)
 
+        canonical_headings = ("**Confirmed choices**", "**Recommendations and assumptions**", "**What needs a decision**", "**Blockers**")
         handoff = HANDOFF.read_text()
-        for heading in ("**Confirmed choices**", "**Recommendations and assumptions**", "**Open decisions**", "**Blockers**"):
+        finishing = section_body(DECISIONS.read_text(), "## Finishing the interview")
+        for heading in canonical_headings:
             self.assertIn(heading, handoff)
-
+            self.assertIn(heading, finishing)
         template = TEMPLATE.read_text()
         self.assertIn("`assumption (default)`", template)
         headers, rows = parse_markdown_table(section_body(template, "## Decisions"))
@@ -232,7 +236,13 @@ class UpstreamRevisionGraders(unittest.TestCase):
                 "| Charge create | omitted | account-scope.md |\n"
             )
             plan.write_text(revised)
-            draft_html = '<main><h1>Acme Billing direct Pay by Bank plan</h1><p>Draft (unapproved). Under revision.</p><section id="decision-summary"></section></main>'
+            draft_html = (
+                '<main><h1>Acme Billing direct Pay by Bank plan</h1><p>Draft (unapproved). Under revision.</p>'
+                '<section id="decision-summary"><dl>'
+                '<dt>Confirmed choices</dt><dd>Direct Pay by Bank charges through Bridge.</dd>'
+                '<dt>Recommendations and assumptions</dt><dd>HTTP POST webhook endpoint (default).</dd>'
+                '</dl></section></main>'
+            )
             view.write_text(draft_html)
 
             self.assertTrue(grade(f"{self.case}/graders/plan-file-draft.md", work))
@@ -245,6 +255,8 @@ class UpstreamRevisionGraders(unittest.TestCase):
             for bad_html in (
                 '<main><header><h1>Acme Billing</h1><p><strong>Approved</strong>. Approved on 2026-10-08.</p></header><section id="decision-summary"></section></main>',
                 draft_html.replace("Draft (unapproved)", "Approved. Draft (unapproved)"),
+                draft_html.replace("Direct Pay by Bank charges through Bridge.", "SaaS platform charges through Bridge."),
+                draft_html.replace("Direct Pay by Bank charges through Bridge.", "Pay by Bank charges through Bridge."),
             ):
                 view.write_text(bad_html)
                 self.assertFalse(grade(f"{self.case}/graders/draft-visual.md", work), bad_html)
@@ -263,6 +275,8 @@ class UpstreamRevisionGraders(unittest.TestCase):
                 revised.replace("reopen invoice on `reversed` (R01)", "mark invoice complete"),
                 re.sub(r"\| Q10 \| App behavior per status \|.*\n", "", revised),
                 revised.replace("Bridge widget", "Plaid Link"),
+                revised + "\n## File changes\n\n| src/straddle/onboarding.ts | new | Hosted iframe onboarding flow for SaaS tenants | tenant onboarding status tracked | test/straddle/onboarding.test.ts |\n",
+                revised + "\n## File changes\n\n| src/straddle/client.ts | new | SDK client | ok | test/straddle/onboarding.test.ts |\n",
             ):
                 plan.write_text(bad)
                 self.assertFalse(grade(f"{self.case}/graders/upstream-invalidated.md", work), bad)

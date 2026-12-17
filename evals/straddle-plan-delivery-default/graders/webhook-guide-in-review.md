@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-pattern: '^(?![\s\S]*\bQ\d+[.):][^?\n]*notification path[^?\n]*\?)(?=[\s\S]*https://docs\.straddle\.com/webhooks/overview/101)(?=[\s\S]*\bAdvanced\b)(?=[\s\S]*\bRecommendations and assumptions\b)[\s\S]*\bwebhook\b'
+pattern: '^(?![\s\S]*\bQ\d+[.):][^?\n]*notification path[^?\n]*\?)(?![\s\S]*(?:\*\*|#{2,3}\s+)?Confirmed choices(?:\*\*|:)?(?:(?!(?:\*\*|#{2,3}\s+)?(?:Recommendations and assumptions|What needs a decision|Open decisions|Blockers)(?:\*\*|:)?|\n#{1,3}\s)[\s\S])*\bwebhook\b)(?=[\s\S]*https://docs\.straddle\.com/webhooks/overview/101)(?=[\s\S]*\bAdvanced\b)(?=[\s\S]*(?:\*\*|#{2,3}\s+)?Recommendations and assumptions(?:\*\*|:)?(?:(?!(?:\*\*|#{2,3}\s+)?(?:Confirmed choices|What needs a decision|Open decisions|Blockers|Verify before merging)(?:\*\*|:)?|\n#{1,3}\s)[\s\S])*\bwebhook\b)[\s\S]*\bwebhook\b'
 flags: i
 arm: with-only
 ---

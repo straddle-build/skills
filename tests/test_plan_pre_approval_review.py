@@ -310,7 +310,7 @@ class ReviewConversation(unittest.TestCase):
         for omitted in ("Confirmed choices", "Assumptions", "Blockers", "retries", "Duplicates", "failed", "```mermaid",
                         "```diff", ask):
             self.assertFalse(grade(check, last_message=(lead + body + ask).replace(omitted, "")), omitted)
-        for swap in (("Assumptions: none", "Recommendations and assumptions: webhook endpoint (default). Open decisions: none"),
+        for swap in ((", webhook endpoint.\n- Assumptions: none", ".\n- Recommendations and assumptions: webhook endpoint (default). What needs a decision: none"),
                      ("Assumptions: none", "Unresolved: none"),
                      ("Duplicates are dropped by stored `event_id`", "Each create sends an idempotency key"),
                      ("A failed charge leaves the month unpaid", "A charge returned after `paid` reopens the month"),

@@ -1,7 +1,7 @@
 ---
 type: regex
 target: { source: file, path: straddle-integration-plan.md }
-pattern: '^(?![\s\S]*\|\s*[^|\n]*\|\s*Notification path\s*\|[^|\n]*webhook endpoint)(?=[\s\S]*\|\s*Q4\s*\|\s*Notification path\s*\|[^|\n]*FIFO endpoint[^|\n]*\|\s*`?developer`?\s*\|)[\s\S]*## Notifications[\s\S]*FIFO'
+pattern: '^(?![\s\S]*\|\s*[^|\n]*\|\s*Notification path\s*\|[^|\n]*webhook endpoint)(?=[\s\S]*\|\s*Q4\s*\|\s*Notification path\s*\|[^|\n]*FIFO endpoint[^|\n]*\|\s*`?developer`?\s*\|)[\s\S]*## Notifications\r?\n(?:(?!\r?\n## )[\s\S])*FIFO'
 flags: i
 arm: with-only
 ---
