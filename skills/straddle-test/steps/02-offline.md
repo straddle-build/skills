@@ -10,6 +10,10 @@ Print:
 STRADDLE_PROGRESS {"skill":"straddle-test","step":"02-offline"}
 ```
 
+For an optional experiment, check only the chosen outcome's prerequisites and entry point. Keep any missing prerequisite for the experiment report. Go to step 3 without rerunning required verification.
+
+For required verification, rerun the plan's `Regression command` from `## Payment regression tests` as its own command. If it matches the repository command, run it once. Check that the named tests exercised each planned payment behavior offline, without credentials or live transactions. Label exercised rows `offline-tested`, never `live-observed`. Mark skipped or absent coverage `missing` and name the reason. For plans without that section, use the approved Verification tests.
+
 Run the repository's test command from the plan, for example `npm test`, exactly as written and as its own Bash call, not chained with `node --version` or other commands: a client that allows only that command, or that denies one part of a chain, then still runs the tests. Record how many tests it ran. A command that passes with zero tests, or with no test that exercises a row below, is not coverage: that row is `missing`. Tests must stub the network through the SDK's `fetch` option or the repository's HTTP mock. When a test tries to reach a real Straddle host, stop it and record a finding.
 
 A client's command sandbox can block the test runner itself. Under Codex's `--sandbox workspace-write`, `node --test` failed with `EPERM` when it started its test processes. `node --test --test-isolation=none` (`--experimental-test-isolation=none` on Node 22) runs the test files in one process and got the fixture tests passing inside that sandbox, but a test that starts its own subprocess, such as a CLI test, still failed there. The flag is a partial mitigation, not a fix. So run the suite inside the sandbox, rerun it with that flag only when a `node --test` runner fails that way, and record each test the sandbox still blocks as `not run: client sandbox limit` with its error, leaving the rows it covers `missing`. Do not ask to rerun the tests outside the sandbox. Report the limit, and the developer can run those tests in their own shell.
@@ -27,4 +31,4 @@ Then read the tests and map them to this matrix. For each row, record `passed` w
 
 A `missing` row is a finding for Integrate. Do not write the test here.
 
-**Summary for step 3:** the test command and result, and the matrix with each row's status and source.
+**Summary for step 3:** the run type, each command and result, the matrix with each row's status and source, or the prerequisites for the selected experiment.

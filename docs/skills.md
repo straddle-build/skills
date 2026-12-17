@@ -80,7 +80,9 @@ After approving the plan, ask Integrate to implement it:
 Use the straddle-integrate skill to implement the approved straddle-integration-plan.md.
 ```
 
-Integrate changes the files the plan names. Before creating Sandbox resources, it shows the target, account, operation, payload summary, and idempotency key for approval. The final report records both code changes and the requests that ran.
+Integrate changes only the files the plan names. It adds payment regression tests to your project and shows which break each test catches. You can rerun the command under `## Tests` in `straddle-integration-report.md` without Wizard, an agent, credentials, or live transactions.
+
+Before creating Sandbox resources, Integrate shows the target, account, operation, payload summary, and idempotency key for approval. The report records both code changes and the requests that ran.
 
 ## Add Straddle beside another provider
 
@@ -96,7 +98,7 @@ Provider guides cover Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Paylia
 
 ## Verify an integration
 
-Test follows the verification section of an approved integration or migration plan. It records offline checks, observed Sandbox behavior, and scenarios that still need work.
+Test reruns the plan's offline checks and exercises the approved payment flow through your running app. It matches the app's response to the delivered event and Straddle record in `straddle-test-evidence.md`. A skipped bank connection or missing required result leaves verification incomplete.
 
 Name the plan to test, especially when the application has both kinds:
 
@@ -107,6 +109,16 @@ Use the straddle-test skill to verify the approved straddle-integration-plan.md.
 Sandbox writes receive their own preview and approval. If a check fails, use its evidence to direct the next Integrate change, then run Test again.
 
 Go Live reviews configuration, code, Sandbox evidence, and operational setup. Its output supports your launch decision; you make the production change separately.
+
+## Try a payment outcome
+
+With an approved plan, ask Test to try one outcome now or in a later session. You don't need to repeat Plan or Integrate. For example:
+
+```text
+Try a Sandbox return after I ship the order.
+```
+
+Choose an [outcome](../skills/straddle-test/references/outcome-catalog.md) or describe it in your own words. Test explains what to expect, what you need and what will change. You approve each Sandbox write before it runs. Test adds the result to `straddle-test-experiments.md` without changing required verification or Wizard progress.
 
 ## Investigate existing code
 

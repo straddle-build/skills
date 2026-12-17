@@ -1,7 +1,7 @@
 # Step 3: Code
 
 - **Needs:** summaries from steps 1 and 2.
-- **Tools:** Read, Glob, Grep; Write and Edit only on files in the plan's file-change table; Bash only for the repository's own test, build, and lint commands and for installing the plan's SDK at its exact version with the repository's package manager. No Straddle request.
+- **Tools:** Read, Glob, Grep. Write and Edit only approved paths. Bash for the project's tests, build and lint, a temporary copy for the break demonstration, and the project's package manager for the exact SDK version and any browser dependencies the plan approves. No Straddle request.
 - **Next:** [04-preview.md](04-preview.md).
 
 Print:
@@ -11,6 +11,19 @@ STRADDLE_PROGRESS {"skill":"straddle-integrate","step":"03-code"}
 ```
 
 Make the approved changes in the repository's own style. Before each Write or Edit, confirm the path is in the approved list. Add to existing files with Edit, and never rewrite a whole existing file. Do not delete, rename, or reformat code the plan does not mention. When an unlisted file needs to change, stop and ask. Say which file and why, and continue only after the developer approves and the plan's table is updated. The manifest and lockfile the SDK install writes are not unlisted files: keep them exactly as the package manager left them, as [Approved files only](../SKILL.md) says.
+
+## Payment regression tests
+
+Write the tests in `## Payment regression tests` as part of the project, only in files listed in `## File changes`. Keep the project's test runner. Extend the existing browser suite or add one only as approved, including its manifest and lockfile changes. A developer who declined a new suite still gets the planned handler tests. Leave unrelated product behavior alone.
+
+Exercise the real app logic with synthetic data and stub only external services. Use no secrets or live transactions. Assert the effect on the right order or merchant, including what must not happen. For example, delivering the same event twice must fulfill the order once.
+
+Demonstrate the planned breaks safely:
+
+- For new behavior, use red-before-green. Run the test first, observe it fail for the expected reason, implement the change, then watch the same assertion pass.
+- For working code, use a disposable temporary copy outside the repository without credentials or personal data. Change only the relevant approved code there, for example by skipping the duplicate-event guard. Run the same test and record the expected failure. Discard the copy. Never break the developer's checkout, even briefly.
+
+A setup error or a test that stays green doesn't demonstrate the break. Correct weak assertions within scope. Run the plan's standalone regression command in the working project without Wizard or an agent. Record the command, behaviors and observed failures and passes. For plans without this section, follow their approved files and tests. Report gaps instead of expanding scope.
 
 ## What the code must do
 
@@ -35,4 +48,4 @@ Make the approved changes in the repository's own style. Before each Write or Ed
 
 Run the repository's tests after the changes, and fix failures in the files you changed. When a failure is in code you did not touch, report it instead of editing that code. When the client's command sandbox blocks the test runner, follow Test's [offline step](../../straddle-test/steps/02-offline.md) instead of asking to run outside it.
 
-**Summary for step 4:** each changed file with a one-line description, tests added and their result, and anything left unchanged on purpose.
+**Summary for step 4:** each changed file and its purpose, the tests, commands and results, the observed break demonstrations, and anything left unchanged on purpose.
