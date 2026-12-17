@@ -2,7 +2,7 @@
 name: straddle-plan
 description: Write or refresh a source-backed straddle-integration-plan.md before any Straddle code change or Sandbox resource creation. Use when a developer wants to plan, scope, or design a Straddle integration (Pay by Bank, charges, payouts, Bridge, paykeys, direct, SaaS, or marketplace platforms), asks which SDK, headers, notification path, or tests they need, or after straddle-setup reports ready. Use it to review the plan visually in straddle-plan-visual.html before approval, record explicit plan approval, revise or correct a plan, or check an existing plan's approval status. Plan asks one question at a time, explains the tradeoff, recommends an answer, and records each decision in the plan. It only describes future writes.
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
 ---
 
 # Straddle Plan
@@ -25,6 +25,11 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - Plan finds the facts in the repository, the installed SDK, and the references before asking for decisions. It doesn't pick the integration type, SDK, or notification path for the developer.
 - Never launch Wizard automatically or start a second agent. Only when the developer explicitly asks for Wizard Companion in Claude Code, Codex, or OMP, follow [references/companion.md](references/companion.md) and disclose what the panes share before opening one. When invoked directly, stop after approval unless the developer asks to continue.
 - Do not read `.env*`, credential stores, or private keys.
+
+## Gotchas
+
+- A developer who confirms the interview answers hasn't approved the plan. Ask them to review the saved Markdown and its visual before approval.
+- If the plan changes, clear the approval and refresh the visual. An old hash can't authorize edits or Sandbox writes.
 
 ## Steps
 

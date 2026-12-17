@@ -2,7 +2,7 @@
 
 Use Ask Straddle for a question about payments or the API. For work on an integration, start from your application directory so the agent reads the code and SDK you use.
 
-[Install the skills or plugin](../README.md#install) before starting. The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.2) includes nine skills. The default branch also includes [Ask Straddle](#ask-a-straddle-question) and [Payment Review](#review-changes-from-a-wizard-session).
+[Install the skills or plugin](../README.md#install) before starting. The [v0.1.2 plugin release](https://github.com/straddle-build/skills/releases/tag/v0.1.2) includes nine skills. The default branch also includes [Ask Straddle](#ask-a-straddle-question), [Quickstart](#try-a-sandbox-payment), and [Payment Review](#review-changes-from-a-wizard-session).
 
 ## Choose a skill
 
@@ -11,6 +11,7 @@ Each skill has a defined task and an output you can inspect.
 | Your task | Skill | Result |
 | --- | --- | --- |
 | Ask how a payment, webhook, or SDK works | [Ask Straddle](../skills/straddle-ask/SKILL.md) | An answer with sources, or a statement of what the agent couldn't verify |
+| Try a Sandbox payment in an editable example app | [Quickstart](../skills/straddle-quickstart/SKILL.md) | Local source, a start command, and `straddle-quickstart.md` |
 | Check your tools, SDK, environment, and MCP connections | [Setup](../skills/straddle-setup/SKILL.md) | `straddle-setup.md` with readiness and next actions |
 | Choose products, integration model, SDK, and documentation | [Get Started](../skills/straddle-get-started/SKILL.md) | An orientation report and the next skill to run |
 | Decide how Straddle fits your application | [Plan](../skills/straddle-plan/SKILL.md) | `straddle-integration-plan.md` with decisions, files, and tests |
@@ -34,6 +35,18 @@ Use the straddle-ask skill to explain the difference between failed and reversed
 Follow up in the same conversation with "What about payouts?" Wizard's built-in Ask uses public [Docs MCP](https://docs.straddle.com/developer-tools/mcp/docs-search) search and the excerpts it receives. In your existing agent, Ask can also search the bundled Ask and Best Practices references. Ask cites its sources and tells you what it couldn't verify if sources are missing or disagree.
 
 Ask needs no project, Straddle API key, or API MCP connection. If a question needs account data or code changes, Ask suggests one next step without starting it. The skill doesn't change your agent's permissions.
+
+## Try a Sandbox payment
+
+Start with an empty folder and [configure Sandbox](../README.md#check-your-application) for the Straddle CLI and your app. Ask your agent to build an example in your own words:
+
+```text
+Use straddle-quickstart to build a checkout where customers pay my bike shop for a repair.
+```
+
+Open the local URL the agent gives you. You drive the checkout and approve each Sandbox write after you see the preview. The app shows what changed locally, what Straddle recorded, and what's still pending.
+
+To try a change, ask Quickstart again in the same folder. It edits the existing source and updates `straddle-quickstart.md` with the start command and changes. The example isn't production-ready. To add payments to your own app, [plan an integration](#build-an-integration) in that project.
 
 ## Run a skill
 

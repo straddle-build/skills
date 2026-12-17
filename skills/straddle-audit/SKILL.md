@@ -23,6 +23,11 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - **Remote writes.** Steps 1 to 5 never send remote writes. In step 6, opt-in Sandbox verification (such as `straddle webhook fire` or `straddle sandbox seed`) runs only after confirming Sandbox, showing the full preview, and receiving explicit developer approval per [writes-and-approval.md](../straddle-best-practices/references/writes-and-approval.md#preview-and-approval). Never run Production writes: recovery steps that mutate live data (resubmit, cancel, refund, create) stay written out for the developer to run through the SDK or CLI with their own preview and approval.
 - **Parallel work.** If the developer approves splitting fixes across subagents or worktrees, give each one the absolute repository path, and run `git status` in every worktree before any commit.
 
+## Gotchas
+
+- Check the installed SDK before flagging a missing header. An account option can set `Straddle-Account-Id` outside the call site.
+- Trace a duplicate webhook through the handler. Repeated delivery alone doesn't prove the app fulfilled an order twice.
+
 ## Steps
 
 Choose the entry point from the request:

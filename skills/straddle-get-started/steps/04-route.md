@@ -1,14 +1,16 @@
 # Step 4: Route
 
-- **Needs:** step 2 facts and step 3 choices.
+- **Needs:** a request for an editable example after the offline check, or step 2 facts and step 3 choices.
 - **Tools:** Read. Docs MCP (`straddle-docs`) `search-documentation` only. No API MCP calls, no CLI, no writes.
-- **Next:** [05-report.md](05-report.md).
+- **Next:** stop after a Quickstart recommendation. Otherwise continue to [05-report.md](05-report.md).
 
 Print:
 
 ```text
 STRADDLE_PROGRESS {"skill":"straddle-get-started","step":"04-route"}
 ```
+
+If the developer wants to try a Sandbox payment in an editable example app, recommend [straddle-quickstart](../../straddle-quickstart/SKILL.md) in an empty folder. Tell them to describe what they want to build there. Print the `routed` handoff and stop. Don't ask for integration choices, start another skill, create files, or send requests.
 
 Read [../references/routing.md](../references/routing.md) and map each answered choice to its SDK, documentation topics, and account-scope rule.
 

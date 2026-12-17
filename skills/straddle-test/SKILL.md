@@ -1,8 +1,8 @@
 ---
 name: straddle-test
-description: Verify a finished Straddle integration and write sanitized evidence to straddle-test-evidence.md. Use when a developer wants to test, verify, prove, or QA their Straddle integration or Sandbox setup, run the Straddle test matrix, check account A/B isolation or Straddle-Account-Id header behavior, prove paid, failed, returned (R01), or retried payments, confirm onboarding, or confirm webhook, FIFO, or polling endpoint delivery, or after straddle-integrate reports complete. Test does not change the integration, and any Sandbox write it needs goes through an exact preview and explicit approval.
+description: "Verify a finished Straddle integration and write sanitized evidence to straddle-test-evidence.md. Use when a developer wants to test their integration or Sandbox setup, run the Straddle test matrix, check account scope or Straddle-Account-Id, prove paid, failed, returned (R01), or retried payments, confirm onboarding or notification delivery, or after straddle-integrate reports complete. Never change the integration. Preview each Sandbox write and get explicit approval."
 metadata:
-  version: 0.1.0
+  version: "0.1.0"
 ---
 
 # Straddle Test
@@ -23,6 +23,11 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 - **Evidence is sanitized.** No keys, signing secrets, tokens, unmasked data, or full request bodies with personal data, in the evidence file or in replies. Never offer to show unmasked data.
 - **Evidence claims only what ran.** Discovery is reported separately from authenticated execution. The seven unmask and reveal operations are blocked server-side in both environments, and the remaining excluded create and delete operations stay SDK-only or CLI-only by workflow rule.
 - **Offline synthetic target.** Test accepts the explicitly declared localhost target under the same conditions as Integrate ([offline-synthetic-target.md](../straddle-integrate/references/offline-synthetic-target.md)). Its evidence is labelled offline synthetic proof and never counts as live Straddle Sandbox proof.
+
+## Gotchas
+
+- A successful create doesn't prove the payment reached `paid`. Match the payment ID to a delivered event and the app's state.
+- A synthetic webhook tests the receiver. Don't count it as evidence that Straddle processed a Sandbox payment.
 
 ## Steps
 
