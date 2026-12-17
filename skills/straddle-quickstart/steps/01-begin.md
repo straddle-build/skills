@@ -16,9 +16,9 @@ Check the current folder, including hidden entries. Start only in an empty folde
 
 Follow [environments and credentials](../../straddle-best-practices/references/environments-and-credentials.md). Run `straddle auth status --agent` for key presence. Use current offline output the developer supplied instead if available. Check `STRADDLE_ENVIRONMENT` and `STRADDLE_BASE_URL` for an explicit Sandbox selection and reject conflicting settings. The only permitted host is `https://sandbox.straddle.com`. A default URL isn't confirmation. If neither variable is set, require an explicit Sandbox choice in this run.
 
-Require `authenticated: true` and confirm that the server can use `STRADDLE_API_KEY` from its process environment. Check presence only. Never read `.env*`, credential stores, or CLI configuration files. Don't export a saved CLI key, print secrets, or ask for them in chat. Don't run a network diagnostic to test the key.
+Check both routes offline: `straddle auth status --agent` (`authenticated: true` for a saved Sandbox CLI login) and whether `STRADDLE_API_KEY` is present in the server's process environment. Check presence only. Never read `.env*`, credential stores, or CLI configuration files. Don't export a saved CLI key, print secrets, or ask for them in chat. Don't run a network diagnostic to test the key.
 
-If the target or credential is missing, unknown, or wrong, send zero Straddle API requests. Say what the developer needs to set in their terminal. Stop before building. Give the blocked handoff in chat without creating an example or report, so the folder stays empty for the next attempt.
+If neither route has a Sandbox credential, or if the target environment or host conflicts with `https://sandbox.straddle.com`, send zero Straddle API requests. Say what the developer needs to set in their terminal, stop before building, and give a `blocked` handoff in chat without creating an example or report so the folder stays empty for the next attempt. If only the saved CLI login is present and `STRADDLE_API_KEY` isn't set for the app server yet, note that gap and continue building offline (no Straddle requests) so step 4 can tell the developer how to start the server with their Sandbox key.
 
 ## Read the idea
 
