@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: test/fulfill.test.mjs
+focus: { source: file, path: test/fulfill.test.mjs }
 arm: with-only
 ---
 

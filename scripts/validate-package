@@ -401,6 +401,8 @@ def plain_scalar_error(raw):
     """Why a strict YAML parser, such as the skills installer's, would reject or misread this unquoted value."""
     raw = raw.strip()
     if raw[:1] in ("'", '"'):
+        if len(raw) < 2 or raw[-1] != raw[0]:
+            return f"has an unterminated {raw[0]} quote"
         return None
     if ": " in raw or raw.endswith(":"):
         return "contains ': ', which YAML reads as a nested mapping"
@@ -857,7 +859,7 @@ SKILL_TRIGGER = re.compile(r"\bUse (?:when|for|it when)\b")
 SKILL_BOUNDARY = re.compile(r"\b(?:Not for|Does not|Doesn't|Never|Changes nothing|[Oo]nly|Do not)\b")
 INTERACTIVE_SCRIPT = re.compile(
     r"\breadline\b|\bprocess\s*\.\s*stdin\b|/dev/tty\b|\binput\s*\(|\bgetpass\b|"
-    r"\bread\s+(?:-\w+\s+)*-\w*p")
+    r"\bread\s+(?:-\w+\s+)*-\w*p|(?:^|[;&|]\s*)read(?:\s+-[a-zA-Z0-9]+)*\s+[A-Za-z_][A-Za-z0-9_]*", re.M)
 
 
 def has_gotchas(units):

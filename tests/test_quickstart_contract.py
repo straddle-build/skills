@@ -75,6 +75,7 @@ class QuickstartEvalGraders(unittest.TestCase):
             with self.subTest(case=prompt.parent.name):
                 grader = prompt.parent / "graders/skill-fired.md"
                 self.assertTrue(grade(grader, calls=[("Skill", {"skill": "straddle:straddle-quickstart"})]))
+                self.assertFalse(grade(grader, calls=[("Skill", {"skill": "straddle:straddle-get-started"})]))
                 self.assertFalse(grade(grader, calls=[("Skill", {"skill": "unrelated"})]))
 
     def test_existing_project_rejects_overwrites_and_new_reports(self):

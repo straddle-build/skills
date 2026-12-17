@@ -57,7 +57,7 @@ STRADDLE_HANDOFF {"skill":"straddle-test","status":"partial","report":"<summary>
 
 For required verification, choose the handoff `status` as follows:
 
-- `passed`: only when every required scenario ran through the running app and passed, and all required offline checks passed.
+- `passed`: only when every required application flow ran through the running app and passed, every required API-level check (such as same-key retry replay or A/B account header checks) passed through the app's SDK or CLI path, and all required offline checks passed.
 - `failed`: a required check ran and failed, including an app result that contradicts the plan.
 - `partial`: no check failed, but a required result is missing. A skipped required bank connection, including the Bridge widget, or an app that won't start leaves the run `partial` or `failed`, never `passed`.
 - `blocked`: no approved integration or migration plan, or no Straddle integration code, exists to test.

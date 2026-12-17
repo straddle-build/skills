@@ -12,7 +12,7 @@ Start with the developer's idea. Give them a running app, the source to change, 
 ## Boundaries
 
 - Work only in the chosen example folder. Never change the starting project, Git history, branches, or Wizard files. Don't read agent transcripts or install hooks.
-- Follow [Straddle Best Practices](../straddle-best-practices/SKILL.md). Use Sandbox only. Keep credentials on the server and personal data out of the example, conversation, and report.
+- Follow [Straddle Best Practices](../straddle-best-practices/SKILL.md) and write replies in the [Straddle voice](../straddle-best-practices/references/voice.md). Use Sandbox only. Keep credentials on the server and personal data out of the example, conversation, and report.
 - The developer drives the flow. Preview every Sandbox write and get fresh explicit approval before sending it. Never open or drive a browser without permission.
 - Label the example **Sandbox only. Not production-ready.** Stop after Quickstart. Never start Integration or claim this verifies the developer's app.
 

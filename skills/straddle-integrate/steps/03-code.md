@@ -21,7 +21,7 @@ Exercise the real app logic with synthetic data and stub only external services.
 Demonstrate the planned breaks safely:
 
 - For new behavior, use red-before-green. Run the test first, observe it fail for the expected reason, implement the change, then watch the same assertion pass.
-- For working code, use a disposable temporary copy outside the repository without credentials or personal data. Change only the relevant approved code there, for example by skipping the duplicate-event guard. Run the same test and record the expected failure. Discard the copy. Never break the developer's checkout, even briefly.
+- For working code, export only the relevant tracked or approved source and test files (for example with `git archive`, excluding untracked environment files, credential stores, and personal data) into a temporary directory outside the repository. Change only the relevant approved code there, for example by skipping the duplicate-event guard. Run the same test, record the expected failure, and remove the temporary copy immediately afterward. Never break the developer's checkout, even briefly.
 
 A setup error or a test that stays green doesn't demonstrate the break. Correct weak assertions within scope. Run the plan's standalone regression command in the working project without Wizard or an agent. Record the command, behaviors and observed failures and passes. For plans without this section, follow their approved files and tests. Report gaps instead of expanding scope.
 

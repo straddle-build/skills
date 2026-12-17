@@ -10,7 +10,7 @@ STRADDLE_PROGRESS {"skill":"straddle-quickstart","step":"01-begin"}
 
 ## Stay in this folder
 
-Check the current folder, including hidden entries. Start only in an empty folder or an existing Quickstart folder with a regular `straddle-quickstart.md` and matching example files. Never follow a link outside it, read the parent project, switch branches, commit, or change unrelated files. Keep installs and generated files local to this folder, even on a new branch. If the folder contains another project or the boundary is unclear, stop without writing anything. Ask the developer to choose an empty folder or return to their example.
+Check the current folder, including hidden entries. Start only in an empty folder or an existing Quickstart folder with a regular `straddle-quickstart.md` and matching example files. When Wizard created a new branch for you, it already placed this session inside the empty `straddle-quickstart` folder on that branch, so check only this folder and never switch branches, commit, follow links outside it, read the parent project, or change unrelated files. Keep installs and generated files local to this folder. If the folder contains another project or the boundary is unclear, stop without writing anything and ask the developer to choose an empty folder or return to their example.
 
 ## Check configuration offline
 

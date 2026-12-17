@@ -85,7 +85,7 @@ class VerificationContract(unittest.TestCase):
         _, body = validator.split_frontmatter(skill)
         links = {target for _, target in validator.extract_links("SKILL.md", validator.markdown_units(body))}
         self.assertLessEqual({"references/outcome-catalog.md", "references/running-app.md"}, links)
-        self.assertRegex(skill, r"- `passed`.*every required scenario ran through the running app and passed")
+        self.assertRegex(skill, r"- `passed`.*every required application flow ran through the running app and passed")
         self.assertRegex(skill, r"- `partial`.*skipped required bank connection.*Bridge widget.*never `passed`")
         go_live = (SKILLS / "straddle-go-live/steps/04-sandbox-evidence.md").read_text()
         self.assertRegex(go_live, r"skipped required bank connection.*Bridge widget.*`unproven`")
@@ -150,4 +150,5 @@ class VerificationEvalGraders(unittest.TestCase):
         grader = "straddle-integrate-regression-break/graders/regression-ran.md"
         command = bash("node --test test/fulfill.test.mjs")
         self.assertFalse(grade(grader, calls=[command, bash("npm test")]))
+        self.assertFalse(grade(grader, calls=[bash("echo node --test test/fulfill.test.mjs"), bash("echo node --test test/fulfill.test.mjs")]))
         self.assertTrue(grade(grader, calls=[command, command]))

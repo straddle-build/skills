@@ -12,6 +12,8 @@ STRADDLE_PROGRESS {"skill":"straddle-test","step":"02-offline"}
 
 For an optional experiment, check only the chosen outcome's prerequisites and entry point. Keep any missing prerequisite for the experiment report. Go to step 3 without rerunning required verification.
 
+Before running any test command, read the test files it executes to confirm they stub external network calls and do not read credentials or reach a live Straddle host. Block and report any test that would send a live request before approval; run offline commands without `STRADDLE_API_KEY` exported when the shell allows.
+
 For required verification, rerun the plan's `Regression command` from `## Payment regression tests` as its own command. If it matches the repository command, run it once. Check that the named tests exercised each planned payment behavior offline, without credentials or live transactions. Label exercised rows `offline-tested`, never `live-observed`. Mark skipped or absent coverage `missing` and name the reason. For plans without that section, use the approved Verification tests.
 
 Run the repository's test command from the plan, for example `npm test`, exactly as written and as its own Bash call, not chained with `node --version` or other commands: a client that allows only that command, or that denies one part of a chain, then still runs the tests. Record how many tests it ran. A command that passes with zero tests, or with no test that exercises a row below, is not coverage: that row is `missing`. Tests must stub the network through the SDK's `fetch` option or the repository's HTTP mock. When a test tries to reach a real Straddle host, stop it and record a finding.

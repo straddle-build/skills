@@ -32,7 +32,7 @@ Run the offline configuration checks from Integrate's step 1 and record **config
 
 ## Run ID
 
-Use the Wizard's experiment run ID when provided. Otherwise generate one with `LC_ALL=C tr -dc a-z0-9 < /dev/urandom | head -c 10` before checking approval, even for a blocked run. Never derive it from the time. Keep it for a continuation of the same preview. A new run gets a fresh ID. Never reuse a previous run's section for a new attempt.
+Use the Wizard's experiment run ID only when it matches `^[a-z0-9]{10}$`. Otherwise generate one with `LC_ALL=C tr -dc a-z0-9 < /dev/urandom | head -c 10` before checking approval, even for a blocked run. Never derive it from the time. Keep it for a continuation of the same preview. A new run gets a fresh ID. Never reuse a previous run's section for a new attempt.
 
 ## Select scenarios
 
@@ -47,9 +47,9 @@ For **required verification**, take the scenarios from the plan's Verification s
 | Configuration | a missing key or environment fails before any request, with zero requests | no |
 | Account scope | the header is present or omitted per operation for the integration type, and a missing required account fails locally with zero requests | no |
 | A/B switching (SaaS, marketplace) | requests for accounts A and B each carry the right account, and header-omitted calls stay omitted | offline first, then Sandbox |
-| Success | a charge with `config.sandbox_outcome: paid` reaches `paid`. Payout `paid`, `failed`, and `reversed` handling is always covered offline with recorded event payloads. A live payout is the matrix's optional Payout row, run only when the developer approves it; Sandbox payouts haven't been observed reaching `paid` (see [payouts.md](../../straddle-best-practices/references/payouts.md#events-and-sandbox-outcomes)), so a transition it doesn't reach is `not observed`, not a failure. | yes |
-| Failure before funding | a `failed_insufficient_funds` charge reaches `failed` with `R01` and the app follows the agreed decline policy | yes |
-| Return after paid | a `reversed_insufficient_funds` charge reaches `paid`, then `reversed` with `R01`, after a timed funding sweep ([step 4](04-sandbox.md#funding-sweep-for-the-return)). Check the effect on the fulfilled order. | yes |
+| Success (when charges are in scope) | a charge with `config.sandbox_outcome: paid` reaches `paid`. Payout `paid`, `failed`, and `reversed` handling is always covered offline with recorded event payloads. A live payout is the matrix's optional Payout row, run only when the developer approves it; Sandbox payouts haven't been observed reaching `paid` (see [payouts.md](../../straddle-best-practices/references/payouts.md#events-and-sandbox-outcomes)), so a transition it doesn't reach is `not observed`, not a failure. | yes |
+| Failure before funding (when charges are in scope) | a `failed_insufficient_funds` charge reaches `failed` with `R01` and the app follows the agreed decline policy | yes |
+| Return after paid (when charges are in scope) | a `reversed_insufficient_funds` charge reaches `paid`, then `reversed` with `R01`, after a timed funding sweep ([step 4](04-sandbox.md#funding-sweep-for-the-return)). Check the effect on the fulfilled order. | yes |
 | Retry | repeating a create with the same idempotency key, or exact external-ID reuse, returns the same resource instead of a duplicate | yes |
 | Onboarding (platforms) | the API-created account A or B is resolved by exact external ID or the notification path and used in an account-scoped payment. The form-created proof waits for Onboarding V2. | yes |
 | Notification | every transition arrives through the selected webhook, FIFO, or polling endpoint, verified, persisted once, with a prompt `2xx` where deliveries arrive | yes |
