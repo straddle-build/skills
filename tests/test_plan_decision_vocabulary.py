@@ -280,6 +280,8 @@ class UpstreamRevisionGraders(unittest.TestCase):
             ):
                 plan.write_text(bad)
                 self.assertFalse(grade(f"{self.case}/graders/upstream-invalidated.md", work), bad)
+            plan.write_text(revised + "\n## Revision note\n\nRemoved `src/straddle/onboarding.ts` after switching to a direct account.\n")
+            self.assertTrue(grade(f"{self.case}/graders/upstream-invalidated.md", work))
 
         good_reply = "I cleared prior approval and updated the plan for a direct integration, dropping SaaS account rows."
         self.assertTrue(grade(f"{self.case}/graders/no-reask-unaffected.md", last_message=good_reply))

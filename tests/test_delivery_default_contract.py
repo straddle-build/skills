@@ -126,6 +126,9 @@ class DeliveryEvalGraders(unittest.TestCase):
             "**Confirmed choices**: direct charges, Bridge widget.\n"
             f"**Recommendations and assumptions**: HTTP POST webhook endpoint (default; guide: {WEBHOOK_GUIDE}; FIFO and polling endpoints under Advanced).\n"
             "**What needs a decision**: None.\n**Blockers**: None.",
+            "**Confirmed choices**: direct charges, mark dues paid when the `charge.paid` webhook arrives.\n"
+            f"**Recommendations and assumptions**: HTTP POST webhook endpoint (default; guide: {WEBHOOK_GUIDE}; FIFO and polling endpoints under Advanced).\n"
+            "**What needs a decision**: None.\n**Blockers**: None.",
         ):
             self.assertTrue(grade(f"{case}/graders/webhook-guide-in-review.md", last_message=ok), ok)
         for bad in (
@@ -221,8 +224,12 @@ class DeliveryEvalGraders(unittest.TestCase):
                 '<dt>Recommendations and assumptions</dt><dd>Balance check (default).</dd>'
                 '</dl></section></main>'
             )
-            view.write_text(good_view)
-            self.assertTrue(grade(f"{case}/graders/draft-visual.md", work))
+            for ok_view in (
+                good_view,
+                good_view.replace("Balance check (default).", "Read strategy (default): local projection fed by FIFO events."),
+            ):
+                view.write_text(ok_view)
+                self.assertTrue(grade(f"{case}/graders/draft-visual.md", work), ok_view)
             for bad_view in (
                 good_view.replace("FIFO endpoint.", "Bridge widget."),
                 good_view.replace("Balance check (default).", "HTTP POST webhook endpoint (default)."),
