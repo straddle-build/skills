@@ -16,6 +16,9 @@ Read `straddle-integration-plan.md` from disk now, even if you just wrote it. Ch
 - [ ] The plan uses each Glossary term the way the Glossary defines it. A refund is only the payout `refundCharge` creates, never a cancelled or reversed charge.
 - [ ] Lifecycle handling covers every status the notification path delivers for each resource in scope, including `reversed` after `paid`, and names the decision behind each row.
 - [ ] Each Sandbox scenario in Verification is a row of the Sandbox outcomes scenario matrix. A Payout row is marked optional, and the plan doesn't count its `paid`, `failed`, or `reversed` as proof unless they arrive; payout handlers still have offline tests.
+- [ ] Each required payment scenario names a running-app entry point and the app result to compare with the event and Straddle record. A return after `paid` follows the agreed policy even after shipment.
+- [ ] `## Payment regression tests` covers the applicable success, failure, duplicate and invalid event, later return, and merchant isolation cases. Each row names a specific break. Every planned test file appears in `## File changes`. No row tests unrelated behavior.
+- [ ] The regression command runs without Wizard, an agent, secrets, or live transactions. Browser coverage matches the app and the developer's decision. An existing app gets no new suite or dependencies without approval.
 - [ ] No planned write uses `straddle_api_read` or `straddle_api_write` for customer, paykey, charge, or payout creation, a `DELETE`, an unmask, or paykey reveal.
 - [ ] Every planned operation is in the public API contract. Anything outside it, or with unclear contract or account scope, is removed and listed under unresolved decisions, with no SDK or CLI fallback.
 - [ ] No status is discovered by repeating `GET` on a charge, payout, or list endpoint, and `straddle tail` is not a notification path.

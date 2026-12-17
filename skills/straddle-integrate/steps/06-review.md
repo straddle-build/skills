@@ -22,6 +22,8 @@ Review only the files the step 3 summary lists, and the writes the step 5 summar
 - [ ] No loop re-reads a resource for status. Dashboard email appears, if at all, only as a human confirmation.
 - [ ] Onboarding uses the hosted iframe with `env=sandbox`, literal or guarded in the rendering file, and an external ID, with no React wrapper and no completion callback.
 - [ ] Repository tests pass, or the failures are reported with their files.
+- [ ] Each approved payment regression test remains in a listed project file and checks an observable payment effect. No unrelated product code or browser suite changed. The standalone command passes without Wizard, an agent, credentials, or live transactions.
+- [ ] For each planned break, the relevant assertion failed for the expected reason before the fix or in a temporary copy and passes in the project. No broken edit remains. If a required test or demonstration is missing, report the blocker instead of claiming completion.
 - [ ] Every Sandbox write executed was in an approved preview row, with the previewed values.
 
 **Summary for step 7:** checklist results and any item left failing.

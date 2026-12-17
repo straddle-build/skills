@@ -44,7 +44,13 @@ Sandbox write approval: one-time (chat | native prompt, <client>) | standing (<c
 (Write "None" when the run made no Sandbox write. For an offline synthetic target, title this section "Synthetic upstream records" instead, because nothing was created at Straddle.)
 
 ## Tests
-<the repository's test command, how many tests ran and passed, and the tests added>
+
+- Repository command: <command, tests run and passed>
+- Regression command: <standalone command and result>
+- Behaviors covered: <test files and payment effects>
+- Break demonstrated: <change, failing assertion, then pass>
+
+These are offline tests, not live Sandbox evidence.
 
 ## Not done or deferred
 | Plan row | Reason |
