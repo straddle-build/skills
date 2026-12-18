@@ -12,7 +12,9 @@ STRADDLE_PROGRESS {"skill":"straddle-test","step":"05-verify"}
 
 Record three results separately. None of them implies another.
 
-On the awaiting-approval path, this step runs twice, once in each turn, and both passes are intentional. Keep both in the evidence, each labeled with its pass, and say why in the handoff. The first pass proves discovery while no Sandbox scenario has run. The second, after the developer's yes and step 4, verifies the resources step 4 created; it never repeats the first pass's evidence as new. Run discovery again in the second pass, because it sends no Straddle request. Never skip the second pass's authenticated reads because the first pass ran.
+On the awaiting-approval path, this step runs twice, once in each turn, and both passes are intentional. Keep both in the evidence, each labeled with its pass, and say why in the handoff. The first pass proves discovery while no Sandbox scenario has run. The second, after the developer's yes and step 4, verifies the resources step 4 created; it never repeats the first pass's evidence as new. Run discovery again in the second pass, because it sends no Straddle request. The first pass doesn't substitute for the second pass's authenticated reads.
+
+On a scope conflict, invalid credential, or `401` in this or an earlier step, stop all further requests. Record the failure and mark remaining checks `not run` with that reason. Preserve the plan and evidence. Retry only the affected step after correction.
 
 1. **Discovery.** Call `search` once. It reads the API description and sends no Straddle API request, so it proves the API MCP is registered. A request shape that passed against a mock or placeholder tool schema, for example in an eval, proves nothing about the hosted tool's actual input schema. Only an authenticated call through the hosted tool shows it accepts the request.
 2. **Authenticated execution.** For an offline synthetic target, record `not run: offline synthetic target`. For an unconfigured API MCP route, record `not run: configuration error`. Make no authenticated call in either case, or when no Sandbox resources were created.

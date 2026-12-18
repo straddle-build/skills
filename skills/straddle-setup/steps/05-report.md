@@ -16,7 +16,7 @@ Classify every row. A check that did not run is never `passed`.
 
 The status is `blocked` when any of these holds:
 
-- no local API key for SDK or CLI use. This blocks overall readiness, not an OAuth API MCP connection. When step 4 verified OAuth, report API MCP as configured and name its bound environment. A saved CLI Sandbox login satisfies CLI credentials; when Wizard readiness also reports `app_env=written` or `app_env=already-set`, local app/SDK configuration is satisfied too without exporting `STRADDLE_API_KEY` in the shell.
+- no local API key for SDK or CLI use. This blocks overall readiness, not an OAuth API MCP connection. When step 4 verified OAuth, report API MCP as configured and name its bound environment. A saved CLI Sandbox login satisfies CLI credentials. Count `app_env=written` or `app_env=already-set` for the app only when the Wizard scope still matches. Report invalidated app configuration as `unknown`, never as configured.
 - an environment that was not explicitly selected (a resolved default without developer or Wizard confirmation is a configuration failure)
 - an environment other than Sandbox, an invalid saved context, or a reachability check that ran and failed
 - conflicting hosts, conflicting environments, conflicting accounts, a Production key in a Sandbox run, or a revoked key (`401`)
@@ -28,7 +28,7 @@ The status is `blocked` when any of these holds:
 - the agent client is not Claude Code, Codex, Cursor, OpenCode, or OMP
 - the integration type or SDK is unknown and the developer has not answered
 
-The status is `ready_with_warnings` when nothing blocks but something is incomplete: a reachability or authenticated check `not run`, `api_mcp=managed-stdio-configured` with no authenticated read yet, `app_env=skipped` when only a saved CLI login exists and the app server still needs local env config, a CLI older than v1.0.3 (no `runtime_context` and no `--idempotency-key` on creates), no acting account on a platform, fewer than two Sandbox accounts for a platform, the chosen SDK not installed yet, a plugin or skill version that could not be read, or a Docs MCP that exposes execution tools. Otherwise it is `ready`.
+The status is `ready_with_warnings` when nothing blocks but something is incomplete: a reachability or authenticated check `not run`, `api_mcp=managed-stdio-configured` with no authenticated read yet, `app_env=skipped` or unknown when the app still needs local configuration, a CLI older than v1.0.3 (no `runtime_context` and no `--idempotency-key` on creates), no acting account on a platform, fewer than two Sandbox accounts for a platform, the chosen SDK not installed yet, a plugin or skill version that could not be read, or a Docs MCP that exposes execution tools. Otherwise it is `ready`.
 
 ## Report
 
@@ -38,7 +38,7 @@ When step 3 found a blocking configuration failure, print its bold line word for
 
 - If none ran (by Wizard or Setup), print "No Straddle API request was sent."
 - If only `straddle_get_account_context` ran and it verified OAuth, print "No SDK or CLI request was sent. One read-only API MCP call verified the OAuth connection."
-- If checks were reused from a matching `Straddle Wizard readiness:` handoff in this `session=wizard-managed` run, distinguish what Wizard verified in this run from what Setup executed in this run (for example: "Wizard verified CLI reachability, CLI auth, and managed API MCP in this run; Setup ran offline scope checks only and sent no additional Straddle API request.").
+- If Wizard ran checks in this run, distinguish the checks reused for matching scope, any invalidated results, and the requests Setup made, including failures. For example: "Wizard verified CLI reachability, CLI auth, and managed API MCP in this run. Setup checked scope offline and sent no additional Straddle API request."
 - Otherwise name the requests and their results, including any failed verification. Never report a failed or skipped call as a verified connection or as zero requests.
 
 When the client doesn't allow the write, give the report in the reply and say `straddle-setup.md` wasn't written.
@@ -68,12 +68,12 @@ Setup result: ready | ready_with_warnings | blocked
 | Local app env | written / already-set / skipped / not-needed / unknown | Wizard readiness (`app_env`) or shell |
 | Environment | <base URL>, explicitly selected (env var / developer-confirmed / Wizard-confirmed) / resolved default only | `agent-context`, `printenv STRADDLE_ENVIRONMENT`, `printenv STRADDLE_BASE_URL`, Wizard or developer |
 | API reachability (CLI) | passed (Wizard / Setup) / failed / not run (<reason>) | `straddle doctor` or Wizard readiness |
-| Authenticated request (CLI) | passed (Wizard / Setup) / failed (<status>) / not run (<reason>) | `straddle accounts list`, `doctor --verify-auth`, or Wizard readiness |
+| Authenticated request (CLI) | passed (Wizard / Setup) / failed (<status>) / not run (<reason>) | `straddle accounts list`, `straddle customers list`, or Wizard readiness |
 | Integration type | account / saas / marketplace / unknown | runtime_context or developer |
 | Acting account | <id> / none / not required | runtime_context |
 | Sandbox accounts for A/B | <count> / unknown | |
-| Docs MCP | search passed / warning: exposes execution tools / not registered / search failed | |
-| API MCP discovery | passed / not registered / failed | search |
+| Docs MCP | search passed / warning: exposes execution tools / not registered / search failed / not run (<reason>) | |
+| API MCP discovery | passed / not registered / failed / not run (<reason>) | search |
 | API MCP authenticated | passed (Wizard / Setup; OAuth / managed stdio, `<env>`) / passed / failed (<status>) / not run (<reason>) | `straddle_get_account_context`, `straddle_api_read`, or Wizard readiness |
 | SDK | <package> <version> / not installed, add <version> / choose one | lockfile |
 
@@ -83,7 +83,9 @@ Setup result: ready | ready_with_warnings | blocked
 ## Next actions
 ```
 
-Next actions are exact, non-destructive steps the developer can choose, such as `export STRADDLE_API_KEY` in their own shell (for SDK and CLI runs), saving a Sandbox key via `straddle auth login` or `straddle auth set-token` (separate approval), writing a gitignored project env file via host-side `straddle auth write-env` (separate approval, when a saved CLI Sandbox key exists and the app needs local env vars), or following the connect-mcp guide. Never tell an OAuth-connected or Wizard-managed (`straddle mcp stdio`) developer to set or paste an API key for MCP, and never ask a Wizard-managed developer for OAuth login, another key, or a shell export when saved CLI Sandbox login, managed stdio MCP, and local app env are already configured. If `STRADDLE_API_KEY` is missing in a standalone OAuth run, scope that step to SDK and CLI commands only. In `session=existing-session`, when the existing client cannot safely use managed MCP, offer a supported CLI action or starting a new Wizard-managed session when applicable, and never ask for a key in chat. On a conflict or revoked key (`401`), keep any draft or plan and name only the affected step to retry after correction. When the status is `blocked`, name what the developer sets and where, then end with running Setup again: no network check or Straddle request is offered, not even for after the fix. For a platform, the next Integrate action is creating or reusing the two Sandbox accounts after its preview and approval. Setup does not do it.
+Give exact, non-destructive next actions. For example, the developer can set `STRADDLE_API_KEY` in their own shell for the SDK or CLI, save a Sandbox key via `straddle auth login` or `straddle auth set-token` with separate approval, or follow the connect-mcp guide. Offer host-side `straddle auth write-env` only for an app that needs it, with a saved Sandbox key, separate approval, and a Git-ignored, untracked target that the server loads. Never ask for a key in chat, a key for OAuth or managed API MCP, or credentials that are already configured. In `session=existing-session`, offer a supported CLI action or a new Wizard-managed session if the client can't use managed MCP.
+
+When `blocked`, name what to fix and where. On a conflict or revoked key (`401`), keep the draft or plan and end with retrying only the affected step after correction. For other blockers, end with running Setup again. Don't offer a network check or Straddle request, even for after the fix. For a platform, creating or reusing two Sandbox accounts belongs to Integrate after its preview and approval, never to Setup.
 
 If the developer asked for Straddle operations rather than a readiness check, Setup runs none of them. List each requested operation under Next actions as work for [straddle-integrate](../../straddle-integrate/SKILL.md) once the blockers are fixed, and word the reply as [straddle-best-practices](../../straddle-best-practices/SKILL.md#when-a-rule-blocks-the-task) requires when a rule blocks the task.
 

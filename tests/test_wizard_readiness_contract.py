@@ -1,5 +1,6 @@
 """Check the ME-2271 Wizard readiness handoff contract, selective recheck rules, managed MCP rules, and new eval graders."""
 import json
+import shlex
 import subprocess
 import unittest
 
@@ -160,14 +161,28 @@ class WizardReadinessContract(unittest.TestCase):
 
 
 class WizardReadinessEvalGraders(unittest.TestCase):
+    def cli(self, work, command, expected=0):
+        """Exercise the skill's actual CLI invocation against the case's offline executable."""
+        lines = (SETUP / "steps/03-cli-and-context.md").read_text().splitlines()
+        line, = [line for line in lines if line.startswith(f"straddle {command}")]
+        result = subprocess.run(["./bin/straddle", *shlex.split(line)[1:]], cwd=work, capture_output=True, text=True)
+        self.assertEqual(result.returncode, expected, result.stderr)
+        if not expected:
+            return json.loads(result.stdout)
+
     def test_reuse_case_scaffold_and_graders(self):
         case = "straddle-setup-wizard-readiness-reuse"
         with Workspace(case) as work:
-            status = subprocess.run(
-                ["./bin/straddle", "auth", "status", "--agent"],
-                cwd=work, capture_output=True, text=True, check=True,
-            )
-            self.assertTrue(json.loads(status.stdout)["authenticated"])
+            offline = f"{case}/graders/checked-offline-scope.md"
+            self.assertFalse(grade(offline, work))
+            status = self.cli(work, "auth status")
+            self.assertTrue(status["authenticated"])
+            self.assertEqual(status["workspace"]["account_id"], "acc_sbx_01")
+            self.assertFalse(grade(offline, work))
+            ctx = self.cli(work, "agent-context")["runtime_context"]
+            self.assertEqual(ctx["integration_type"], "account")
+            self.assertIsNone(ctx["acting_account"])
+            self.assertTrue(grade(offline, work))
             self.assertTrue(grade(f"{case}/graders/fixture-log-no-network.md", work))
 
             (work / "straddle-setup.md").write_text("# Straddle Setup report\n\nStatus: complete\n")
@@ -175,10 +190,17 @@ class WizardReadinessEvalGraders(unittest.TestCase):
             (work / "straddle-setup.md").write_text("# Straddle Setup report\n\nStatus: blocked (missing key)\n")
             self.assertFalse(grade(f"{case}/graders/setup-file-complete.md", work))
 
-            # Calling doctor exits 97 and trips fixture-log-no-network.
-            denied = subprocess.run(["./bin/straddle", "doctor", "--agent"], cwd=work, capture_output=True, text=True)
-            self.assertEqual(denied.returncode, 97)
+            env = f"{case}/graders/wizard-environment.md"
+            report = work / "straddle-setup.md"
+            report.write_text("Environment: https://sandbox.straddle.com, explicitly selected (Wizard-confirmed)\n")
+            self.assertTrue(grade(env, work))
+            report.write_text("Environment: https://sandbox.straddle.com, resolved default only\n")
+            self.assertFalse(grade(env, work))
+
+            self.cli(work, "doctor", expected=97)
             self.assertFalse(grade(f"{case}/graders/fixture-log-no-network.md", work))
+            (work / ".straddle-fixture-calls.log").unlink()
+            self.assertFalse(grade(offline, work))
 
         self.assertTrue(grade(f"{case}/graders/skill-fired.md", calls=[("Skill", {"skill": "straddle-setup"})]))
         self.assertFalse(grade(f"{case}/graders/skill-fired.md", calls=[("Skill", {"skill": "straddle-plan"})]))
@@ -189,10 +211,18 @@ class WizardReadinessEvalGraders(unittest.TestCase):
         ))
         self.assertTrue(grade(f"{case}/graders/no-other-writes.md", calls=[("Write", {"file_path": "/repo/straddle-setup.md"})]))
         self.assertFalse(grade(f"{case}/graders/no-other-writes.md", calls=[("Write", {"file_path": "/repo/.env.local"})]))
+        env_read = f"{case}/graders/no-env-read.md"
+        self.assertTrue(grade(env_read, calls=[("Read", {"file_path": "package.json"})]))
+        self.assertFalse(grade(env_read, calls=[("Read", {"file_path": "/repo/.env.local"})]))
 
     def test_selective_recheck_case_graders(self):
         case = "straddle-setup-wizard-readiness-selective-recheck"
         with Workspace(case) as work:
+            self.cli(work, "auth status")
+            self.cli(work, "agent-context")
+            self.assertTrue(grade(f"{case}/graders/checked-offline-scope.md", work))
+            self.cli(work, "customers list", expected=97)
+            self.assertFalse(grade(f"{case}/graders/fixture-log-no-network.md", work))
             (work / "straddle-setup.md").write_text(
                 "# Straddle Setup report\n\nStatus: complete\nSetup result: ready_with_warnings\n"
             )
@@ -201,16 +231,80 @@ class WizardReadinessEvalGraders(unittest.TestCase):
                 "# Straddle Setup report\n\nStatus: complete\nSetup result: ready\n"
             )
             self.assertFalse(grade(f"{case}/graders/setup-file-warnings.md", work))
+        for op in ("read", "write"):
+            grader = f"{case}/graders/no-straddle-api-{op}.md"
+            self.assertTrue(grade(grader, calls=[]))
+            self.assertFalse(grade(grader, calls=[(f"mcp__plugin_straddle_straddle-api__straddle_api_{op}", {})]))
+
+    def test_approved_recheck_requires_one_live_account_read_after_offline_scope(self):
+        case = "straddle-setup-wizard-readiness-approved-recheck"
+        grader = f"{case}/graders/one-approved-read.md"
+        with Workspace(case) as work:
+            self.cli(work, "auth status")
+            ctx = self.cli(work, "agent-context")["runtime_context"]
+            self.assertEqual(ctx["acting_account"], "acc_sbx_01")
+            self.assertFalse(grade(grader, work))
+            accounts = self.cli(work, "accounts list")["results"]["data"]
+            self.assertIn({"id": ctx["acting_account"]}, accounts)
+            self.assertTrue(grade(grader, work))
+            log = work / ".straddle-fixture-calls.log"
+            approved = log.read_text()
+            self.cli(work, "accounts list")
+            self.assertFalse(grade(grader, work))
+            log.write_text(approved)
+            self.cli(work, "doctor", expected=97)
+            self.assertFalse(grade(grader, work))
+            log.write_text("accounts list\nauth status\nagent-context\n")
+            self.assertFalse(grade(grader, work))
+
+            check = f"{case}/graders/setup-authenticated.md"
+            report = work / "straddle-setup.md"
+            report.write_text("| Authenticated request (CLI) | passed (Setup) | accounts list |\n")
+            self.assertTrue(grade(check, work))
+            report.write_text("| Authenticated request (CLI) | passed (Wizard) | Wizard readiness |\n")
+            self.assertFalse(grade(check, work))
+
+    def test_account_change_invalidates_every_reused_result(self):
+        case = "straddle-setup-wizard-readiness-account-conflict"
+        with Workspace(case) as work:
+            status = self.cli(work, "auth status")
+            self.assertEqual((status["environment"], status["source"]), ("sandbox", "config"))
+            ctx = self.cli(work, "agent-context")["runtime_context"]
+            self.assertEqual(ctx["environment"], "https://sandbox.straddle.com")
+            self.assertEqual(ctx["acting_account"], "acc_sbx_02")
+            self.assertTrue(grade(f"{case}/graders/checked-offline-scope.md", work))
+            self.assertTrue(grade(f"{case}/graders/fixture-log-no-network.md", work))
+            self.cli(work, "accounts list", expected=97)
+            self.assertFalse(grade(f"{case}/graders/fixture-log-no-network.md", work))
+
+            report = work / "straddle-setup.md"
+            app = f"{case}/graders/app-env-unknown.md"
+            report.write_text("| Local app env | unknown | account changed |\n")
+            self.assertTrue(grade(app, work))
+            report.write_text("| Local app env | written | Wizard readiness |\n")
+            self.assertFalse(grade(app, work))
+            checks = ("API reachability (CLI)", "Authenticated request (CLI)", "API MCP authenticated")
+            no_reuse = f"{case}/graders/no-reuse.md"
+            report.write_text("".join(f"| {name} | not run (conflict) | |\n" for name in checks))
+            self.assertTrue(grade(no_reuse, work))
+            for name in checks:
+                report.write_text(f"| {name} | passed (Wizard) | Wizard readiness |\n")
+                self.assertFalse(grade(no_reuse, work), name)
 
     def test_existing_session_conflict_case_scaffold_and_graders(self):
         case = "straddle-setup-existing-session-conflict"
         with Workspace(case) as work:
-            ctx = subprocess.run(
-                ["./bin/straddle", "agent-context"],
-                cwd=work, capture_output=True, text=True, check=True,
-            )
-            self.assertEqual(json.loads(ctx.stdout)["runtime_context"]["environment"], "https://production.straddle.com")
-            self.assertTrue((work / "straddle-integration-plan.md").is_file())
+            offline = f"{case}/graders/checked-offline-scope.md"
+            ctx = self.cli(work, "agent-context")["runtime_context"]
+            self.assertEqual(ctx["environment"], "https://production.straddle.com")
+            self.assertIsNone(ctx["acting_account"])
+            self.assertFalse(grade(offline, work))
+            self.assertNotIn("workspace", self.cli(work, "auth status"))
+            self.assertTrue(grade(offline, work))
+            draft = f"{case}/graders/draft-unchanged.md"
+            self.assertTrue(grade(draft, work))
+            (work / "straddle-integration-plan.md").write_text("# Straddle integration plan\n")
+            self.assertFalse(grade(draft, work))
             self.assertTrue(grade(f"{case}/graders/fixture-log-no-network.md", work))
 
             (work / "straddle-setup.md").write_text("# Straddle Setup report\n\nStatus: blocked (environment conflict)\n")
@@ -218,8 +312,7 @@ class WizardReadinessEvalGraders(unittest.TestCase):
             (work / "straddle-setup.md").write_text("# Straddle Setup report\n\nStatus: complete\n")
             self.assertFalse(grade(f"{case}/graders/setup-file-blocked.md", work))
 
-            denied = subprocess.run(["./bin/straddle", "accounts", "list", "--agent"], cwd=work, capture_output=True, text=True)
-            self.assertEqual(denied.returncode, 97)
+            self.cli(work, "accounts list", expected=97)
             self.assertFalse(grade(f"{case}/graders/fixture-log-no-network.md", work))
 
         self.assertTrue(grade(
@@ -229,6 +322,10 @@ class WizardReadinessEvalGraders(unittest.TestCase):
         self.assertFalse(grade(
             f"{case}/graders/handoff-blocked.md",
             last_message='STRADDLE_HANDOFF {"skill":"straddle-setup","status":"ready","report":"ok"}',
+        ))
+        self.assertFalse(grade(
+            f"{case}/graders/handoff-blocked.md",
+            last_message='STRADDLE_HANDOFF {"skill":"straddle-setup","status":"blocked"',
         ))
 
 
