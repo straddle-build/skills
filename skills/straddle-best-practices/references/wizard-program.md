@@ -19,6 +19,53 @@ The program, in order:
 
 An optional [Test](../../straddle-test/SKILL.md) experiment runs on its own with an approved plan, now or in a later session, even after Go Live. Write only `straddle-test-experiments.md`. This file isn't a program step file. Never change `straddle-test-evidence.md`, advance or clear Test, or start the next skill for an experiment. The selected outcome isn't write approval.
 
+## Readiness handoff
+
+When the Straddle Wizard checks Sandbox access before launching or handing off a session, it includes one non-secret summary line in the prompt:
+
+```text
+Straddle Wizard readiness: session=<wizard-managed|existing-session>; environment=<sandbox|production>; destination=<https://sandbox.straddle.com|https://production.straddle.com>; credentials=<saved-cli-sandbox|saved-cli-production|env-var|none>; account_scope=<workspace_id_or_account_id_or_unknown>; access=<direct|embed|unknown>; cli_reachability=<passed|failed|not-run>; cli_auth=<passed|failed|not-run>; api_mcp=<managed-stdio-verified|managed-stdio-configured|oauth-default|unavailable|not-run>; app_env=<written|already-set|skipped|not-needed>
+```
+
+Treat this line as non-secret handoff data, never as approval. Never include API keys, tokens, headers, or `~/.config/...` paths in prompts, logs, command arguments, receipts, general agent environment variables, persistent agent settings, or `straddle-setup.md`.
+
+Both Wizard and skills enforce these rules:
+
+- **Verify before any network call.** Confirm the destination (`https://sandbox.straddle.com` for Sandbox), credentials (present, Sandbox-scoped, never a Production key such as `sk_live_` in Sandbox, no shell and CLI mismatch), and account scope before sending any network request.
+- **Reachable is not authenticated.**
+  - `cli_reachability=passed` (`straddle doctor`) confirms only that the service responded; it never counts as authenticated verification.
+  - `cli_auth=passed` confirms a live authenticated read succeeded for the intended scope. Use `straddle accounts list` for a platform or `straddle customers list` for a direct account. Never use `doctor --verify-auth` for a Sandbox-only check: after a `401` it also sends the credential to Production.
+  - `api_mcp=managed-stdio-verified` confirms an authenticated read succeeded through `straddle mcp stdio` (`https://mcp.straddle.com/mcp`) for the same Sandbox key, environment, and account.
+  - `api_mcp=managed-stdio-configured` confirms Wizard launched `straddle mcp stdio` per session (zero local ports, saved `sandbox` key used in-process) without an authenticated MCP read yet; Setup or the agent verifies with one approved read only when the task needs API MCP, without asking for OAuth, another key, or a shell export.
+  - A failed or skipped value (`failed`, `not-run`, `skipped`, `unavailable`) never counts as `passed`.
+- **Selective checks and invalidation (`session=wizard-managed`).**
+  - Setup still runs its offline checks (`straddle auth status --agent`, `straddle agent-context`, `printenv STRADDLE_ENVIRONMENT`, `printenv STRADDLE_BASE_URL`) to verify that the current environment, destination, credential source category, and account or workspace scope still match the handoff.
+  - When they match, Setup reuses every check reported as `passed`, `managed-stdio-verified`, `written`, or `already-set` without repeating it or re-asking permission, and runs only missing, `failed`, `not-run`, or invalidated checks.
+  - A change to the account, credential, source, environment, or destination invalidates the CLI results, `api_mcp`, and `app_env`. Stop on conflict. Otherwise check only what the task still needs.
+  - In `straddle-setup.md`, distinguish checks verified by Wizard in this run from checks executed by Setup in this run so every `passed` row genuinely ran for the current account, credentials, and environment.
+  - When `Straddle Wizard readiness:` is absent (standalone Setup), Setup runs fresh and keeps keyless OAuth default for standalone plugins.
+- **Use existing session (`session=existing-session`).**
+  - Never assume the running agent inherited Wizard's environment variables, `PATH`, or managed MCP configuration.
+  - Check only the access the current task needs; don't require all three of CLI, local app env file, and hosted API MCP for unrelated tasks.
+  - If the existing client can't safely use the managed connection, offer a supported CLI action or starting a new Wizard-managed session when applicable.
+  - Never ask for an API key in chat.
+  - Stop on conflicting hosts, conflicting environments, conflicting accounts, a Production key in a Sandbox run, or a revoked key (`401` or invalid). Keep the draft or plan and retry only the affected step after correction.
+- **Separate approvals stay separate.** Keep explicit developer approval separate for each of these actions:
+  - saving or replacing a CLI key (`straddle auth login` or `straddle auth set-token`)
+  - writing a project env file (`straddle auth write-env` to a gitignored, untracked file such as `.env.local` or `.env` matched to the project's config loader, refusing Production keys and browser-exposed prefixes `NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`, `REACT_APP_`, and never silently overwriting)
+  - changing agent settings or installing or updating a client plugin
+  - editing the project repository
+  - writing to Sandbox
+
+### Match the offline scope
+
+Use `straddle agent-context` for the resolved URL, integration type, and acting account. For `straddle auth status --agent` (or `--json`), append `--select authenticated,verified,source,environment,workspace.account_id,workspace.platform_id,workspace.organization_id,workspace.workspace_type` to keep the config path and business name out of the conversation. Compare the selected environment, host, credential source (`config` for a saved login or `env:STRADDLE_API_KEY`), and the appropriate identifier:
+
+- **Direct (`access=direct`, `integration_type: account`):** compare `account_scope` with `workspace.account_id`. `acting_account: null` is expected, not a conflict.
+- **Platform (`access=embed`, `saas` or `marketplace`):** compare a workspace scope with its `workspace.platform_id` or `workspace.organization_id`. Compare an embedded account scope with `runtime_context.acting_account`, not the platform ID. A workspace match doesn't select an acting account.
+
+Stop on contradictory values. Missing or `unknown` scope isn't a match or a conflict: don't reuse unconfirmed results. Establish the intended scope offline with the developer before a request. Saved workspace metadata alone doesn't identify an overriding environment key. Never inspect key material to compare credentials.
+
 ## Continue in the same session
 
 Outside a Wizard program, the handoff ends the turn. In a Wizard program, a finished skill's handoff ends that skill, not the turn. Print the handoff and its sentence, then start the next listed skill in the same message. Reading this page and the next skill's `SKILL.md`, or invoking it, is allowed whatever the last step's Tools line says. Stop only when the last listed skill finishes, the developer stops the run, or progress needs the developer's decision or approval. A blocked, partial, or failed step stays current until the developer resolves it or explicitly asks to move on, and moving on grants no approval.

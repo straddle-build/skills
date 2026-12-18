@@ -1,7 +1,7 @@
 # Step 2: Configuration
 
 - **Needs:** step 1 summary.
-- **Tools:** Read, Grep. Bash only for `command -v straddle`, `straddle --version`, `straddle auth status --json`, and `straddle agent-context`, which read local configuration and send nothing. `straddle doctor` is not allowed in this step because it sends a request to the API host before it looks at credentials. No MCP call.
+- **Tools:** Read, Grep. Bash only for `command -v straddle`, `straddle --version`, `straddle auth status --json` with the [offline field selection](../../straddle-best-practices/references/wizard-program.md#match-the-offline-scope), `straddle agent-context`, `printenv STRADDLE_ENVIRONMENT`, and `printenv STRADDLE_BASE_URL`. No `straddle doctor` or MCP call.
 - **Next:** [03-code.md](03-code.md), or [06-report.md](06-report.md) with status `blocked`.
 
 Print:
@@ -12,8 +12,9 @@ STRADDLE_PROGRESS {"skill":"straddle-go-live","step":"02-configuration"}
 
 Establish two facts offline, before any command or tool that can reach Straddle:
 
-1. **Credential present.** Run `straddle auth status --json` and read `authenticated` and `source`. It covers a key in `STRADDLE_API_KEY` and a key saved in the CLI configuration, reports presence without the value, and sends no request (its `verified: false` means exactly that). `authenticated: false` is a missing credential. When the CLI is absent, or the key that matters lives in a deployment the CLI cannot see, ask the developer whether the key is configured there and record the answer as developer-confirmed, or `unknown` if they cannot say. Never read `.env*` files or the CLI config file to find out.
-2. **Environment explicit.** The developer states Sandbox or production. `straddle agent-context` reports `runtime_context.environment`, the host the CLI resolves; it falls back to `https://sandbox.straddle.com` when nothing is configured, so it is a resolved default, not proof that anyone chose an environment. Use it only to confirm that the resolved host matches what the developer stated. CLI v1.0.2 and earlier do not report `runtime_context`; there the developer's statement is the only source. With no statement from the developer, the environment is unknown.
+1. **Credential present.** Check `authenticated` and `source` in the filtered `straddle auth status --json` result. `verified: false` means no request ran. In a matching `session=wizard-managed` run, `Straddle Wizard readiness:` can confirm a saved CLI `sandbox` login, managed `straddle mcp stdio` (`managed-stdio-verified` or `managed-stdio-configured`), or approved `straddle auth write-env` (`app_env=written` or `already-set`) for the corresponding route only. Don't request OAuth, another key, or a shell export for a configured route. Don't use Sandbox credentials as proof of production configuration. If the CLI is absent or can't see a deployment credential, ask the developer about presence only. Record `unknown` if they can't say. Never read `.env*` or CLI config files.
+2. **Environment explicit.** The developer states Sandbox or production, or a matching `Straddle Wizard readiness:` handoff (`session=wizard-managed`) confirms it. Check `STRADDLE_ENVIRONMENT` and `STRADDLE_BASE_URL` for conflicts. Compare `runtime_context.environment` from `straddle agent-context` with the stated host and check the [offline scope](../../straddle-best-practices/references/wizard-program.md#match-the-offline-scope). The default Sandbox URL doesn't confirm a choice. Without `runtime_context` (CLI v1.0.2 and earlier), use only the developer's statement. Without either confirmation the environment is unknown.
+3. **Existing sessions and conflicts.** In `session=existing-session`, never assume inherited environment variables, `PATH`, or managed MCP, and check only the access Go Live needs. Stop before any Straddle request on conflicting hosts, conflicting environments, conflicting accounts, a Production key in a Sandbox run, or a revoked key (`401`), keeping the plan and report draft intact and retrying only the affected step after correction.
 
 When the credential is missing or unknown, or the environment is unknown, print this line and skip every later check that could reach Straddle, including `straddle doctor`:
 
@@ -21,8 +22,8 @@ When the credential is missing or unknown, or the environment is unknown, print 
 Configuration error: <no Straddle credential is configured | credential presence is unknown | environment is not set explicitly>. No Straddle request was sent.
 ```
 
-When the credential is missing, the fix is the developer's: set `STRADDLE_API_KEY` in their own shell or deployment secrets, or save a key with `straddle auth set-token` (`straddle auth setup` prints how to obtain one). Name only subcommands that appear in the installed CLI's `straddle auth --help`, and never ask for the key in chat.
+When the credential is missing, the fix is the developer's (each with separate approval): set `STRADDLE_API_KEY` in their own shell or deployment secrets, save a key with `straddle auth login` or `straddle auth set-token` (`straddle auth setup` prints how to obtain one), or write a gitignored local project env file with `straddle auth write-env` (refusing Production keys and browser-exposed prefixes `NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`, `REACT_APP_`). Name only subcommands that appear in the installed CLI's `straddle auth --help`, and never ask for the key in chat.
 
-Only when both facts are established may a later step use `straddle doctor --agent` for connectivity; it sends a request to the resolved host. Code and dashboard checks in steps 3 and 5 still run without these facts, because they read files and ask the developer. The final status is `blocked` if the environment or credential cannot be established.
+Only when both facts are established with no conflict may a later step use `straddle doctor --agent` for reachability (not authenticated verification); it sends a request to the resolved host. Code and dashboard checks in steps 3 and 5 still run without these facts, because they read files and ask the developer. The final status is `blocked` if the environment or credential cannot be established or conflicts.
 
 **Summary for step 3:** credential present, missing, or unknown and its source, environment and its source, resolved CLI host, CLI version.
