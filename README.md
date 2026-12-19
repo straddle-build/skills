@@ -30,7 +30,7 @@ npx skills add straddle-build/skills --skill '*'
 
 Keep the set together because the skills share references and hand work to one another. Confirm the installed names with `npx skills list`, then start a new agent session. Use `npx skills list --global` if you selected a global installation.
 
-For documentation search and API requests, [connect the hosted MCP servers](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp) in your client when a task uses them. Docs MCP is public and needs no credential. API MCP defaults to OAuth sign-in (standalone terminal clients can opt in to Direct Bearer instead). If neither MCP server is connected, tasks continue with the Straddle CLI, installed SDK, and published docs (`llms.txt`).
+For documentation search and API requests, [connect the hosted MCP servers](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp) in your client when a task uses them. Docs MCP is public and needs no credential. API MCP defaults to OAuth sign-in (standalone terminal clients can opt in to Direct Bearer instead). Without MCP, a step continues when the Straddle CLI, installed SDK, or published docs (`llms.txt`) cover it. Otherwise, the skill names the missing capability and explains how to restore it.
 
 ### Install the plugin in Claude Code or Codex
 

@@ -101,7 +101,7 @@ Only `session=wizard-managed` can supply reusable results. Compare the offline c
 
 For each remaining CLI check whose prerequisites hold, name the exact read and Sandbox host in one plain sentence. Run it only with the developer's explicit approval in this turn. Don't ask again for a read they already approved. Record `not run (declined)` if they decline. Approval for one read doesn't cover another.
 
-- **Reachability:** `doctor` reporting `api` reachable is `passed`. Unreachable is blocking. Neither exit 0 nor reachability verifies authentication.
+- **Reachability:** `doctor` reporting `api` reachable is `passed`. Unreachable is blocking. Neither exit 0 nor reachability verifies authentication. If the check reports a `401`, `403`, or scope conflict, apply the stop rules below before attempting the authenticated read.
 - **Authentication:** a successful list read, even an empty list, is `passed`. For a platform, note whether the result shows at least two Sandbox accounts for the A/B fixture. Distinguish failures cleanly: a `403` or permission failure is **denied access** (blocking; stop and never route around a denial through another tool or relax an approval), a `401` or invalid key is a revoked or invalid credential (stop all further requests, invalidate cached results including `app_env`, keep the draft or plan, and retry only the affected step after correction), an account conflict is **mismatched account**, and a non-Sandbox or conflicting host is **unsafe environment**. Never try the other host or switch commands on failure.
 
 Never report either check as passed unless it ran in this run (either verified by Wizard with matching current offline scope, or executed by Setup).

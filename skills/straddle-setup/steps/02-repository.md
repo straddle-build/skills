@@ -13,7 +13,7 @@ STRADDLE_PROGRESS {"skill":"straddle-setup","step":"02-repository"}
 Read the repository's agent instructions, build files, dependency manifests, lockfiles, application entry points, and tests. Record only what the files show:
 
 - language, framework, package manager, and test command
-- an installed Straddle SDK and the exact version resolved in the lockfile or dependency tree, not just the declared range
+- the exact Straddle SDK version resolved in the lockfile or dependency tree, not just the declared range. Distinguish a locked version from an installed SDK. A lockfile alone doesn't show that SDK source is available locally.
 - existing payment or bank-linking provider code that must keep working
 - existing webhook or event handling code
 

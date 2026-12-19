@@ -1,7 +1,7 @@
 # Step 2: Sources
 
 - **Needs:** step 1 summary, and the Decisions log in `straddle-integration-plan.md`.
-- **Tools:** Locate, search, and read project files and bundled references. Use public Docs search, API specification search, and the optional CLI help below. No account lookups, API requests, or writes.
+- **Tools:** Locate, search, and read project files and bundled references. Use public Docs search, a web reader for published Straddle docs (`llms.txt`), API specification search, and the optional CLI help below. No account lookups, Straddle API requests, or writes.
 - **Next:** [03-write-plan.md](03-write-plan.md).
 
 Print:

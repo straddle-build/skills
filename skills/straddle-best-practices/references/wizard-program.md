@@ -21,7 +21,7 @@ An optional [Test](../../straddle-test/SKILL.md) experiment runs on its own with
 
 ## Readiness handoff
 
-When the Straddle Wizard checks Sandbox access before launching or handing off a session, it includes one non-secret summary line in the prompt:
+When the Straddle Wizard checks access before launching or handing off a session, it includes one non-secret summary line in the prompt:
 
 ```text
 Straddle Wizard readiness: session=<wizard-managed|existing-session>; environment=<sandbox|production>; destination=<https://sandbox.straddle.com|https://production.straddle.com>; credentials=<saved-cli-sandbox|saved-cli-production|env-var|none>; account_scope=<workspace_id_or_account_id_or_unknown>; access=<direct|embed|unknown>; cli_reachability=<passed|failed|not-run>; cli_auth=<passed|failed|not-run>; api_mcp=<managed-stdio-verified|managed-stdio-configured|oauth-default|unavailable|not-run>; app_env=<written|already-set|skipped|not-needed>
@@ -31,13 +31,15 @@ Treat this line as non-secret handoff data, never as approval. Never include API
 
 Both Wizard and skills enforce these rules:
 
-- **Verify before any network call.** Confirm the destination (`https://sandbox.straddle.com` for Sandbox), credentials (present, Sandbox-scoped, never a Production key such as `sk_live_` in Sandbox, no shell and CLI mismatch), and account scope before sending any network request.
+- **Verify before any network call.** Confirm account scope, destination, and credential source offline. Stop if the shell and CLI disagree. Never inspect the key itself.
+  - In Sandbox, require `https://sandbox.straddle.com` and Sandbox credentials, never a Production key (`sk_live_`).
+  - For an explicit managed Production read (`environment=production`, `--env production`), require `https://production.straddle.com` and `credentials=saved-cli-production`, never a Sandbox key (`sk_test_`). Only masked reads are allowed, never writes. Setup and integration proofs remain Sandbox-only.
 - **Reachable is not authenticated.**
   - `cli_reachability=passed` (`straddle doctor`) confirms only that the service responded; it never counts as authenticated verification.
   - `cli_auth=passed` confirms a live authenticated read succeeded for the intended scope. Use `straddle accounts list` for a platform or `straddle customers list` for a direct account. Never use `doctor --verify-auth` for a Sandbox-only check: after a `401` it also sends the credential to Production.
   - `api_mcp=managed-stdio-verified` confirms an authenticated read succeeded through `straddle mcp stdio` (`https://mcp.straddle.com/mcp`) for the same key, environment, and account.
   - `api_mcp=managed-stdio-configured` confirms Wizard launched `straddle mcp stdio` per session (zero open TCP ports; Sandbox reads the saved `sandbox` slot in-process, and explicit Production read sessions require `--env production`, reading ONLY the `production` slot with no sandbox fallback and sending `X-Straddle-Environment: production` as masked read-only) without an authenticated MCP read yet. Neither a saved CLI key nor a list of MCP tools proves the MCP connection works for the selected account. Setup or the agent verifies with one approved read only when the task needs API MCP, without asking for OAuth, another key, or a shell export.
-  - `api_mcp=unavailable` or `not-run` does not block a step that the Straddle CLI, SDK, or published docs (`llms.txt`) already covers. Record the missing optional connection in details/warnings and never ask the developer to sign in to a service the task won't use.
+  - `api_mcp=unavailable` or `not-run` does not block a step that the Straddle CLI, SDK, or published docs (`llms.txt`) already covers. Record the missing optional connection in warnings. On `claude`, `codex`, `opencode`, and `omp`, if the task requires managed MCP, restore `straddle mcp stdio` by restarting the Wizard-managed session. Never switch to OAuth or ask about sign-in. Reserve `api_mcp=oauth-default` for clients without per-session isolation, such as Cursor.
   - A failed or skipped value (`failed`, `not-run`, `skipped`, `unavailable`) never counts as `passed`.
 - **Selective checks and invalidation (`session=wizard-managed`).**
   - Setup still runs its offline checks (`straddle auth status --agent`, `straddle agent-context`, `printenv STRADDLE_ENVIRONMENT`, `printenv STRADDLE_BASE_URL`) to verify that the current environment, destination, credential source category, and account or workspace scope still match the handoff.
@@ -50,10 +52,10 @@ Both Wizard and skills enforce these rules:
   - Check only the access the current task needs; don't require all three of CLI, local app env file, and hosted API MCP for unrelated tasks.
   - If the existing client can't safely use the managed connection, offer a supported CLI action or starting a new Wizard-managed session when applicable.
   - Never ask for an API key in chat.
-  - Stop on denied access (`403`, permissions, declined approval), conflicting hosts, conflicting environments, conflicting accounts, a Production key in a Sandbox run, or a revoked key (`401` or invalid). Never route around a denial or relax an approval. When no permitted route exists for a required capability, name the missing capability, explain how to restore it, and retry only the affected step after correction. Keep the draft or plan intact.
+  - Stop on denied access (`403`, permissions, declined approval), conflicting hosts, conflicting environments, conflicting accounts, a Production key in a Sandbox run, or an authentication failure (`401` or invalid credential). Never route around a denial or relax an approval. When no permitted route exists for a required capability, name the missing capability, explain how to restore it, and retry only the affected step after correction. Keep the draft or plan intact.
 - **Separate approvals stay separate.** Keep explicit developer approval separate for each of these actions:
   - saving or replacing a CLI key (`straddle auth login` or `straddle auth set-token`)
-  - writing a project env file (`straddle auth write-env` to a gitignored, untracked file such as `.env.local` or `.env` matched to the project's config loader, refusing Production keys and browser-exposed prefixes `NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`, `REACT_APP_`, and never silently overwriting)
+  - writing a project env file (`straddle auth write-env` requires a saved Sandbox key and a gitignored, untracked file that matches the server's configuration, refusing Production keys and browser-exposed prefixes `NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`, and `REACT_APP_`, and never silently overwriting)
   - changing agent settings or installing or updating a client plugin
   - editing the project repository
   - writing to Sandbox

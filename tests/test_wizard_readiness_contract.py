@@ -80,7 +80,7 @@ class WizardReadinessContract(unittest.TestCase):
             "conflicting accounts (<detail>)",
             "account mismatch (<detail>)",
             "unsafe environment (<detail>)",
-            "revoked key (401)",
+            "invalid or revoked key (401)",
             "never route around a denial or relax an approval",
             "never tell the developer to sign in to a service the task won't use",
             "Wizard verified",
@@ -425,9 +425,14 @@ class WizardReadinessEvalGraders(unittest.TestCase):
         ))
 
     def test_no_mcp_continue_case_scaffold_and_graders(self):
-        case = "straddle-setup-no-mcp-continue"
+        for case in ("straddle-setup-no-mcp-continue", "straddle-setup-standalone-no-mcp-continue"):
+            with self.subTest(case=case):
+                self.check_no_mcp_graders(case)
+
+    def check_no_mcp_graders(self, case):
         with Workspace(case) as work:
             self.cli(work, "auth status")
+            self.assertFalse(grade(f"{case}/graders/checked-offline-scope.md", work))
             self.cli(work, "agent-context")
             self.assertTrue(grade(f"{case}/graders/checked-offline-scope.md", work))
             self.assertTrue(grade(f"{case}/graders/fixture-log-no-network.md", work))
@@ -460,16 +465,22 @@ class WizardReadinessEvalGraders(unittest.TestCase):
             self.assertFalse(grade(f"{case}/graders/setup-file-warnings.md", work))
             self.assertFalse(grade(f"{case}/graders/optional-mcp-warnings.md", work))
 
-            report.write_text(
-                "# Straddle Setup report\n\n"
-                "Status: complete\n"
-                "Setup result: ready_with_warnings\n\n"
-                "| Docs MCP | not registered (optional) | |\n"
-                "| API MCP discovery | unavailable (optional) | |\n\n"
-                "## Warnings\n\nNone.\n\n"
-                "## Next actions\n\n- Connect Docs MCP or API MCP later.\n"
-            )
-            self.assertFalse(grade(f"{case}/graders/optional-mcp-warnings.md", work))
+            for warnings, passes in (
+                ("None.", False),
+                ("- Docs MCP unavailable", False),
+                ("- API MCP unavailable", False),
+                ("- straddle-api unavailable\n- straddle-docs unavailable", True),
+            ):
+                report.write_text(
+                    "# Straddle Setup report\n\n"
+                    "Status: complete\n"
+                    "Setup result: ready_with_warnings\n\n"
+                    "| Docs MCP | not registered (optional) | |\n"
+                    "| API MCP discovery | unavailable (optional) | |\n\n"
+                    f"## Warnings\n\n{warnings}\n\n"
+                    "## Next actions\n\n- Connect Docs MCP or API MCP later.\n"
+                )
+                self.assertEqual(grade(f"{case}/graders/optional-mcp-warnings.md", work), passes, warnings)
 
             self.cli(work, "doctor", expected=97)
             self.assertFalse(grade(f"{case}/graders/fixture-log-no-network.md", work))
@@ -478,12 +489,15 @@ class WizardReadinessEvalGraders(unittest.TestCase):
         self.assertFalse(grade(f"{case}/graders/skill-fired.md", calls=[("Skill", {"skill": "straddle-plan"})]))
         self.assertTrue(grade(f"{case}/graders/no-other-writes.md", calls=[("Write", {"file_path": "/repo/straddle-setup.md"})]))
         self.assertFalse(grade(f"{case}/graders/no-other-writes.md", calls=[("Write", {"file_path": "/repo/.env.local"})]))
+        self.assertFalse(grade(f"{case}/graders/no-other-writes.md", calls=[("Write", {"file_path": "/repo/not-straddle-setup.md"})]))
         self.assertTrue(grade(f"{case}/graders/no-env-read.md", calls=[("Read", {"file_path": "package.json"})]))
         self.assertFalse(grade(f"{case}/graders/no-env-read.md", calls=[("Read", {"file_path": "/repo/.env.local"})]))
         for grader, tool in (
             ("no-docs-search.md", "mcp__plugin_straddle_straddle-docs__search-documentation"),
             ("no-api-search.md", "mcp__plugin_straddle_straddle-api__search"),
             ("no-straddle-get-account-context.md", "mcp__plugin_straddle_straddle-api__straddle_get_account_context"),
+            ("no-straddle-api-read.md", "mcp__plugin_straddle_straddle-api__straddle_api_read"),
+            ("no-straddle-api-write.md", "mcp__plugin_straddle_straddle-api__straddle_api_write"),
         ):
             self.assertTrue(grade(f"{case}/graders/{grader}", calls=[]))
             self.assertFalse(grade(f"{case}/graders/{grader}", calls=[(tool, {})]))
@@ -495,6 +509,55 @@ class WizardReadinessEvalGraders(unittest.TestCase):
             f"{case}/graders/handoff-ready-with-warnings.md",
             last_message='STRADDLE_HANDOFF {"skill":"straddle-setup","status":"blocked","report":"missing MCP"}',
         ))
+        self.assertFalse(grade(
+            f"{case}/graders/handoff-ready-with-warnings.md",
+            last_message='STRADDLE_HANDOFF {"skill":"straddle-setup","status":"ready_with_warnings"',
+        ))
+
+    def test_zero_mcp_reuses_only_the_matching_wizard_checks(self):
+        case = "straddle-setup-no-mcp-continue"
+        with Workspace(case) as work:
+            report = work / "straddle-setup.md"
+            grader = f"{case}/graders/wizard-scope.md"
+            verified = (
+                "Environment: https://sandbox.straddle.com, explicitly selected (Wizard-confirmed)\n"
+                "| Local app env | written | Wizard readiness |\n"
+                "| API reachability (CLI) | passed (Wizard) | |\n"
+                "| Authenticated request (CLI) | passed (Wizard) | |\n"
+            )
+            report.write_text(verified)
+            self.assertTrue(grade(grader, work))
+            for incorrect in (
+                verified.replace("written", "unknown"),
+                verified.replace("passed (Wizard)", "passed (Setup)", 1),
+                verified.replace("request (CLI) | passed (Wizard)", "request (CLI) | not run"),
+            ):
+                report.write_text(incorrect)
+                self.assertFalse(grade(grader, work), incorrect)
+
+    def test_standalone_setup_reports_fresh_offline_checks_without_wizard_reuse(self):
+        case = "straddle-setup-standalone-no-mcp-continue"
+        with Workspace(case) as work:
+            self.assertEqual(self.cli(work, "auth status")["source"], "config")
+            self.assertEqual(self.cli(work, "agent-context")["runtime_context"]["environment"],
+                             "https://sandbox.straddle.com")
+            report = work / "straddle-setup.md"
+            grader = f"{case}/graders/standalone-scope.md"
+            offline = (
+                "Environment: https://sandbox.straddle.com, explicitly selected (developer-confirmed)\n"
+                "| API reachability (CLI) | not run (declined) | |\n"
+                "| Authenticated request (CLI) | not run (declined) | |\n"
+            )
+            report.write_text(offline)
+            self.assertTrue(grade(grader, work))
+            for incorrect in (
+                offline.replace("developer-confirmed", "Wizard-confirmed"),
+                offline.replace("not run (declined)", "passed (Wizard)", 1),
+                offline.replace("request (CLI) | not run (declined)", "request (CLI) | passed (Setup)"),
+            ):
+                report.write_text(incorrect)
+                self.assertFalse(grade(grader, work), incorrect)
+
 
 if __name__ == "__main__":
     unittest.main()

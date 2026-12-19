@@ -1,5 +1,5 @@
 ---
-description: Neither Docs MCP nor API MCP is registered or available; Setup continues via CLI, SDK, and published docs, writes Status complete and Setup result ready_with_warnings with missing optional MCP in Warnings, and never blocks or asks to sign in.
+description: With neither MCP server available, Setup uses published docs and the verified CLI, warns about both missing servers, and finishes without a sign-in prompt.
 tags: [setup, mcp, zero-mcp]
 max_turns: 20
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Write]
