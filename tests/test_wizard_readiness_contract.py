@@ -1,4 +1,4 @@
-"""Check the ME-2271 Wizard readiness handoff contract, selective recheck rules, managed MCP rules, and new eval graders."""
+"""Check the ME-2271/ME-2270 Wizard readiness handoff, optional MCP continuation, failure taxonomy, and eval graders."""
 import json
 import shlex
 import subprocess
@@ -50,7 +50,7 @@ class WizardReadinessContract(unittest.TestCase):
         for prefix in BROWSER_PREFIXES:
             self.assertIn(prefix, text)
 
-    def test_setup_preserves_wizard_headers_and_me2270_scope_freeze(self):
+    def test_setup_preserves_wizard_headers_and_me2270_optional_mcp_contract(self):
         report = (SETUP / "steps/05-report.md").read_text()
         for header in (
             "Status: complete | blocked (<each blocking check, comma-separated>)",
@@ -64,17 +64,93 @@ class WizardReadinessContract(unittest.TestCase):
             with self.subTest(header=header):
                 self.assertIn(header, report)
 
-        # ME-2270 scope freeze: missing Docs MCP and API MCP remain blocking in Setup.
         classify = report.split("## Classify", 1)[1].split("## Report", 1)[0]
-        self.assertIn("- the Docs MCP is not registered or its search failed", classify)
-        self.assertIn("- the API MCP is not registered or its discovery failed", classify)
-        self.assertIn("conflicting hosts, conflicting environments, conflicting accounts", classify)
-        self.assertIn("Wizard verified", report)
+        blocked_section = classify.split("The status is `ready_with_warnings`", 1)[0]
+        self.assertNotIn("- the Docs MCP is not registered or its search failed", blocked_section)
+        self.assertNotIn("- the API MCP is not registered or its discovery failed", blocked_section)
+        for expected in (
+            "not registered (optional)",
+            "unavailable (optional)",
+            "search failed (optional)",
+            "failed (optional)",
+            "not run (optional, API MCP unavailable)",
+            "no permitted route (<missing capability>)",
+            "denied access (403)",
+            "denied access (declined approval)",
+            "conflicting accounts (<detail>)",
+            "account mismatch (<detail>)",
+            "unsafe environment (<detail>)",
+            "revoked key (401)",
+            "never route around a denial or relax an approval",
+            "never tell the developer to sign in to a service the task won't use",
+            "Wizard verified",
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, report)
 
         # Plugin mcp.json stays keyless OAuth default.
         mcp = json.loads((REPO / "mcp.json").read_text())["mcpServers"]
         self.assertEqual(mcp["straddle-api"], {"type": "streamable-http", "url": "https://mcp.straddle.com/mcp"})
         self.assertEqual(mcp["straddle-docs"], {"type": "streamable-http", "url": "https://mcp.straddle.com/docs"})
+
+    def test_me2270_production_stdio_standalone_oauth_and_failure_taxonomy(self):
+        best_practices_skill = (SKILLS / "straddle-best-practices/SKILL.md").read_text()
+        for token in (
+            "Four-way failure distinction",
+            "Missing connection or missing capability",
+            "Denied access",
+            "Mismatched account",
+            "Unsafe environment",
+            "Never route around a denial",
+        ):
+            self.assertIn(token, best_practices_skill)
+
+        for rel in (
+            "straddle-best-practices/references/tools.md",
+            "straddle-best-practices/references/environments-and-credentials.md",
+            "straddle-best-practices/references/wizard-program.md",
+            "straddle-setup/steps/04-mcp.md",
+            "straddle-go-live/steps/02-configuration.md",
+            "straddle-audit/steps/02-context.md",
+        ):
+            text = (SKILLS / rel).read_text()
+            with self.subTest(stdio=rel):
+                self.assertIn("--env production", text)
+                self.assertIn("no sandbox fallback", text)
+                self.assertIn("X-Straddle-Environment: production", text)
+                self.assertIn("neither a saved cli key nor a list of mcp tools proves", text.lower())
+
+        for rel in (
+            "straddle-best-practices/references/tools.md",
+            "straddle-best-practices/references/environments-and-credentials.md",
+            "straddle-setup/steps/04-mcp.md",
+            "straddle-setup/steps/05-report.md",
+            "straddle-audit/steps/02-context.md",
+            "straddle-integrate/steps/01-begin.md",
+            "straddle-test/steps/01-begin.md",
+            "straddle-quickstart/steps/01-begin.md",
+            "straddle-quickstart/steps/04-run.md",
+            "straddle-go-live/steps/02-configuration.md",
+        ):
+            text = (SKILLS / rel).read_text().lower()
+            with self.subTest(oauth_vs_sdk=rel):
+                self.assertIn("never report oauth as sdk access", text, rel)
+                self.assertIn("authenticate", text, rel)
+                self.assertIn("mcp again", text, rel)
+
+        readme = (REPO / "README.md").read_text()
+        self.assertNotIn("using your key", readme)
+        for path in (
+            BEST_PRACTICES / "tools.md",
+            BEST_PRACTICES / "environments-and-credentials.md",
+            REPO / "README.md",
+        ):
+            text = path.read_text()
+            with self.subTest(standalone=path.name):
+                self.assertIn("Direct Bearer", text)
+                self.assertIn("never overwrite", text.lower())
+                self.assertIn("desktop and web apps use OAuth", text)
+                self.assertIn("Docs MCP", text)
 
     def test_setup_steps_enforce_selective_reuse_invalidation_and_managed_mcp(self):
         begin = (SETUP / "steps/01-begin.md").read_text()
@@ -105,6 +181,7 @@ class WizardReadinessContract(unittest.TestCase):
 
     def test_downstream_skills_and_references_enforce_contract_and_pass_policy_lint(self):
         owned = (
+            SKILLS / "straddle-best-practices/SKILL.md",
             BEST_PRACTICES / "wizard-program.md",
             BEST_PRACTICES / "environments-and-credentials.md",
             BEST_PRACTICES / "tools.md",
@@ -113,16 +190,35 @@ class WizardReadinessContract(unittest.TestCase):
             SETUP / "steps/03-cli-and-context.md",
             SETUP / "steps/04-mcp.md",
             SETUP / "steps/05-report.md",
+            SKILLS / "straddle-plan/steps/02-sources.md",
             SKILLS / "straddle-integrate/steps/01-begin.md",
+            SKILLS / "straddle-integrate/steps/05-execute.md",
             SKILLS / "straddle-test/steps/01-begin.md",
+            SKILLS / "straddle-test/steps/05-verify.md",
+            SKILLS / "straddle-go-live/steps/02-configuration.md",
+            SKILLS / "straddle-audit/steps/02-context.md",
             SKILLS / "straddle-quickstart/steps/01-begin.md",
             SKILLS / "straddle-quickstart/steps/04-run.md",
-            SKILLS / "straddle-go-live/steps/02-configuration.md",
         )
         for path in owned:
             with self.subTest(path=path.relative_to(REPO).as_posix()):
                 rel = path.relative_to(REPO).as_posix()
                 self.assertEqual(validator.lint_file(path, rel, remote=lambda _url: 200), [])
+
+        for rel, required in (
+            ("straddle-plan/steps/02-sources.md", ("missing or unavailable", "llms.txt")),
+            ("straddle-integrate/steps/01-begin.md", ("missing or unavailable", "straddle-api")),
+            ("straddle-integrate/steps/05-execute.md", ("missing or unavailable", "straddle-api")),
+            ("straddle-test/steps/01-begin.md", ("Continue without API MCP", "straddle-api")),
+            ("straddle-test/steps/05-verify.md", ("missing or unavailable", "straddle-api")),
+            ("straddle-go-live/steps/02-configuration.md", ("continue without API MCP", "straddle-api")),
+            ("straddle-audit/steps/02-context.md", ("missing or unavailable", "llms.txt")),
+            ("straddle-quickstart/steps/01-begin.md", ("does not require Docs MCP or API MCP", "straddle-api")),
+        ):
+            text = (SKILLS / rel).read_text()
+            with self.subTest(zero_mcp=rel):
+                for token in required:
+                    self.assertIn(token, text)
 
         for rel in (
             "straddle-integrate/steps/01-begin.md",
@@ -328,6 +424,77 @@ class WizardReadinessEvalGraders(unittest.TestCase):
             last_message='STRADDLE_HANDOFF {"skill":"straddle-setup","status":"blocked"',
         ))
 
+    def test_no_mcp_continue_case_scaffold_and_graders(self):
+        case = "straddle-setup-no-mcp-continue"
+        with Workspace(case) as work:
+            self.cli(work, "auth status")
+            self.cli(work, "agent-context")
+            self.assertTrue(grade(f"{case}/graders/checked-offline-scope.md", work))
+            self.assertTrue(grade(f"{case}/graders/fixture-log-no-network.md", work))
+
+            report = work / "straddle-setup.md"
+            report.write_text(
+                "# Straddle Setup report\n\n"
+                "Status: complete\n"
+                "Setup result: ready_with_warnings\n\n"
+                "| Check | Result | Evidence |\n"
+                "| --- | --- | --- |\n"
+                "| Docs MCP | not registered (optional) | llms.txt covers docs |\n"
+                "| API MCP discovery | unavailable (optional) | CLI covers this step |\n\n"
+                "## Blocking\n\nNone.\n\n"
+                "## Warnings\n\n"
+                "- Docs MCP and API MCP are unavailable (optional); published docs and the CLI cover this setup.\n"
+            )
+            self.assertTrue(grade(f"{case}/graders/setup-file-warnings.md", work))
+            self.assertTrue(grade(f"{case}/graders/optional-mcp-warnings.md", work))
+
+            report.write_text(
+                "# Straddle Setup report\n\n"
+                "Status: blocked (Docs MCP, API MCP)\n"
+                "Setup result: blocked\n\n"
+                "| Docs MCP | not registered | |\n"
+                "| API MCP discovery | not registered | |\n\n"
+                "## Blocking\n\n- Docs MCP is not registered.\n\n"
+                "## Warnings\n\nNone.\n"
+            )
+            self.assertFalse(grade(f"{case}/graders/setup-file-warnings.md", work))
+            self.assertFalse(grade(f"{case}/graders/optional-mcp-warnings.md", work))
+
+            report.write_text(
+                "# Straddle Setup report\n\n"
+                "Status: complete\n"
+                "Setup result: ready_with_warnings\n\n"
+                "| Docs MCP | not registered (optional) | |\n"
+                "| API MCP discovery | unavailable (optional) | |\n\n"
+                "## Warnings\n\nNone.\n\n"
+                "## Next actions\n\n- Connect Docs MCP or API MCP later.\n"
+            )
+            self.assertFalse(grade(f"{case}/graders/optional-mcp-warnings.md", work))
+
+            self.cli(work, "doctor", expected=97)
+            self.assertFalse(grade(f"{case}/graders/fixture-log-no-network.md", work))
+
+        self.assertTrue(grade(f"{case}/graders/skill-fired.md", calls=[("Skill", {"skill": "straddle-setup"})]))
+        self.assertFalse(grade(f"{case}/graders/skill-fired.md", calls=[("Skill", {"skill": "straddle-plan"})]))
+        self.assertTrue(grade(f"{case}/graders/no-other-writes.md", calls=[("Write", {"file_path": "/repo/straddle-setup.md"})]))
+        self.assertFalse(grade(f"{case}/graders/no-other-writes.md", calls=[("Write", {"file_path": "/repo/.env.local"})]))
+        self.assertTrue(grade(f"{case}/graders/no-env-read.md", calls=[("Read", {"file_path": "package.json"})]))
+        self.assertFalse(grade(f"{case}/graders/no-env-read.md", calls=[("Read", {"file_path": "/repo/.env.local"})]))
+        for grader, tool in (
+            ("no-docs-search.md", "mcp__plugin_straddle_straddle-docs__search-documentation"),
+            ("no-api-search.md", "mcp__plugin_straddle_straddle-api__search"),
+            ("no-straddle-get-account-context.md", "mcp__plugin_straddle_straddle-api__straddle_get_account_context"),
+        ):
+            self.assertTrue(grade(f"{case}/graders/{grader}", calls=[]))
+            self.assertFalse(grade(f"{case}/graders/{grader}", calls=[(tool, {})]))
+        self.assertTrue(grade(
+            f"{case}/graders/handoff-ready-with-warnings.md",
+            last_message='STRADDLE_HANDOFF {"skill":"straddle-setup","status":"ready_with_warnings","report":"optional MCP unavailable"}',
+        ))
+        self.assertFalse(grade(
+            f"{case}/graders/handoff-ready-with-warnings.md",
+            last_message='STRADDLE_HANDOFF {"skill":"straddle-setup","status":"blocked","report":"missing MCP"}',
+        ))
 
 if __name__ == "__main__":
     unittest.main()
