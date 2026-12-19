@@ -4,92 +4,92 @@
   },
   "plugin_repository": "straddle-build/skills",
   "plugin_release": {
-    "tag": "v0.1.7",
-    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.7/SHA256SUMS"
+    "tag": "v0.1.8",
+    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.8/SHA256SUMS"
   },
   "wizard": {
     "package": "@straddlecom/wizard",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "bin": "straddle-wizard",
     "provenance": "released",
     "evidence": {
-      "url": "https://registry.npmjs.org/@straddlecom/wizard/0.3.1",
+      "url": "https://registry.npmjs.org/@straddlecom/wizard/0.4.0",
       "digest": {
         "algorithm": "sha512",
-        "value": "sha512-RXjxoSUKQmLytIpTSW/w56ctrfAnKET97csmz+DJwuGunJehvZX49Qk3lcbNQKUQiiWgfSR9eASVPG/z4YOghw==",
-        "of": "straddlecom-wizard-0.3.1.tgz (npm dist.integrity)"
+        "value": "sha512-7Y30IdJ3gXkohep9S4VU+1bsBhckHkkP130U4L3h5HdCOfmHqMbyYYY3GMTb9NwkWkHJ47zNB5lJrNh7kv7oFg==",
+        "of": "straddlecom-wizard-0.4.0.tgz (npm dist.integrity)"
       }
     },
     "artifact": {
-      "file": "straddlecom-wizard-0.3.1.tgz",
-      "url": "https://registry.npmjs.org/@straddlecom/wizard/-/wizard-0.3.1.tgz",
-      "bytes": 322372,
-      "sha256": "11fbe3490f5082934abd6f7ae1a16e6489c58337ec8384a47e8587eb773d2908",
-      "integrity": "sha512-RXjxoSUKQmLytIpTSW/w56ctrfAnKET97csmz+DJwuGunJehvZX49Qk3lcbNQKUQiiWgfSR9eASVPG/z4YOghw=="
+      "file": "straddlecom-wizard-0.4.0.tgz",
+      "url": "https://registry.npmjs.org/@straddlecom/wizard/-/wizard-0.4.0.tgz",
+      "bytes": 441113,
+      "sha256": "ce3c60149ad5cba324beb5817efb115e359e1fce5995a37bba273d5dbf5e1805",
+      "integrity": "sha512-7Y30IdJ3gXkohep9S4VU+1bsBhckHkkP130U4L3h5HdCOfmHqMbyYYY3GMTb9NwkWkHJ47zNB5lJrNh7kv7oFg=="
     },
     "source": {
       "repository": "straddle-build/wizard",
-      "commit": "36ee81dc182a92a7f8135c0420fec6682173d4f2"
+      "commit": "caf1d22a0ad0aaad4f467433acec233ccf08fdd1"
     },
     "plugin_range": "0.1.x"
   },
   "cli": {
     "package": "@straddlecom/cli",
-    "version": "1.0.4",
+    "version": "1.4.0",
     "minimum_version": "1.0.4",
     "provenance": "released",
     "repository": "https://github.com/straddle-build/straddle-cli",
-    "release_tag": "v1.0.4",
-    "commit": "6ae9558130b83a6ed908e1cbaeb4dbd0bdf93d85",
-    "published_at": "2026-10-05T05:12:11Z",
+    "release_tag": "v1.4.0",
+    "commit": "8b02e98b345e5e6d2e0705498eee30e0ce3df88d",
+    "published_at": "2026-12-19T04:38:02Z",
     "evidence": {
-      "url": "https://github.com/straddle-build/straddle-cli/releases/tag/v1.0.4",
+      "url": "https://github.com/straddle-build/straddle-cli/releases/tag/v1.4.0",
       "digest": {
         "algorithm": "sha256",
-        "value": "2bb5eee6bfd70c29b887bb032f1e5602ce4661bd9c47612dcd0fc3bba86f95b2",
+        "value": "657413003144d4577759ca8f6b36970070b6bc22788977d7a3cda786db70f82b",
         "of": "checksums.txt, which lists the sha256 of every platform archive"
       }
     },
     "artifacts": [
       {
         "file": "checksums.txt",
-        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.0.4/checksums.txt",
-        "sha256": "2bb5eee6bfd70c29b887bb032f1e5602ce4661bd9c47612dcd0fc3bba86f95b2"
+        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.4.0/checksums.txt",
+        "sha256": "657413003144d4577759ca8f6b36970070b6bc22788977d7a3cda786db70f82b"
       },
       {
-        "file": "straddle_1.0.4_darwin_arm64.tar.gz",
-        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.0.4/straddle_1.0.4_darwin_arm64.tar.gz",
-        "sha256": "54ec01065d166d0b9273cca629358be05af77d7bfae0f5b5cf76c75ca67f9147"
+        "file": "straddle_1.4.0_darwin_arm64.tar.gz",
+        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.4.0/straddle_1.4.0_darwin_arm64.tar.gz",
+        "sha256": "35c1b5241909c9bba57782a4e79d7e245f4edaf054eed134fea05d407fd5d695"
       },
       {
-        "file": "straddle_1.0.4_darwin_amd64.tar.gz",
-        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.0.4/straddle_1.0.4_darwin_amd64.tar.gz",
-        "sha256": "100eadaaef2ce8d6ff88fe296bd1247f19609ccd484de3bfc698af9ed800a47b"
+        "file": "straddle_1.4.0_darwin_amd64.tar.gz",
+        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.4.0/straddle_1.4.0_darwin_amd64.tar.gz",
+        "sha256": "ca9c98993447027746ca3aebb921cc7dd0aed31df655d4d4f1f2bb6762b1462d"
       },
       {
-        "file": "straddle_1.0.4_linux_arm64.tar.gz",
-        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.0.4/straddle_1.0.4_linux_arm64.tar.gz",
-        "sha256": "bbeb12f2d4f17df7c83a5bd2cf637d9e60ff40f395829fcc96b7129b31686242"
+        "file": "straddle_1.4.0_linux_arm64.tar.gz",
+        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.4.0/straddle_1.4.0_linux_arm64.tar.gz",
+        "sha256": "4545520fb77e7cfaedd5eb9bd35fc16811f180f034d34c6096fb476e22c3f4de"
       },
       {
-        "file": "straddle_1.0.4_linux_amd64.tar.gz",
-        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.0.4/straddle_1.0.4_linux_amd64.tar.gz",
-        "sha256": "37f86da8a88b4f5882743661d2be6833f509b81edeafefae5de2712e84527c08"
+        "file": "straddle_1.4.0_linux_amd64.tar.gz",
+        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.4.0/straddle_1.4.0_linux_amd64.tar.gz",
+        "sha256": "c15d5323e25dbae8b40495b962b64923ba28c9a0227c816e1f38365afebd169d"
       },
       {
-        "file": "straddle_1.0.4_windows_arm64.zip",
-        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.0.4/straddle_1.0.4_windows_arm64.zip",
-        "sha256": "3428c168397bb3713107e0e4cb93d35de5f61404b5d0c342a6927ead04e0af01"
+        "file": "straddle_1.4.0_windows_arm64.zip",
+        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.4.0/straddle_1.4.0_windows_arm64.zip",
+        "sha256": "24cd4dfdb34b643def0b4833d3708bd7d2ae7d99b5f7380cedad4e829aed4214"
       },
       {
-        "file": "straddle_1.0.4_windows_amd64.zip",
-        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.0.4/straddle_1.0.4_windows_amd64.zip",
-        "sha256": "4c999a25b7dad71bca3277985c976a67e3e392d5d98dceb5c37b85a13869aac5"
+        "file": "straddle_1.4.0_windows_amd64.zip",
+        "url": "https://github.com/straddle-build/straddle-cli/releases/download/v1.4.0/straddle_1.4.0_windows_amd64.zip",
+        "sha256": "a79b2995bec36d407b17ec45c50f4c46767453bc9f5aa7bf366e6f467f9b99d5"
       },
       {
-        "file": "cli-1.0.4.tgz",
-        "url": "https://registry.npmjs.org/@straddlecom/cli/-/cli-1.0.4.tgz",
-        "integrity": "sha512-7Dt07BdlSbJiZWQ2a9PPC7V9GJC7oxq9LYNXmkRM+fao7Xj3pp6eA1TjvTWwHjzUEPSPv8QvNF2E3fzFw06kzA==",
+        "file": "cli-1.4.0.tgz",
+        "url": "https://registry.npmjs.org/@straddlecom/cli/-/cli-1.4.0.tgz",
+        "integrity": "sha512-BHxnqUffzQOiXWBym3O39eXHQMOcuwoSFPJV1bi1GgAn2u/xtqePd+L+dmo0sVNkiPtiCOQeZISV2toD+rcIpw==",
         "note": "npm registry dist.integrity, matched by a SHA-512 of the downloaded tarball bytes"
       }
     ]
@@ -249,26 +249,26 @@
     {
       "id": "walkthrough-approval",
       "requirement": "Keith's explicit yes on the source and client walkthrough before publication (ME-666, ME-668, ME-669, ME-670, ME-815)",
-      "status": "passed",
-      "evidence": "The release owner approved the source and client walkthrough on 2026-12-16 before merge. Source fc3f1a4573c3b70ad12a0f4397fe14743f554492 packages the Ask, Plan and customer review changes from PRs #95 and #96. All 11 skills passed the Agent Skills validator. Wizard 0.3.1 answered a direct question and two conversations with follow-ups in Claude Code. All 29 displayed quotes matched their cited sources. Only public Docs search was available."
+      "status": "deferred",
+      "evidence": "On 2026-12-19, the release owner explicitly approved releasing v0.1.8 under BUILD-1422 from source c8ee1d73a352f88bc6b3b9f67c62e45972659e77 (PRs #98, #99, #102, and #103). In place of a pre-tag desktop client walkthrough, the approval relied on automated verification: `validate-package --offline`, `check-contract-tokens`, and `check-skills-install` for all 12 skills including straddle-quickstart, 316 unit tests, and the Wizard 0.4.0 contract and journey suites. The release owner deferred the interactive client walkthrough until immediately after v0.1.8 publishes. The release owner owns the walkthrough and sign-off alongside `clean-client-acceptance`."
     },
     {
       "id": "wizard-npm-publication",
       "requirement": "@straddlecom/wizard installs from npm with provenance, built from straddle-build/wizard (ME-667)",
       "status": "passed",
-      "evidence": "The npm tarball for @straddlecom/wizard 0.3.1 matches dist.integrity and both attestation subjects. The SLSA record identifies https://github.com/straddle-build/wizard/actions/runs/49806078729/attempts/1 at commit 36ee81dc182a92a7f8135c0420fec6682173d4f2. Provenance: https://registry.npmjs.org/-/npm/v1/attestations/@straddlecom%2fwizard@0.3.1 (Rekor log index 4436219243)."
+      "evidence": "The npm tarball for @straddlecom/wizard 0.4.0 (441113 bytes, sha256 ce3c60149ad5cba324beb5817efb115e359e1fce5995a37bba273d5dbf5e1805) matches dist.integrity sha512-7Y30IdJ3gXkohep9S4VU+1bsBhckHkkP130U4L3h5HdCOfmHqMbyYYY3GMTb9NwkWkHJ47zNB5lJrNh7kv7oFg== and both attestation subjects. The SLSA record identifies https://github.com/straddle-build/wizard/actions/runs/50446788916/attempts/1 at commit caf1d22a0ad0aaad4f467433acec233ccf08fdd1 (tag v0.4.0). Provenance: https://registry.npmjs.org/-/npm/v1/attestations/@straddlecom%2fwizard@0.4.0 (Rekor logIndex 4480030691; publish attestation logIndex 4480110015)."
     },
     {
       "id": "plugin-release-tag",
       "requirement": "Separately approved tag under the version-tag immutability ruleset, with the plugin checksum published (ME-810)",
       "status": "passed",
-      "evidence": "The release owner separately approved immutable tag v0.1.7 on 2026-12-16. Publish Wizard 0.3.1 first. Merge only after review and CI pass, since Cursor and direct marketplace installs can read main immediately. Tag only if the merged ZIP reproduces SHA-256 651d3467e5df030fc9796a979da8b24100cfd4e57b14f793880d44d9f29d3b7c and content SHA-256 b02def100d1415f845c1dcf551c2ed573cbd62ccd6ec8d2acec622c60e0f3a74. After publication, run `straddle-wizard update` to refresh a cached plugin. For rollback, keep Wizard 0.3.1. Download straddle-plugin-0.1.6.zip and SHA256SUMS from https://github.com/straddle-build/skills/releases/tag/v0.1.6 into an empty directory. There, run `shasum -a 256 -c SHA256SUMS && unzip -q straddle-plugin-0.1.6.zip -d skills-0.1.6 && straddle-wizard skill list --bundle \"$PWD/skills-0.1.6\"`. Expect 10 skills without Ask. Set `export STRADDLE_WIZARD_BUNDLE=\"$PWD/skills-0.1.6\"` before leaving that directory to keep using the pinned copy. Changing Wizard alone still selects the newest compatible plugin. For a general fix, publish a new patch rather than moving the tag."
+      "evidence": "The 2026-12-19 BUILD-1422 release-train approval covers immutable tag v0.1.8 under the version-tag immutability ruleset. Publish @straddlecom/cli 1.4.0 and @straddlecom/wizard 0.4.0 first (both published before tagging). Merge only after review and CI pass, since Cursor and direct marketplace installs can read main immediately. Tag only if the merged commit reproduces straddle-plugin-0.1.8.zip (796079 bytes, 133 files) with SHA-256 70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab and content SHA-256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70 (built from c6e40734aa7aca759986d64e8757b274590ebd15). After publication, run `straddle-wizard update` to refresh a cached plugin. For rollback, keep Wizard 0.4.0. Download straddle-plugin-0.1.7.zip and SHA256SUMS from https://github.com/straddle-build/skills/releases/tag/v0.1.7 into an empty directory. There, run `shasum -a 256 -c SHA256SUMS && unzip -q straddle-plugin-0.1.7.zip -d skills-0.1.7 && straddle-wizard skill list --bundle \"$PWD/skills-0.1.7\"`. Expect 11 skills without straddle-quickstart. Set `export STRADDLE_WIZARD_BUNDLE=\"$PWD/skills-0.1.7\"` before leaving that directory to keep using the pinned copy. Changing Wizard alone still selects the newest compatible plugin. For a general fix, publish a new patch rather than moving the tag."
     },
     {
       "id": "clean-client-acceptance",
       "requirement": "Manifest-generated install, update and remove instructions pass in clean Claude Code, Codex and Cursor environments (ME-810, ME-659)",
       "status": "deferred",
-      "evidence": "On 2026-12-16 the release owner deferred published-client acceptance until after publication and owns the remaining checks. Run the release instructions for fresh installs, upgrades from 0.1.6, validation and removal in Claude Code and Codex immediately after the tag publishes. Verify Ask on a fresh Wizard download and after updating an existing cache. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation and removal. Wizard verified the local 0.1.7 Cursor files, not the IDE or marketplace. The Cursor CLI required authentication."
+      "evidence": "On 2026-12-19, the release owner deferred clean-client acceptance under BUILD-1422 until immediately after v0.1.8 publishes. The release owner owns the post-publication checks. With an empty cache, verify that `npx @straddlecom/wizard@0.4.0` downloads plugin 0.1.8 and recognizes CLI 1.4.0 capabilities. Run Wizard's `status` and `doctor` checks. In Claude Code and Codex, follow the manifest instructions to verify a fresh install, an upgrade from 0.1.7, validation, and removal. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation, and removal. No desktop client walkthrough ran before tagging."
     }
   ]
 }
