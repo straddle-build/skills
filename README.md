@@ -30,7 +30,7 @@ npx skills add straddle-build/skills --skill '*'
 
 Keep the set together because the skills share references and hand work to one another. Confirm the installed names with `npx skills list`, then start a new agent session. Use `npx skills list --global` if you selected a global installation.
 
-For documentation search and API requests, [connect the hosted MCP servers](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp) in your client. Docs MCP supplies documentation. API MCP discovers operations and sends Straddle API requests using your key.
+For documentation search and API requests, [connect the hosted MCP servers](https://straddle-build-straddle-openapi.apidocumentation.com/connect-mcp) in your client when a task uses them. Docs MCP is public and needs no credential. API MCP defaults to OAuth sign-in (standalone terminal clients can opt in to Direct Bearer instead). Without MCP, a step continues when the Straddle CLI, installed SDK, or published docs (`llms.txt`) cover it. Otherwise, the skill names the missing capability and explains how to restore it.
 
 ### Install the plugin in Claude Code or Codex
 
@@ -72,7 +72,7 @@ Open your application directory in the agent. For Sandbox requests, make `STRADD
 export STRADDLE_ENVIRONMENT=sandbox
 ```
 
-The local key is for SDK and CLI requests. Cursor's API MCP uses your OAuth sign-in instead, and Docs MCP needs no key. Setup reports missing configuration and the next action to take.
+The local key is for SDK and CLI requests. Standalone plugins default to OAuth sign-in for API MCP (desktop and web apps use OAuth; standalone terminal clients may explicitly configure Direct Bearer), and Docs MCP needs no key. Never overwrite an existing client connection. When a task does not need MCP, Setup reports missing optional MCP servers as warnings rather than blocking.
 
 Ask the agent to run Setup:
 

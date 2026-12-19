@@ -5,7 +5,7 @@ STRADDLE_PROGRESS {"skill":"straddle-quickstart","step":"03-build"}
 ```
 
 - **Needs:** one payment flow and the folder and configuration checks from step 1.
-- **Tools:** Read, write, and edit the example. Use the shell for local dependencies and checks. Consult public Docs MCP and the installed SDK. No remote writes during setup or checks.
+- **Tools:** Read, write, and edit the example. Use the shell for local dependencies and checks. Consult public Docs MCP or published docs ([llms.txt](https://straddle-build-straddle-openapi.apidocumentation.com/llms.txt)) and the installed SDK. No remote writes during setup or checks.
 - **Next:** [Run the app](04-run.md), or [hand off the blocker](05-handoff.md) if the build can't continue.
 
 Read [App shape](../references/app-shape.md) and the relevant product references in [Best Practices](../../straddle-best-practices/SKILL.md). Build a small app with editable source, a local server, and a repeatable start command. Use the released SDK and real Straddle Sandbox APIs. Check signatures, parameters, and return types against the installed version. Don't substitute canned responses, fake callbacks, or a static walkthrough.

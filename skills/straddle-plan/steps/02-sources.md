@@ -1,7 +1,7 @@
 # Step 2: Sources
 
 - **Needs:** step 1 summary, and the Decisions log in `straddle-integration-plan.md`.
-- **Tools:** Locate, search, and read project files and bundled references. Use public Docs search, API specification search, and the optional CLI help below. No account lookups, API requests, or writes.
+- **Tools:** Locate, search, and read project files and bundled references. Use public Docs search, a web reader for published Straddle docs (`llms.txt`), API specification search, and the optional CLI help below. No account lookups, Straddle API requests, or writes.
 - **Next:** [03-write-plan.md](03-write-plan.md).
 
 Print:
@@ -17,7 +17,7 @@ Read the sources below in order and record where each fact came from. Use the li
    - If neither declares the SDK, stop looking. Name the package and release to add from [Current versions](../../straddle-best-practices/SKILL.md#current-versions). Say it's not installed.
    - For a declared dependency, check only its source in this repository, such as `./node_modules/@straddlecom/straddle/`, a local virtual environment, or a vendored package. Confirm the installed version from its metadata. Check `api.md`, the README, or the generated skill for method names, options, and webhook helpers. A Python wheel may carry its README in `METADATA`.
    - If the local version conflicts with the lockfile, record both versions and flag the mismatch. If the source is missing or outside the repository, report the pin or declared range without claiming it's installed. In either case, use the API operation ID and write `SDK method: verify after install` for each operation. Integrate must confirm the version and methods before writing code.
-3. **Straddle docs.** Use `search-documentation` on the Docs MCP for the product flow, sandbox outcomes, and the selected notification path. Use `search` for request fields you cannot find in the SDK. These send no Straddle request.
+3. **Straddle docs.** Use `search-documentation` on the Docs MCP for the product flow, sandbox outcomes, and the selected notification path, and use `search` for request fields you cannot find in the SDK. These send no Straddle request. If Docs MCP or API MCP is missing or unavailable, continue with published docs ([llms.txt](https://straddle-build-straddle-openapi.apidocumentation.com/llms.txt)), the installed SDK source, and CLI help below; record the missing optional MCP connection in the plan rather than blocking or asking the developer to sign in to a service the step won't use.
 4. **CLI help.** Only if Setup or the developer confirmed the CLI is installed, use `straddle which "<capability>" --agent` and `straddle <command> --help` for Sandbox helpers. Run each command on its own, with no pipes or redirects. Otherwise skip this step and plan SDK calls.
 
 Do not copy method names, fields, or versions from memory. Anything you could not confirm goes into the plan as unresolved.

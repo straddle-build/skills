@@ -37,7 +37,7 @@ Run nothing else. Never print `STRADDLE_API_KEY` or any other secret variable. I
 
 ## Key presence: `straddle auth status --agent`
 
-`auth status` checks local CLI configuration without sending a request. The CLI can use `STRADDLE_API_KEY` or a saved key; SDKs and app code use `STRADDLE_API_KEY` from the process environment or an approved gitignored local env file. If there are no credentials, record the blocker below for SDK and CLI use and skip both CLI network checks. Step 4 checks API MCP authentication separately. A missing local key does not block an OAuth API MCP connection.
+`auth status` checks local CLI configuration without sending a request. The CLI can use `STRADDLE_API_KEY` or a saved key; SDKs and app code use `STRADDLE_API_KEY` from the process environment or an approved gitignored local env file. If there are no credentials, record the blocker below for SDK and CLI use and skip both CLI network checks. Step 4 checks API MCP authentication separately. A missing local key does not block an OAuth API MCP connection for a supported account read, and neither a saved CLI key nor a list of MCP tools proves the MCP connection works for the selected account. If the next step runs the developer's app, offer to configure the project's gitignored Sandbox env file then with separate approval; never report OAuth as SDK access.
 
 A saved CLI login alone doesn't configure the app. Only after matching the current `session=wizard-managed` scope below may you count `app_env=written` or `app_env=already-set` from approved host-side `straddle auth write-env` or existing app config. Don't ask for a shell export or another key then. With only a saved login and no confirmed app environment, record a warning if the server needs it.
 
@@ -101,8 +101,8 @@ Only `session=wizard-managed` can supply reusable results. Compare the offline c
 
 For each remaining CLI check whose prerequisites hold, name the exact read and Sandbox host in one plain sentence. Run it only with the developer's explicit approval in this turn. Don't ask again for a read they already approved. Record `not run (declined)` if they decline. Approval for one read doesn't cover another.
 
-- **Reachability:** `doctor` reporting `api` reachable is `passed`. Unreachable is blocking. Neither exit 0 nor reachability verifies authentication.
-- **Authentication:** a successful list read, even an empty list, is `passed`. For a platform, note whether the result shows at least two Sandbox accounts for the A/B fixture. A failed read (including `401` or `403`) is blocking. Never try the other host or switch commands on failure. On `401` or an invalid key, stop all further requests, invalidate the cached results including `app_env`, keep the draft or plan, and retry only the affected step after correction.
+- **Reachability:** `doctor` reporting `api` reachable is `passed`. Unreachable is blocking. Neither exit 0 nor reachability verifies authentication. If the check reports a `401`, `403`, or scope conflict, apply the stop rules below before attempting the authenticated read.
+- **Authentication:** a successful list read, even an empty list, is `passed`. For a platform, note whether the result shows at least two Sandbox accounts for the A/B fixture. Distinguish failures cleanly: a `403` or permission failure is **denied access** (blocking; stop and never route around a denial through another tool or relax an approval), a `401` or invalid key is a revoked or invalid credential (stop all further requests, invalidate cached results including `app_env`, keep the draft or plan, and retry only the affected step after correction), an account conflict is **mismatched account**, and a non-Sandbox or conflicting host is **unsafe environment**. Never try the other host or switch commands on failure.
 
 Never report either check as passed unless it ran in this run (either verified by Wizard with matching current offline scope, or executed by Setup).
 

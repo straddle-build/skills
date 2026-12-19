@@ -32,7 +32,7 @@ List every intended write in execution order, including every organization and a
 | 2 | POST /v1/accounts (A) | SDK `client.accounts.create` | omitted | organization_id = #1 data.id | acme-kit-r1-acct-a | acct-acme-kit-r1-acct-a | reuse exact match |
 
 Account A/B test: <which rows run as A and which as B, and which rows must omit the header>.
-Verification reads (no approval needed): <permitted API MCP or SDK reads, each run once>.
+Verification reads (no approval needed): <permitted API MCP, SDK, or CLI `--agent --data-source live` reads, including any configured fallback, each run once>.
 Not included: <writes the plan lists that this run will not make, and why>.
 ```
 
