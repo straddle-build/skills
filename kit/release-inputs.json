@@ -249,8 +249,8 @@
     {
       "id": "walkthrough-approval",
       "requirement": "Keith's explicit yes on the source and client walkthrough before publication (ME-666, ME-668, ME-669, ME-670, ME-815)",
-      "status": "passed",
-      "evidence": "The 2026-12-19 BUILD-1422 release-train approval covers PRs #98, #99, #102, and #103 from source c8ee1d73a352f88bc6b3b9f67c62e45972659e77. All 12 skills including straddle-quickstart pass validate-package --offline, check-contract-tokens, check-skills-install, and the repository unit tests. Upstream Wizard 0.4.0 contract and journey suites were run against c8ee1d73 as part of the release train."
+      "status": "deferred",
+      "evidence": "On 2026-12-19, the release owner explicitly approved releasing v0.1.8 under BUILD-1422 from source c8ee1d73a352f88bc6b3b9f67c62e45972659e77 (PRs #98, #99, #102, and #103). In place of a pre-tag desktop client walkthrough, the approval relied on automated verification: `validate-package --offline`, `check-contract-tokens`, and `check-skills-install` for all 12 skills including straddle-quickstart, 316 unit tests, and the Wizard 0.4.0 contract and journey suites. The release owner deferred the interactive client walkthrough until immediately after v0.1.8 publishes. The release owner owns the walkthrough and sign-off alongside `clean-client-acceptance`."
     },
     {
       "id": "wizard-npm-publication",
@@ -268,7 +268,7 @@
       "id": "clean-client-acceptance",
       "requirement": "Manifest-generated install, update and remove instructions pass in clean Claude Code, Codex and Cursor environments (ME-810, ME-659)",
       "status": "deferred",
-      "evidence": "On 2026-12-19 BUILD-1422 deferred published-client acceptance until immediately after v0.1.8 publishes. Immediately after the tag publishes, run clean-cache `npx @straddlecom/wizard@0.4.0` download, status, and doctor checks, plus fresh install, upgrade from 0.1.7, validation, and removal checks in Claude Code and Codex from the manifest instructions. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation, and removal. No desktop IDE walkthrough ran during pre-tag preparation."
+      "evidence": "On 2026-12-19, the release owner deferred clean-client acceptance under BUILD-1422 until immediately after v0.1.8 publishes. The release owner owns the post-publication checks. With an empty cache, verify that `npx @straddlecom/wizard@0.4.0` downloads plugin 0.1.8 and recognizes CLI 1.4.0 capabilities. Run Wizard's `status` and `doctor` checks. In Claude Code and Codex, follow the manifest instructions to verify a fresh install, an upgrade from 0.1.7, validation, and removal. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation, and removal. No desktop client walkthrough ran before tagging."
     }
   ]
 }
