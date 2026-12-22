@@ -4,8 +4,8 @@
   },
   "plugin_repository": "straddle-build/skills",
   "plugin_release": {
-    "tag": "v0.1.8",
-    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.8/SHA256SUMS"
+    "tag": "v0.1.9",
+    "checksum_url": "https://github.com/straddle-build/skills/releases/download/v0.1.9/SHA256SUMS"
   },
   "wizard": {
     "package": "@straddlecom/wizard",
@@ -250,7 +250,7 @@
       "id": "walkthrough-approval",
       "requirement": "Keith's explicit yes on the source and client walkthrough before publication (ME-666, ME-668, ME-669, ME-670, ME-815)",
       "status": "deferred",
-      "evidence": "On 2026-12-19, the release owner explicitly approved releasing v0.1.8 under BUILD-1422 from source c8ee1d73a352f88bc6b3b9f67c62e45972659e77 (PRs #98, #99, #102, and #103). In place of a pre-tag desktop client walkthrough, the approval relied on automated verification: `validate-package --offline`, `check-contract-tokens`, and `check-skills-install` for all 12 skills including straddle-quickstart, 316 unit tests, and the Wizard 0.4.0 contract and journey suites. The release owner deferred the interactive client walkthrough until immediately after v0.1.8 publishes. The release owner owns the walkthrough and sign-off alongside `clean-client-acceptance`."
+      "evidence": "2026-12-22: Release owner authorized cutting v0.1.9 from merged main commit 238cbd9b26d3ca36f68a1c79f1b395dd4083c50f (PR #105) without a pre-tag desktop client walkthrough. Automated verification run: scripts/validate-package, scripts/check-contract-tokens, scripts/check-skills-install (12 skills), python3 -m unittest discover -s tests (322 tests), and scripts/kit-release check --wizard-tarball against published @straddlecom/wizard@0.4.0. Interactive desktop client walkthrough is deferred for post-publication follow-up owned by the release owner."
     },
     {
       "id": "wizard-npm-publication",
@@ -262,13 +262,13 @@
       "id": "plugin-release-tag",
       "requirement": "Separately approved tag under the version-tag immutability ruleset, with the plugin checksum published (ME-810)",
       "status": "passed",
-      "evidence": "The 2026-12-19 BUILD-1422 release-train approval covers immutable tag v0.1.8 under the version-tag immutability ruleset. Publish @straddlecom/cli 1.4.0 and @straddlecom/wizard 0.4.0 first (both published before tagging). Merge only after review and CI pass, since Cursor and direct marketplace installs can read main immediately. Tag only if the merged commit reproduces straddle-plugin-0.1.8.zip (796079 bytes, 133 files) with SHA-256 70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab and content SHA-256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70 (built from c6e40734aa7aca759986d64e8757b274590ebd15). After publication, run `straddle-wizard update` to refresh a cached plugin. For rollback, keep Wizard 0.4.0. Download straddle-plugin-0.1.7.zip and SHA256SUMS from https://github.com/straddle-build/skills/releases/tag/v0.1.7 into an empty directory. There, run `shasum -a 256 -c SHA256SUMS && unzip -q straddle-plugin-0.1.7.zip -d skills-0.1.7 && straddle-wizard skill list --bundle \"$PWD/skills-0.1.7\"`. Expect 11 skills without straddle-quickstart. Set `export STRADDLE_WIZARD_BUNDLE=\"$PWD/skills-0.1.7\"` before leaving that directory to keep using the pinned copy. Changing Wizard alone still selects the newest compatible plugin. For a general fix, publish a new patch rather than moving the tag."
+      "evidence": "2026-12-22: Release owner authorized publishing immutable tag v0.1.9 under the version-tag immutability ruleset with already-published @straddlecom/cli 1.4.0 and @straddlecom/wizard 0.4.0. Merge only after review and CI pass. Tag only if the merged commit reproduces straddle-plugin-0.1.9.zip (830211 bytes, 134 files) with SHA-256 d6c63dedf757c8a21c324ed4542b13af1e317c2c4891a2dc9ce30297a5bcf17e and content SHA-256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05 (built from 8b66b3a05105fb40e45f94dfd3fd57b84aaa0164). For rollback, download straddle-plugin-0.1.8.zip and SHA256SUMS from https://github.com/straddle-build/skills/releases/tag/v0.1.8 and verify with `shasum -a 256 -c SHA256SUMS`."
     },
     {
       "id": "clean-client-acceptance",
       "requirement": "Manifest-generated install, update and remove instructions pass in clean Claude Code, Codex and Cursor environments (ME-810, ME-659)",
       "status": "deferred",
-      "evidence": "On 2026-12-19, the release owner deferred clean-client acceptance under BUILD-1422 until immediately after v0.1.8 publishes. The release owner owns the post-publication checks. With an empty cache, verify that `npx @straddlecom/wizard@0.4.0` downloads plugin 0.1.8 and recognizes CLI 1.4.0 capabilities. Run Wizard's `status` and `doctor` checks. In Claude Code and Codex, follow the manifest instructions to verify a fresh install, an upgrade from 0.1.7, validation, and removal. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation, and removal. No desktop client walkthrough ran before tagging."
+      "evidence": "2026-12-22: No desktop client install, upgrade, or removal run was executed before tagging v0.1.9. Post-publication clean-client acceptance (fresh install, upgrade from 0.1.8, validation, and removal in Claude Code and Codex using manifest instructions, plus Cursor team marketplace refresh) is deferred and owned by the release owner."
     }
   ]
 }
