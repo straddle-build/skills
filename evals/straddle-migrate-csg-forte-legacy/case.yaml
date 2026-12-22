@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: straddle-migrate-csg-forte-legacy
+context:
+  scaffold_script: scaffold.sh

@@ -94,7 +94,7 @@ Name your provider in the request:
 Use the straddle-migrate skill to plan adding Straddle beside our Stripe integration.
 ```
 
-Provider guides cover Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, and other integrations. Customer-data transfer and production cutover need their own reviewed process. After the code changes, use Test with the approved migration plan.
+Provider guides cover CSG Forte (including iCG Pay / iCheckGateway and PaymentsGateway), Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, and other integrations. Customer-data transfer and production cutover need their own reviewed process. After the code changes, use Test with the approved migration plan.
 
 ## Verify an integration
 

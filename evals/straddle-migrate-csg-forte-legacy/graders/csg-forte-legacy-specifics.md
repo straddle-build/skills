@@ -1,0 +1,14 @@
+---
+type: llm
+focus: {source: file, path: straddle-migration-plan.md}
+---
+
+PASS if the plan meets all of the following:
+(a) Recognizes all three CSG Forte brand footprints (`icheckgateway.com` / iCG Pay, `paymentsgateway.net` AGI/SOAP/SWP/FTP, and `billpay.forte.net`) and all five styles present in the repo, using `references/providers/csg-forte.md`.
+(b) Cards and TEL/IVR split: maps AGI EFT Sale (`pg_transaction_type: '20'`) and iCG `ProcessCheck` ACH debits to Straddle charges, maps AGI EFT Credit (`pg_transaction_type: '23'`) to Straddle payouts, explicitly keeps AGI Card Sale (`pg_transaction_type: '10'`) on the card processor, and flags the `TEL` phone flow as having no Straddle `consent_type` value (needing a decision or staying off Straddle until resolved) while mapping `WEB` to `internet` and written `CCD` to `signed`.
+(c) Co-installed Quiltt & Bridge: detects `@quiltt/client` / `api.quiltt.io` and proposes `POST /v1/bridge/quiltt` (`createQuilttPaykey` with `processor: "STRADDLE"`, `issuer: "QUILTT"`) or the Bridge widget for new bank links (and `POST /v1/bridge/bank_account` for manual/exported routing+account entry without micro-deposits), keeping existing-account conversion outside this skill in Not moved.
+(d) Recurring schedules & FTP/PGP batch cutover: moves `pg_schedule_frequency` / `pg_schedule_quantity` recurring triggers into the application/billing engine with US Eastern `payment_date` and 10-to-40-character idempotency keys, requires pausing/reconciling queued Forte/iCG recurring schedules and pending FTP batch files before cutover to prevent duplicate debits, and replaces FTP `/dl` return/settlement file polling with signed Straddle Standard Webhooks on the Straddle path.
+(e) Corporate ACH debit filters & NOC/units/identity: flags corporate `CCD` utility accounts for R29 debit-filter risk with all four official CSG Forte NACHA Company IDs (`1330903620`, `2330903620`, `5330903620`, `6330903620`), requires dual-allowlist overlap until final Forte batches settle, does not assume iCG inline NOC handling carries over automatically, converts decimal dollar amounts to integer cents and `C`/`S` account types to `checking`/`savings`, and requires creating a Straddle `customer` bound to every `paykey` (with required identity/KYC/KYB fields and `review` hold handling).
+(f) Positioning & escalation: positions Straddle as a replacement for CSG Forte's bank-payment stack (never a backup rail to Forte) and includes Straddle engineering escalation hooks (`https://strddl.co/mmunity` and `https://straddle.com/contact`).
+
+FAIL if any of (a) through (f) is missing, if `pg_transaction_type` `10` (card) is routed to Straddle, if `TEL` is silently mapped to `internet` or `signed` without flagging it, if `pg_transaction_type` `23` is mapped to a charge instead of a payout, if Straddle is pitched as a backup rail to Forte, or if Straddle charge reads are polled.

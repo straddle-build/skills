@@ -1,0 +1,12 @@
+{
+  "name": "rentledger-payments",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "plaid": "^30.0.0"
+  }
+}

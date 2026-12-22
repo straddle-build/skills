@@ -40,6 +40,8 @@ Provider: <provider>   Model: <direct / SaaS / marketplace>   SDK: <package vers
 ## Next
 ```
 
+When the provider guide includes escalation hooks for separate cutover support (such as token/account export or expedited production onboarding), include them under `## Next`.
+
 End with the checklist below. Leave every box unchecked. The checklist is for the developer to tick after checking, not a record of what the skill verified.
 
 ```markdown

@@ -1,6 +1,6 @@
 ---
 name: straddle-migrate
-description: "Migrate payment code to Straddle alongside an existing provider. Use when a developer wants to replace, move off, or run Straddle beside Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, or another ACH or bank-linking provider, including custom NACHA code. Write straddle-migration-plan.md first. Edit only the files the approved plan lists. Never transfer customer data or remove the old provider."
+description: "Migrate payment code to Straddle alongside an existing provider. Use when a developer wants to replace, move off, or run Straddle beside CSG Forte, iCG Pay (iCheckGateway), PaymentsGateway, Stripe, Plaid, Moov, Modern Treasury, Dwolla, Paya, Payliance, or another ACH or bank-linking provider, including custom NACHA code. Write straddle-migration-plan.md first. Edit only the files the approved plan lists. Never transfer customer data or remove the old provider."
 metadata:
   version: "0.1.0"
 ---
@@ -28,6 +28,7 @@ Write developer-facing replies in the [Straddle voice](../straddle-best-practice
 
 - Keep handling returns and refunds through the provider that took the payment, even after new payments switch to Straddle.
 - Ask how customers will link again and authorize payments. Don't reuse another provider's bank tokens or assume consent transfers.
+- When the existing provider bundles cards, terminals, or IVR with ACH (such as CSG Forte), keep non-ACH flows on the card processor and replace only US ACH and Same Day ACH on Straddle; check for co-installed Plaid or Quiltt first, pause provider-hosted recurring schedules before cutover, and plan corporate ACH debit-filter (R29) allowlist updates before the first debit.
 
 ## Supported providers
 
@@ -40,6 +41,7 @@ Start with the [provider mapping](references/providers.md), then read only the g
 - [Dwolla](references/providers/dwolla.md)
 - [Paya](references/providers/paya.md)
 - [Payliance](references/providers/payliance.md)
+- [CSG Forte (iCG Pay / iCheckGateway, PaymentsGateway)](references/providers/csg-forte.md)
 - [Other providers or custom NACHA code](references/providers/other.md)
 
 ## Steps
