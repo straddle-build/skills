@@ -4,23 +4,23 @@
 schema: 1
 kit:
   name: "straddle-developer-kit"
-  version: "0.1.8"
+  version: "0.1.9"
   status: "release"
 plugin:
   name: "straddle"
-  version: "0.1.8"
+  version: "0.1.9"
   provenance: "released"
   repository: "straddle-build/skills"
   archive:
-    file: "straddle-plugin-0.1.8.zip"
+    file: "straddle-plugin-0.1.9.zip"
     format: "zip, stored entries, fixed timestamps"
-    sha256: "70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab"
-    bytes: 796079
-    files: 133
-  content_sha256: "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"
+    sha256: "d6c63dedf757c8a21c324ed4542b13af1e317c2c4891a2dc9ce30297a5bcf17e"
+    bytes: 830211
+    files: 134
+  content_sha256: "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"
   release:
-    tag: "v0.1.8"
-    checksum_url: "https://github.com/straddle-build/skills/releases/download/v0.1.8/SHA256SUMS"
+    tag: "v0.1.9"
+    checksum_url: "https://github.com/straddle-build/skills/releases/download/v0.1.9/SHA256SUMS"
 skills:
   - name: "straddle-ask"
     version: "0.1.0"
@@ -43,7 +43,7 @@ skills:
     sha256: "e1518ca71b90861827d39a06f97f41ca0c839cf33f67ae20ff6b06f2531346bb"
   - name: "straddle-migrate"
     version: "0.1.0"
-    sha256: "6ee64f65758fa00b126fac3c7b25f56501626e3553759b3affe169c857fd3855"
+    sha256: "375715d31230a5b5d96c5b2966b5f229858288a3c9fefe4cfc3ee210b6ce9a96"
   - name: "straddle-payment-review"
     version: "0.1.0"
     sha256: "7bb7939110da0006c630c45e0be51c74d40bea735f896ff5a140b84e8c283edf"
@@ -276,9 +276,9 @@ instructions:
           : "${STRADDLE_KIT_DIR:?set STRADDLE_KIT_DIR to a durable directory for Straddle kit artifacts}"
           cd "$STRADDLE_KIT_DIR"
           rm -rf claude-code-plugin.new
-          echo "70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab  straddle-plugin-0.1.8.zip" | shasum -a 256 -c -
-          unzip -q straddle-plugin-0.1.8.zip -d claude-code-plugin.new
-          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
+          echo "d6c63dedf757c8a21c324ed4542b13af1e317c2c4891a2dc9ce30297a5bcf17e  straddle-plugin-0.1.9.zip" | shasum -a 256 -c -
+          unzip -q straddle-plugin-0.1.9.zip -d claude-code-plugin.new
+          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
           rm -rf claude-code-plugin
           mv claude-code-plugin.new claude-code-plugin
           claude plugin marketplace add "$PWD/claude-code-plugin"
@@ -291,9 +291,9 @@ instructions:
           cd "$STRADDLE_KIT_DIR"
           test -d claude-code-plugin || { echo "no installed plugin directory $PWD/claude-code-plugin; run install" >&2; exit 1; }
           rm -rf claude-code-plugin.new claude-code-plugin.old
-          echo "70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab  straddle-plugin-0.1.8.zip" | shasum -a 256 -c -
-          unzip -q straddle-plugin-0.1.8.zip -d claude-code-plugin.new
-          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
+          echo "d6c63dedf757c8a21c324ed4542b13af1e317c2c4891a2dc9ce30297a5bcf17e  straddle-plugin-0.1.9.zip" | shasum -a 256 -c -
+          unzip -q straddle-plugin-0.1.9.zip -d claude-code-plugin.new
+          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
           mv claude-code-plugin claude-code-plugin.old
           mv claude-code-plugin.new claude-code-plugin
           if claude plugin marketplace update straddle && claude plugin update straddle@straddle; then
@@ -317,7 +317,7 @@ instructions:
       validate: |-
         (
           set -eu
-          claude plugin list --json | python3 -c 'import json,sys; p={x["id"]: x for x in json.load(sys.stdin)}["straddle@straddle"]; assert p["version"]=="0.1.8" and p["enabled"] and {k: v["url"] for k, v in p["mcpServers"].items()}=={"straddle-api": "https://mcp.straddle.com/mcp", "straddle-docs": "https://mcp.straddle.com/docs"}, p'
+          claude plugin list --json | python3 -c 'import json,sys; p={x["id"]: x for x in json.load(sys.stdin)}["straddle@straddle"]; assert p["version"]=="0.1.9" and p["enabled"] and {k: v["url"] for k, v in p["mcpServers"].items()}=={"straddle-api": "https://mcp.straddle.com/mcp", "straddle-docs": "https://mcp.straddle.com/docs"}, p'
         )
     release:
       install: |-
@@ -327,11 +327,11 @@ instructions:
           cd "$STRADDLE_KIT_DIR"
           rm -rf claude-code-plugin.new
           rm -rf claude-code-plugin.new.src
-          git clone -q --depth 1 --branch v0.1.8 https://github.com/straddle-build/skills.git claude-code-plugin.new.src
+          git clone -q --depth 1 --branch v0.1.9 https://github.com/straddle-build/skills.git claude-code-plugin.new.src
           mkdir claude-code-plugin.new
           git -C claude-code-plugin.new.src archive --format=tar HEAD -- .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party | tar -x -C claude-code-plugin.new -f -
           rm -rf claude-code-plugin.new.src
-          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
+          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
           rm -rf claude-code-plugin
           mv claude-code-plugin.new claude-code-plugin
           claude plugin marketplace add "$PWD/claude-code-plugin"
@@ -345,11 +345,11 @@ instructions:
           test -d claude-code-plugin || { echo "no installed plugin directory $PWD/claude-code-plugin; run install" >&2; exit 1; }
           rm -rf claude-code-plugin.new claude-code-plugin.old
           rm -rf claude-code-plugin.new.src
-          git clone -q --depth 1 --branch v0.1.8 https://github.com/straddle-build/skills.git claude-code-plugin.new.src
+          git clone -q --depth 1 --branch v0.1.9 https://github.com/straddle-build/skills.git claude-code-plugin.new.src
           mkdir claude-code-plugin.new
           git -C claude-code-plugin.new.src archive --format=tar HEAD -- .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party | tar -x -C claude-code-plugin.new -f -
           rm -rf claude-code-plugin.new.src
-          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
+          { test -z "$(cd claude-code-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd claude-code-plugin.new && find . ! -type f ! -type d)" && test "$(cd claude-code-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "claude-code-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf claude-code-plugin.new; exit 1; }
           mv claude-code-plugin claude-code-plugin.old
           mv claude-code-plugin.new claude-code-plugin
           if claude plugin marketplace update straddle && claude plugin update straddle@straddle; then
@@ -373,7 +373,7 @@ instructions:
       validate: |-
         (
           set -eu
-          claude plugin list --json | python3 -c 'import json,sys; p={x["id"]: x for x in json.load(sys.stdin)}["straddle@straddle"]; assert p["version"]=="0.1.8" and p["enabled"] and {k: v["url"] for k, v in p["mcpServers"].items()}=={"straddle-api": "https://mcp.straddle.com/mcp", "straddle-docs": "https://mcp.straddle.com/docs"}, p'
+          claude plugin list --json | python3 -c 'import json,sys; p={x["id"]: x for x in json.load(sys.stdin)}["straddle@straddle"]; assert p["version"]=="0.1.9" and p["enabled"] and {k: v["url"] for k, v in p["mcpServers"].items()}=={"straddle-api": "https://mcp.straddle.com/mcp", "straddle-docs": "https://mcp.straddle.com/docs"}, p'
         )
   codex:
     notes:
@@ -386,9 +386,9 @@ instructions:
           : "${STRADDLE_KIT_DIR:?set STRADDLE_KIT_DIR to a durable directory for Straddle kit artifacts}"
           cd "$STRADDLE_KIT_DIR"
           rm -rf codex-plugin.new
-          echo "70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab  straddle-plugin-0.1.8.zip" | shasum -a 256 -c -
-          unzip -q straddle-plugin-0.1.8.zip -d codex-plugin.new
-          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
+          echo "d6c63dedf757c8a21c324ed4542b13af1e317c2c4891a2dc9ce30297a5bcf17e  straddle-plugin-0.1.9.zip" | shasum -a 256 -c -
+          unzip -q straddle-plugin-0.1.9.zip -d codex-plugin.new
+          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
           rm -rf codex-plugin
           mv codex-plugin.new codex-plugin
           codex plugin marketplace add "$PWD/codex-plugin"
@@ -401,9 +401,9 @@ instructions:
           cd "$STRADDLE_KIT_DIR"
           test -d codex-plugin || { echo "no installed plugin directory $PWD/codex-plugin; run install" >&2; exit 1; }
           rm -rf codex-plugin.new codex-plugin.old
-          echo "70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab  straddle-plugin-0.1.8.zip" | shasum -a 256 -c -
-          unzip -q straddle-plugin-0.1.8.zip -d codex-plugin.new
-          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
+          echo "d6c63dedf757c8a21c324ed4542b13af1e317c2c4891a2dc9ce30297a5bcf17e  straddle-plugin-0.1.9.zip" | shasum -a 256 -c -
+          unzip -q straddle-plugin-0.1.9.zip -d codex-plugin.new
+          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
           mv codex-plugin codex-plugin.old
           mv codex-plugin.new codex-plugin
           if codex plugin add straddle@straddle; then
@@ -427,7 +427,7 @@ instructions:
       validate: |-
         (
           set -eu
-          codex plugin list --json | python3 -c 'import json,sys; p={x["pluginId"]: x for x in json.load(sys.stdin)["installed"]}["straddle@straddle"]; assert p["version"]=="0.1.8" and p["enabled"], p'
+          codex plugin list --json | python3 -c 'import json,sys; p={x["pluginId"]: x for x in json.load(sys.stdin)["installed"]}["straddle@straddle"]; assert p["version"]=="0.1.9" and p["enabled"], p'
           codex mcp list --json | python3 -c 'import json,sys; t={x["name"]: x.get("transport") or {} for x in json.load(sys.stdin) if x.get("enabled")}; s={k: t.get(k, {}).get("url")==v for k, v in {"straddle-api": "https://mcp.straddle.com/mcp", "straddle-docs": "https://mcp.straddle.com/docs"}.items()}; s["straddle-api auth is OAuth or STRADDLE_API_KEY"]=t.get("straddle-api", {}).get("bearer_token_env_var") in (None, "STRADDLE_API_KEY"); all(s.values()) or sys.exit("Codex Straddle MCP configuration does not match: " + json.dumps(s))'
         )
     release:
@@ -438,11 +438,11 @@ instructions:
           cd "$STRADDLE_KIT_DIR"
           rm -rf codex-plugin.new
           rm -rf codex-plugin.new.src
-          git clone -q --depth 1 --branch v0.1.8 https://github.com/straddle-build/skills.git codex-plugin.new.src
+          git clone -q --depth 1 --branch v0.1.9 https://github.com/straddle-build/skills.git codex-plugin.new.src
           mkdir codex-plugin.new
           git -C codex-plugin.new.src archive --format=tar HEAD -- .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party | tar -x -C codex-plugin.new -f -
           rm -rf codex-plugin.new.src
-          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
+          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
           rm -rf codex-plugin
           mv codex-plugin.new codex-plugin
           codex plugin marketplace add "$PWD/codex-plugin"
@@ -456,11 +456,11 @@ instructions:
           test -d codex-plugin || { echo "no installed plugin directory $PWD/codex-plugin; run install" >&2; exit 1; }
           rm -rf codex-plugin.new codex-plugin.old
           rm -rf codex-plugin.new.src
-          git clone -q --depth 1 --branch v0.1.8 https://github.com/straddle-build/skills.git codex-plugin.new.src
+          git clone -q --depth 1 --branch v0.1.9 https://github.com/straddle-build/skills.git codex-plugin.new.src
           mkdir codex-plugin.new
           git -C codex-plugin.new.src archive --format=tar HEAD -- .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party | tar -x -C codex-plugin.new -f -
           rm -rf codex-plugin.new.src
-          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
+          { test -z "$(cd codex-plugin.new && find . -mindepth 1 -maxdepth 1 ! -name .claude-plugin ! -name .codex-plugin ! -name .cursor-plugin ! -name LICENSE ! -name README.md ! -name assets ! -name mcp.json ! -name plugin.json ! -name skills ! -name third_party)" && test -z "$(cd codex-plugin.new && find . ! -type f ! -type d)" && test "$(cd codex-plugin.new && find .claude-plugin .codex-plugin .cursor-plugin LICENSE README.md assets mcp.json plugin.json skills third_party -type f | LC_ALL=C sort | while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -c1-64)" = "60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05"; } || { echo "codex-plugin.new is not exactly the verified plugin (plugin.content_sha256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05): unexpected entries, links or content" >&2; rm -rf codex-plugin.new; exit 1; }
           mv codex-plugin codex-plugin.old
           mv codex-plugin.new codex-plugin
           if codex plugin add straddle@straddle; then
@@ -484,13 +484,13 @@ instructions:
       validate: |-
         (
           set -eu
-          codex plugin list --json | python3 -c 'import json,sys; p={x["pluginId"]: x for x in json.load(sys.stdin)["installed"]}["straddle@straddle"]; assert p["version"]=="0.1.8" and p["enabled"], p'
+          codex plugin list --json | python3 -c 'import json,sys; p={x["pluginId"]: x for x in json.load(sys.stdin)["installed"]}["straddle@straddle"]; assert p["version"]=="0.1.9" and p["enabled"], p'
           codex mcp list --json | python3 -c 'import json,sys; t={x["name"]: x.get("transport") or {} for x in json.load(sys.stdin) if x.get("enabled")}; s={k: t.get(k, {}).get("url")==v for k, v in {"straddle-api": "https://mcp.straddle.com/mcp", "straddle-docs": "https://mcp.straddle.com/docs"}.items()}; s["straddle-api auth is OAuth or STRADDLE_API_KEY"]=t.get("straddle-api", {}).get("bearer_token_env_var") in (None, "STRADDLE_API_KEY"); all(s.values()) or sys.exit("Codex Straddle MCP configuration does not match: " + json.dumps(s))'
         )
   cursor:
     manual: true
     notes:
-      - "Cursor serves a team marketplace from the repository's default branch. Its import takes only the owner/repo URL and has no tag, branch or version control, so it can't select or pin tag v0.1.8."
+      - "Cursor serves a team marketplace from the repository's default branch. Its import takes only the owner/repo URL and has no tag, branch or version control, so it can't select or pin tag v0.1.9."
       - "Cursor's copy is not checked against SHA256SUMS or plugin.content_sha256. Validate checks the installed version metadata, the skill count and the MCP server names, not file contents."
       - "OAuth sign-in for straddle-api through the Cursor team marketplace has not been exercised end to end in Cursor."
       - "On 2026-10-05 a marketplace imported only in the Cursor team dashboard did not appear in the IDE catalog within 3 minutes. Importing the same repository from the IDE showed it at once, without a second dashboard marketplace. So the install imports from the IDE. Cursor's plugin docs describe Dashboard -> Plugins & MCPs -> Add Marketplace -> Import from Repo, and on Enterprise plans only admins can add team marketplaces."
@@ -505,13 +505,13 @@ instructions:
       remove:
         - "Uninstall the Straddle plugin, then remove the team marketplace."
       validate:
-        - "Check that the installed copy's .cursor-plugin/plugin.json, under ~/.cursor/plugins/cache/, has version 0.1.8."
+        - "Check that the installed copy's .cursor-plugin/plugin.json, under ~/.cursor/plugins/cache/, has version 0.1.9."
         - "Check that Cursor shows 12 straddle-* skills and the straddle-api and straddle-docs MCP servers for the Straddle plugin."
 gates:
   - id: "walkthrough-approval"
     requirement: "Keith's explicit yes on the source and client walkthrough before publication (ME-666, ME-668, ME-669, ME-670, ME-815)"
     status: "deferred"
-    evidence: "On 2026-12-19, the release owner explicitly approved releasing v0.1.8 under BUILD-1422 from source c8ee1d73a352f88bc6b3b9f67c62e45972659e77 (PRs #98, #99, #102, and #103). In place of a pre-tag desktop client walkthrough, the approval relied on automated verification: `validate-package --offline`, `check-contract-tokens`, and `check-skills-install` for all 12 skills including straddle-quickstart, 316 unit tests, and the Wizard 0.4.0 contract and journey suites. The release owner deferred the interactive client walkthrough until immediately after v0.1.8 publishes. The release owner owns the walkthrough and sign-off alongside `clean-client-acceptance`."
+    evidence: "2026-12-22: Release owner authorized cutting v0.1.9 from merged main commit 238cbd9b26d3ca36f68a1c79f1b395dd4083c50f (PR #105) without a pre-tag desktop client walkthrough. Automated verification run: scripts/validate-package, scripts/check-contract-tokens, scripts/check-skills-install (12 skills), python3 -m unittest discover -s tests (322 tests), and scripts/kit-release check --wizard-tarball against published @straddlecom/wizard@0.4.0. Interactive desktop client walkthrough is deferred for post-publication follow-up owned by the release owner."
   - id: "wizard-npm-publication"
     requirement: "@straddlecom/wizard installs from npm with provenance, built from straddle-build/wizard (ME-667)"
     status: "passed"
@@ -519,8 +519,8 @@ gates:
   - id: "plugin-release-tag"
     requirement: "Separately approved tag under the version-tag immutability ruleset, with the plugin checksum published (ME-810)"
     status: "passed"
-    evidence: "The 2026-12-19 BUILD-1422 release-train approval covers immutable tag v0.1.8 under the version-tag immutability ruleset. Publish @straddlecom/cli 1.4.0 and @straddlecom/wizard 0.4.0 first (both published before tagging). Merge only after review and CI pass, since Cursor and direct marketplace installs can read main immediately. Tag only if the merged commit reproduces straddle-plugin-0.1.8.zip (796079 bytes, 133 files) with SHA-256 70876247854b8c88c8afba6e335e8324cb2304e4acaf8acad032ca22a84260ab and content SHA-256 dd911fcd1940fa25f97680dabace9fc1c230542ba0d3da27b20a49cb617bbe70 (built from c6e40734aa7aca759986d64e8757b274590ebd15). After publication, run `straddle-wizard update` to refresh a cached plugin. For rollback, keep Wizard 0.4.0. Download straddle-plugin-0.1.7.zip and SHA256SUMS from https://github.com/straddle-build/skills/releases/tag/v0.1.7 into an empty directory. There, run `shasum -a 256 -c SHA256SUMS && unzip -q straddle-plugin-0.1.7.zip -d skills-0.1.7 && straddle-wizard skill list --bundle \"$PWD/skills-0.1.7\"`. Expect 11 skills without straddle-quickstart. Set `export STRADDLE_WIZARD_BUNDLE=\"$PWD/skills-0.1.7\"` before leaving that directory to keep using the pinned copy. Changing Wizard alone still selects the newest compatible plugin. For a general fix, publish a new patch rather than moving the tag."
+    evidence: "2026-12-22: Release owner authorized publishing immutable tag v0.1.9 under the version-tag immutability ruleset with already-published @straddlecom/cli 1.4.0 and @straddlecom/wizard 0.4.0. Merge only after review and CI pass. Tag only if the merged commit reproduces straddle-plugin-0.1.9.zip (830211 bytes, 134 files) with SHA-256 d6c63dedf757c8a21c324ed4542b13af1e317c2c4891a2dc9ce30297a5bcf17e and content SHA-256 60d34d056aa4b96fed1e5ee814bea22ccc7d188b5c0e9fd2619837f270150e05 (built from 8b66b3a05105fb40e45f94dfd3fd57b84aaa0164). For rollback, keep Wizard 0.4.0. Download straddle-plugin-0.1.8.zip and SHA256SUMS from https://github.com/straddle-build/skills/releases/tag/v0.1.8 into an empty directory. There, run `shasum -a 256 -c SHA256SUMS && unzip -q straddle-plugin-0.1.8.zip -d skills-0.1.8 && straddle-wizard skill list --bundle \"$PWD/skills-0.1.8\"`. Expect 12 skills. Set `export STRADDLE_WIZARD_BUNDLE=\"$PWD/skills-0.1.8\"` before leaving that directory to keep using the pinned copy. Changing Wizard alone still selects the newest compatible plugin. For a general fix, publish a new patch rather than moving the tag."
   - id: "clean-client-acceptance"
     requirement: "Manifest-generated install, update and remove instructions pass in clean Claude Code, Codex and Cursor environments (ME-810, ME-659)"
     status: "deferred"
-    evidence: "On 2026-12-19, the release owner deferred clean-client acceptance under BUILD-1422 until immediately after v0.1.8 publishes. The release owner owns the post-publication checks. With an empty cache, verify that `npx @straddlecom/wizard@0.4.0` downloads plugin 0.1.8 and recognizes CLI 1.4.0 capabilities. Run Wizard's `status` and `doctor` checks. In Claude Code and Codex, follow the manifest instructions to verify a fresh install, an upgrade from 0.1.7, validation, and removal. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation, and removal. No desktop client walkthrough ran before tagging."
+    evidence: "2026-12-22: Release owner explicitly deferred clean-client acceptance until after v0.1.9 publishes and owns the post-publication follow-up. In Claude Code and Codex, follow the manifest instructions to verify fresh install, upgrade from 0.1.8, validation, and removal. On a signed-in Cursor desktop, verify team marketplace install, update, OAuth, validation, and removal. No desktop client walkthrough ran before tagging."
