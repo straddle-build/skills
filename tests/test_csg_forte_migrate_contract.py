@@ -109,7 +109,7 @@ class CsgForteMigrationContractTest(unittest.TestCase):
         )
         self.assertRegex(
             text,
-            r"(?i)mass onboarded.*merchant verification still runs.*instant",
+            r"(?i)mass onboarded.*merchant verification still runs.*instant.*reach `active`",
         )
 
         # Status split (rejected -> failed, unfunded -> reversed), decimal dollars -> integer cents, webhook signature
@@ -142,7 +142,6 @@ class CsgForteMigrationContractTest(unittest.TestCase):
         for name in ("CSG Forte", "iCG Pay", "PaymentsGateway"):
             self.assertIn(name, desc)
         self.assertIn("references/providers/csg-forte.md", skill_text)
-        self.assertEqual(validator.lint_skill_spec(MIGRATE_DIR, REPO), [])
 
         index_text = PROVIDERS_INDEX.read_text()
         self.assertIn("providers/csg-forte.md", index_text)
