@@ -34,6 +34,11 @@ Identity (Plaid Identity Verification and other KYC): the Straddle customer stat
 | Provider status or event | Straddle customer status | Application state | Where handled |
 | --- | --- | --- | --- |
 
+Paykey verification (standalone bank-account verification such as Forte Verify): the Straddle paykey status (`pending`, `active`, `review`, `rejected`, `blocked`, `inactive`). Never map a paykey verification status to a payment or customer status.
+
+| Provider status or event | Straddle paykey status | Application state | Where handled |
+| --- | --- | --- | --- |
+
 ## Returns, corrections, and retries
 
 For payment flows. An identity-only migration writes `None: no payment flow`, plus the customer create's idempotency key formula and its length.
@@ -56,8 +61,8 @@ For payment flows. An identity-only migration writes `None: no payment flow`.
 
 For payment flows. An identity-only migration writes `None: no payment flow`.
 
-- New customers: link through `<Bridge widget / Plaid processor token with straddle / direct bank details>`.
-- Existing customers: re-link through Bridge when they move to the Straddle path. Using stored provider data (for example minting Straddle tokens from existing Plaid Items) is customer-data migration; this plan does not implement it.
+- New customers: link through `<Bridge widget / Plaid processor token with straddle / Quiltt processor token / direct bank details>`.
+- Existing customers: re-link through Bridge when they move to the Straddle path. Using stored provider data (for example minting Straddle paykeys from existing Plaid Items, Quiltt connections, or exported bank-account files) is customer-data migration; this plan does not implement it.
 
 ## Notifications
 
@@ -68,7 +73,7 @@ The old provider handler stays for payments still on the provider. When using th
 
 ## In-flight payments
 
-For payment flows. Payments already submitted, scheduled, or future-dated on `<provider>` finish there. Refunds and late returns for them keep flowing through `<provider>` (unauthorized returns can arrive up to 60 days later). An identity-only migration writes `None: no payment flow`.
+For payment flows. Payments already submitted, scheduled, or future-dated on `<provider>` finish there. Refunds and late returns for them keep flowing through `<provider>` (unauthorized returns can arrive up to 60 days later). When `<provider>` hosts recurring schedules or batch jobs, record how queued items are reconciled and paused before cutover to prevent duplicate debits, and note any corporate ACH debit-filter Company ID allowlist overlap required until final batches settle. An identity-only migration writes `None: no payment flow`.
 
 ## Authorized modifications
 
@@ -91,6 +96,6 @@ Customer records, bank accounts, provider tokens, mandates and authorizations, a
 - Test command: `<command>`
 - New tests: `<paths>`
 - Status-mapping tests cover every row of each status mapping table: for payments, including `failed` vs `reversed`; for identity, each customer status the app reacts to, fed recorded `customer.event.v1` payloads.
-- Sandbox proof: run straddle-test after review. Payments use charge `sandbox_outcome` values for `paid`, `failed_*`, and `reversed_*`. Payout `paid`, `failed`, and `reversed` handling is always covered by the offline tests with recorded event payloads; a live Sandbox payout scenario is optional, needs the developer's approval, and records any transition it doesn't reach as `not observed`. Identity uses customer `sandbox_outcome` values `verified`, `review`, and `rejected`. An identity-only migration needs no payment tests or charge scenarios.
+- Sandbox proof: run straddle-test after review. Payments use charge `sandbox_outcome` values for `paid`, `failed_*`, and `reversed_*`. Payout `paid`, `failed`, and `reversed` handling is always covered by the offline tests with recorded event payloads; a live Sandbox payout scenario is optional, needs the developer's approval, and records any transition it doesn't reach as `not observed`. Identity uses customer `sandbox_outcome` values `verified`, `review`, and `rejected`. Paykey verification uses paykey `sandbox_outcome` values `active`, `review`, and `rejected`. An identity-only migration needs no payment tests or charge scenarios.
 
 ## Unresolved

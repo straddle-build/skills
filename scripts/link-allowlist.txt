@@ -12,3 +12,8 @@ docs.moderntreasury.com
 developers.dwolla.com
 docs.payaconnect.com
 payliance.com
+# CSG Forte (iCG Pay / iCheckGateway, PaymentsGateway) migration guide and Straddle Community Slack redirect.
+developers.forte.net
+www.forte.net
+support.forte.net
+strddl.co

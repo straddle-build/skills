@@ -2,7 +2,7 @@
 
 Read this file, then the one file for the provider being migrated. Each provider file tells you how to find the provider's footprint in a repository, how its objects, statuses, returns, consent and notifications map to Straddle, what never moves, and where migrations usually go wrong. It maps concepts and mechanisms, not Straddle method names: read the installed Straddle SDK and the Docs MCP for exact calls.
 
-Provider facts come from each provider's public documentation, researched on 2026-09-27. Docs change, so confirm a detail against the linked source before code depends on it. When a file says a provider has no feature, it means the feature was not documented in the sources reviewed, not that it cannot exist. Every mapping table is a proposal for the plan, and the developer confirms it. Rows marked "proposal" are the least certain, because the provider's model has no direct counterpart.
+Provider facts come from each provider's public documentation (researched on 2026-09-27; CSG Forte verified on 2026-12-22). Docs change, so confirm a detail against the linked source before code depends on it. When a file says a provider has no feature, it means the feature was not documented in the sources reviewed, not that it cannot exist. Every mapping table is a proposal for the plan, and the developer confirms it. Rows marked "proposal" are the least certain, because the provider's model has no direct counterpart.
 
 | Provider | File |
 | --- | --- |
@@ -13,6 +13,7 @@ Provider facts come from each provider's public documentation, researched on 202
 | Dwolla | [providers/dwolla.md](providers/dwolla.md) |
 | Paya (Paya Connect, now Nuvei) | [providers/paya.md](providers/paya.md) |
 | Payliance | [providers/payliance.md](providers/payliance.md) |
+| CSG Forte (iCG Pay / iCheckGateway, PaymentsGateway) | [providers/csg-forte.md](providers/csg-forte.md) |
 | Other (hand-rolled NACHA, another processor) | [providers/other.md](providers/other.md) |
 
 ## Straddle vocabulary to map onto
